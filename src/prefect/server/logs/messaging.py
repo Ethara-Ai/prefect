@@ -26,8 +26,7 @@ async def create_log_publisher() -> AsyncGenerator[messaging.Publisher, None]:
     Returns:
         A messaging publisher configured for the "logs" topic
     """
-    async with messaging.create_publisher(topic="logs") as publisher:
-        yield publisher
+    pass
 
 
 async def publish_logs(logs: list[Log]) -> None:
@@ -37,15 +36,4 @@ async def publish_logs(logs: list[Log]) -> None:
     Args:
         logs: The logs to publish
     """
-    if not get_current_settings().server.logs.stream_publishing_enabled:
-        return
-
-    if not logs:
-        return
-
-    async with create_log_publisher() as publisher:
-        for log in logs:
-            await publisher.publish_data(
-                data=log.model_dump_json().encode(),
-                attributes={"log_id": str(log.id)} if log.id else {},
-            )
+    pass

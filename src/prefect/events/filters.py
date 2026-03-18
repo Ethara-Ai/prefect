@@ -45,30 +45,15 @@ class EventDataFilter(PrefectBaseModel, extra="forbid"):  # type: ignore[call-ar
     """A base class for filtering event data."""
 
     def get_filters(self) -> list["EventDataFilter"]:
-        filters: list[EventDataFilter] = []
-        for filter in [
-            getattr(self, name) for name in self.__class__.model_fields.keys()
-        ]:
-            # Any embedded list of filters are flattened and thus ANDed together
-            subfilters: list[EventDataFilter] = (
-                filter if isinstance(filter, list) else [filter]
-            )
-
-            for subfilter in subfilters:
-                if not isinstance(subfilter, EventDataFilter):
-                    continue
-
-                filters.append(subfilter)
-
-        return filters
+        pass
 
     def includes(self, event: Event) -> bool:
         """Does the given event match the criteria of this filter?"""
-        return all(filter.includes(event) for filter in self.get_filters())
+        pass
 
     def excludes(self, event: Event) -> bool:
         """Would the given filter exclude this event?"""
-        return not self.includes(event)
+        pass
 
 
 class EventOccurredFilter(EventDataFilter):
@@ -85,7 +70,7 @@ class EventOccurredFilter(EventDataFilter):
     )
 
     def includes(self, event: Event) -> bool:
-        return self.since <= event.occurred <= self.until
+        pass
 
 
 class EventNameFilter(EventDataFilter):
@@ -105,23 +90,7 @@ class EventNameFilter(EventDataFilter):
     )
 
     def includes(self, event: Event) -> bool:
-        if self.prefix:
-            if not any(event.event.startswith(prefix) for prefix in self.prefix):
-                return False
-
-        if self.exclude_prefix:
-            if any(event.event.startswith(prefix) for prefix in self.exclude_prefix):
-                return False
-
-        if self.name:
-            if not any(event.event == name for name in self.name):
-                return False
-
-        if self.exclude_name:
-            if any(event.event == name for name in self.exclude_name):
-                return False
-
-        return True
+        pass
 
 
 class EventResourceFilter(EventDataFilter):
@@ -143,21 +112,7 @@ class EventResourceFilter(EventDataFilter):
     )
 
     def includes(self, event: Event) -> bool:
-        if self.id:
-            if not any(event.resource.id == resource_id for resource_id in self.id):
-                return False
-
-        if self.id_prefix:
-            if not any(
-                event.resource.id.startswith(prefix) for prefix in self.id_prefix
-            ):
-                return False
-
-        if self.labels:
-            if not self.labels.matches(event.resource):
-                return False
-
-        return True
+        pass
 
 
 class EventRelatedFilter(EventDataFilter):
@@ -197,25 +152,10 @@ class EventAnyResourceFilter(EventDataFilter):
     )
 
     def includes(self, event: Event) -> bool:
-        resources = [event.resource] + event.related
-        if not any(self._includes(resource) for resource in resources):
-            return False
-        return True
+        pass
 
     def _includes(self, resource: Resource) -> bool:
-        if self.id:
-            if not any(resource.id == resource_id for resource_id in self.id):
-                return False
-
-        if self.id_prefix:
-            if not any(resource.id.startswith(prefix) for prefix in self.id_prefix):
-                return False
-
-        if self.labels:
-            if not self.labels.matches(resource):
-                return False
-
-        return True
+        pass
 
 
 class EventIDFilter(EventDataFilter):
@@ -224,11 +164,7 @@ class EventIDFilter(EventDataFilter):
     )
 
     def includes(self, event: Event) -> bool:
-        if self.id:
-            if not any(event.id == id for id in self.id):
-                return False
-
-        return True
+        pass
 
 
 class EventTextFilter(EventDataFilter):

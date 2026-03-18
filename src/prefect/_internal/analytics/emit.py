@@ -12,10 +12,7 @@ from prefect._internal.analytics.service import AnalyticsEvent, AnalyticsService
 
 def _is_interactive_terminal() -> bool:
     """Check if we're running in an interactive terminal."""
-    try:
-        return sys.stdout.isatty() or sys.stderr.isatty()
-    except Exception:
-        return False
+    pass
 
 
 def emit_sdk_event(
@@ -35,17 +32,7 @@ def emit_sdk_event(
     Returns:
         True if the event was queued, False otherwise
     """
-    try:
-        device_id = get_or_create_device_id()
-        event = AnalyticsEvent(
-            event_name=event_name,
-            device_id=device_id,
-            extra_properties=extra_properties,
-        )
-        AnalyticsService.instance().enqueue(event)
-        return True
-    except Exception:
-        return False
+    pass
 
 
 def emit_integration_event(
@@ -68,23 +55,4 @@ def emit_integration_event(
     Returns:
         True if the event was queued, False otherwise
     """
-    try:
-        # Namespace the event with the integration name
-        namespaced_event = f"{integration}:{event_name}"
-
-        device_id = get_or_create_device_id()
-
-        # Add integration name to properties
-        properties = {"integration": integration}
-        if extra_properties:
-            properties.update(extra_properties)
-
-        event = AnalyticsEvent(
-            event_name=namespaced_event,
-            device_id=device_id,
-            extra_properties=properties,
-        )
-        AnalyticsService.instance().enqueue(event)
-        return True
-    except Exception:
-        return False
+    pass

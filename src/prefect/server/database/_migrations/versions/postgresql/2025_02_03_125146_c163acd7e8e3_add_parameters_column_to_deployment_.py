@@ -19,16 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment_schedule",
-        sa.Column(
-            "parameters",
-            prefect.server.utilities.database.JSON,
-            server_default="{}",
-            nullable=False,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment_schedule", "parameters")
+    pass

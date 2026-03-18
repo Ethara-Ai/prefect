@@ -17,10 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment", sa.Column("concurrency_limit", sa.Integer(), nullable=True)
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment", "concurrency_limit")
+    pass

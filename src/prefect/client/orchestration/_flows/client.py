@@ -39,7 +39,7 @@ class FlowClient(BaseClient):
         Returns:
             the ID of the flow in the backend
         """
-        return self.create_flow_from_name(flow.name)
+        pass
 
     def create_flow_from_name(self, flow_name: str) -> "UUID":
         """
@@ -54,21 +54,7 @@ class FlowClient(BaseClient):
         Returns:
             the ID of the flow in the backend
         """
-        from prefect.client.schemas.actions import FlowCreate
-
-        flow_data = FlowCreate(name=flow_name)
-        response = self.request(
-            "POST", "/flows/", json=flow_data.model_dump(mode="json")
-        )
-
-        flow_id = response.json().get("id")
-        if not flow_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        # Return the id of the created flow
-        from uuid import UUID
-
-        return UUID(flow_id)
+        pass
 
     def read_flow(self, flow_id: "UUID") -> "Flow":
         """
@@ -80,10 +66,7 @@ class FlowClient(BaseClient):
         Returns:
             a Flow model representation of the flow
         """
-        response = self.request("GET", "/flows/{id}", path_params={"id": flow_id})
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate(response.json())
+        pass
 
     def delete_flow(self, flow_id: "UUID") -> None:
         """
@@ -95,13 +78,7 @@ class FlowClient(BaseClient):
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fail
         """
-        try:
-            self.request("DELETE", "/flows/{id}", path_params={"id": flow_id})
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_flows(
         self,
@@ -135,34 +112,7 @@ class FlowClient(BaseClient):
         Returns:
             a list of Flow model representations of the flows
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = self.request("POST", "/flows/filter", json=body)
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate_list(response.json())
+        pass
 
     def read_flow_by_name(
         self,
@@ -177,12 +127,7 @@ class FlowClient(BaseClient):
         Returns:
             a fully hydrated Flow model
         """
-        response = self.request(
-            "GET", "/flows/name/{name}", path_params={"name": flow_name}
-        )
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate(response.json())
+        pass
 
 
 class FlowAsyncClient(BaseAsyncClient):
@@ -199,7 +144,7 @@ class FlowAsyncClient(BaseAsyncClient):
         Returns:
             the ID of the flow in the backend
         """
-        return await self.create_flow_from_name(flow.name)
+        pass
 
     async def create_flow_from_name(self, flow_name: str) -> "UUID":
         """
@@ -214,21 +159,7 @@ class FlowAsyncClient(BaseAsyncClient):
         Returns:
             the ID of the flow in the backend
         """
-        from prefect.client.schemas.actions import FlowCreate
-
-        flow_data = FlowCreate(name=flow_name)
-        response = await self.request(
-            "POST", "/flows/", json=flow_data.model_dump(mode="json")
-        )
-
-        flow_id = response.json().get("id")
-        if not flow_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        # Return the id of the created flow
-        from uuid import UUID
-
-        return UUID(flow_id)
+        pass
 
     async def read_flow(self, flow_id: "UUID") -> "Flow":
         """
@@ -240,10 +171,7 @@ class FlowAsyncClient(BaseAsyncClient):
         Returns:
             a Flow model representation of the flow
         """
-        response = await self.request("GET", "/flows/{id}", path_params={"id": flow_id})
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate(response.json())
+        pass
 
     async def delete_flow(self, flow_id: "UUID") -> None:
         """
@@ -255,13 +183,7 @@ class FlowAsyncClient(BaseAsyncClient):
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fail
         """
-        try:
-            await self.request("DELETE", "/flows/{id}", path_params={"id": flow_id})
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def read_flows(
         self,
@@ -295,34 +217,7 @@ class FlowAsyncClient(BaseAsyncClient):
         Returns:
             a list of Flow model representations of the flows
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = await self.request("POST", "/flows/filter", json=body)
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate_list(response.json())
+        pass
 
     async def read_flow_by_name(
         self,
@@ -337,9 +232,4 @@ class FlowAsyncClient(BaseAsyncClient):
         Returns:
             a fully hydrated Flow model
         """
-        response = await self.request(
-            "GET", "/flows/name/{name}", path_params={"name": flow_name}
-        )
-        from prefect.client.schemas.objects import Flow
-
-        return Flow.model_validate(response.json())
+        pass

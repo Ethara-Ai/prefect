@@ -77,9 +77,7 @@ def db_injector(func: _DBFunction[P, R]) -> _Function[P, R]: ...
 def db_injector(
     func: Union[_DBMethod[T, P, R], _DBFunction[P, R]],
 ) -> Union[_Method[T, P, R], _Function[P, R]]:
-    from prefect.server.database import db_injector
-
-    return db_injector(func)
+    pass
 
 
 class GenerateUUID(functions.FunctionElement[uuid.UUID]):
@@ -99,8 +97,7 @@ def generate_uuid_postgresql(
     """
     Generates a random UUID in Postgres; requires the pgcrypto extension.
     """
-
-    return "(GEN_RANDOM_UUID())"
+    pass
 
 
 @compiles(GenerateUUID, "sqlite")
@@ -113,21 +110,7 @@ def generate_uuid_sqlite(
     sufficient for our purposes of having a random client-generated ID
     that is compatible with a UUID spec.
     """
-
-    return """
-    (
-        lower(hex(randomblob(4)))
-        || '-'
-        || lower(hex(randomblob(2)))
-        || '-4'
-        || substr(lower(hex(randomblob(2))),2)
-        || '-'
-        || substr('89ab',abs(random()) % 4 + 1, 1)
-        || substr(lower(hex(randomblob(2))),2)
-        || '-'
-        || lower(hex(randomblob(6)))
-    )
-    """
+    pass
 
 
 class Timestamp(TypeDecorator[datetime.datetime]):
@@ -141,31 +124,14 @@ class Timestamp(TypeDecorator[datetime.datetime]):
     cache_ok: bool | None = True
 
     def load_dialect_impl(self, dialect: sa.Dialect) -> TypeEngine[Any]:
-        if dialect.name == "postgresql":
-            return dialect.type_descriptor(postgresql.TIMESTAMP(timezone=True))
-        elif dialect.name == "sqlite":
-            # see the sqlite.DATETIME docstring on the particulars of the storage
-            # format. Note that the sqlite implementations for timestamp and interval
-            # arithmetic below would require updating if a different format was to
-            # be configured here.
-            return dialect.type_descriptor(sqlite.DATETIME())
-        else:
-            return dialect.type_descriptor(sa.TIMESTAMP(timezone=True))
+        pass
 
     def process_bind_param(
         self,
         value: Optional[datetime.datetime],
         dialect: sa.Dialect,
     ) -> Optional[datetime.datetime]:
-        if value is None:
-            return None
-        else:
-            if value.tzinfo is None:
-                raise ValueError("Timestamps must have a timezone.")
-            elif dialect.name == "sqlite":
-                return value.astimezone(ZoneInfo("UTC"))
-            else:
-                return value
+        pass
 
     def process_result_value(
         self,
@@ -173,11 +139,7 @@ class Timestamp(TypeDecorator[datetime.datetime]):
         dialect: sa.Dialect,
     ) -> Optional[datetime.datetime]:
         # retrieve timestamps in their native timezone (or UTC)
-        if value is not None:
-            if value.tzinfo is None:
-                return value.replace(tzinfo=ZoneInfo("UTC"))
-            else:
-                return value.astimezone(ZoneInfo("UTC"))
+        pass
 
 
 class UUID(TypeDecorator[uuid.UUID]):
@@ -193,32 +155,17 @@ class UUID(TypeDecorator[uuid.UUID]):
     cache_ok: bool | None = True
 
     def load_dialect_impl(self, dialect: sa.Dialect) -> TypeEngine[Any]:
-        if dialect.name == "postgresql":
-            return dialect.type_descriptor(postgresql.UUID())
-        else:
-            return dialect.type_descriptor(CHAR(36))
+        pass
 
     def process_bind_param(
         self, value: Optional[Union[str, uuid.UUID]], dialect: sa.Dialect
     ) -> Optional[str]:
-        if value is None:
-            return None
-        elif dialect.name == "postgresql":
-            return str(value)
-        elif isinstance(value, uuid.UUID):
-            return str(value)
-        else:
-            return str(uuid.UUID(value))
+        pass
 
     def process_result_value(
         self, value: Optional[Union[str, uuid.UUID]], dialect: sa.Dialect
     ) -> Optional[uuid.UUID]:
-        if value is None:
-            return value
-        else:
-            if not isinstance(value, uuid.UUID):
-                value = uuid.UUID(value)
-            return value
+        pass
 
 
 class JSON(TypeDecorator[Any]):
@@ -236,32 +183,13 @@ class JSON(TypeDecorator[Any]):
     cache_ok: bool | None = True
 
     def load_dialect_impl(self, dialect: sa.Dialect) -> TypeEngine[Any]:
-        if dialect.name == "postgresql":
-            return dialect.type_descriptor(postgresql.JSONB(none_as_null=True))
-        elif dialect.name == "sqlite":
-            return dialect.type_descriptor(sqlite.JSON(none_as_null=True))
-        else:
-            return dialect.type_descriptor(sa.JSON(none_as_null=True))
+        pass
 
     def process_bind_param(
         self, value: Optional[Any], dialect: sa.Dialect
     ) -> Optional[Any]:
         """Prepares the given value to be used as a JSON field in a parameter binding"""
-        if not value:
-            return value
-
-        # PostgreSQL does not support the floating point extrema values `NaN`,
-        # `-Infinity`, or `Infinity`
-        # https://www.postgresql.org/docs/current/datatype-json.html#JSON-TYPE-MAPPING-TABLE
-        #
-        # SQLite supports storing and retrieving full JSON values that include
-        # `NaN`, `-Infinity`, or `Infinity`, but any query that requires SQLite to parse
-        # the value (like `json_extract`) will fail.
-        #
-        # Replace any `NaN`, `-Infinity`, or `Infinity` values with `None` in the
-        # returned value.  See more about `parse_constant` at
-        # https://docs.python.org/3/library/json.html#json.load.
-        return json.loads(json.dumps(value), parse_constant=lambda c: None)
+        pass
 
 
 class Pydantic(TypeDecorator[T]):
@@ -295,49 +223,24 @@ class Pydantic(TypeDecorator[T]):
         pydantic_type: type[T],
         sa_column_type: Optional[Union[type[TypeEngine[Any]], TypeEngine[Any]]] = None,
     ) -> None:
-        super().__init__()
-        self._pydantic_type = pydantic_type
-        self._adapter = pydantic.TypeAdapter(self._pydantic_type)
-        if sa_column_type is not None:
-            self.impl: type[JSON] | type[TypeEngine[Any]] | TypeEngine[Any] = (
-                sa_column_type
-            )
+        pass
 
     def process_bind_param(
         self, value: Optional[T], dialect: sa.Dialect
     ) -> Optional[str]:
-        if value is None:
-            return None
-
-        value = self._adapter.validate_python(value)
-
-        # sqlalchemy requires the bind parameter's value to be a python-native
-        # collection of JSON-compatible objects. we achieve that by dumping the
-        # value to a json string using the pydantic JSON encoder and re-parsing
-        # it into a python-native form.
-        return self._adapter.dump_python(value, mode="json")
+        pass
 
     def process_result_value(
         self, value: Optional[Any], dialect: sa.Dialect
     ) -> Optional[T]:
-        if value is not None:
-            return self._adapter.validate_python(value)
+        pass
 
 
 def bindparams_from_clause(
     query: sa.ClauseElement,
 ) -> dict[str, sa.BindParameter[Any]]:
     """Retrieve all non-anonymous bind parameters defined in a SQL clause"""
-    # we could use `traverse(query, {}, {"bindparam": some_list.append})` too,
-    # but this private method builds on the SQLA query caching infrastructure
-    # and so is more efficient.
-    return {
-        bp.key: bp
-        for bp in query._get_embedded_bindparams()  # pyright: ignore[reportPrivateUsage]
-        # Anonymous keys are always a printf-style template that starts with '%([seed]'
-        # the seed is the id() of the bind parameter itself.
-        if not bp.key.startswith(f"%({id(bp)}")
-    }
+    pass
 
 
 # Platform-independent datetime and timedelta arithmetic functions
@@ -410,10 +313,7 @@ class date_diff_seconds(functions.GenericFunction[float]):
         dt2: Optional[_SQLExpressionOrLiteral[datetime.datetime]] = None,
         **kwargs: Any,
     ) -> None:
-        args = (sa.type_coerce(dt1, Timestamp()),)
-        if dt2 is not None:
-            args = (*args, sa.type_coerce(dt2, Timestamp()))
-        super().__init__(*args, **kwargs)
+        pass
 
 
 # timestamp and interval arithmetic implementations for PostgreSQL
@@ -427,8 +327,7 @@ def datetime_or_interval_add_postgresql(
     compiler: SQLCompiler,
     **kwargs: Any,
 ) -> str:
-    operation = operator.sub if isinstance(element, date_diff) else operator.add
-    return compiler.process(operation(*element.clauses), **kwargs)
+    pass
 
 
 @compiles(date_diff_seconds, "postgresql")
@@ -436,11 +335,7 @@ def date_diff_seconds_postgresql(
     element: date_diff_seconds, compiler: SQLCompiler, **kwargs: Any
 ) -> str:
     # either 1 or 2 timestamps; if 1, subtract from 'now'
-    dts: list[sa.ColumnElement[datetime.datetime]] = list(element.clauses)
-    if len(dts) == 1:
-        dts = [sa.func.now(), *dts]
-    as_utc = (sa.func.timezone("UTC", dt) for dt in dts)
-    return compiler.process(sa.func.extract("epoch", operator.sub(*as_utc)), **kwargs)
+    pass
 
 
 # SQLite implementations for the Timestamp and Interval arithmetic functions.
@@ -493,14 +388,14 @@ def _sqlite_strfinterval(
     offset: sa.ColumnElement[float],
 ) -> sa.ColumnElement[datetime.datetime]:
     """Format interval offset to a SQLAlchemy-compatible string"""
-    return _sqlite_strftime(SQLITE_EPOCH_JULIANDAYNUMBER + offset)
+    pass
 
 
 def _sqlite_interval_offset(
     interval: _SQLExpressionOrLiteral[datetime.timedelta],
 ) -> sa.ColumnElement[float]:
     """Convert interval value to a fraction Julian day number REAL offset from UNIX epoch"""
-    return sa.func.julianday(interval) - SQLITE_EPOCH_JULIANDAYNUMBER
+    pass
 
 
 @compiles(functions.now, "sqlite")
@@ -508,31 +403,24 @@ def current_timestamp_sqlite(
     element: functions.now, compiler: SQLCompiler, **kwargs: Any
 ) -> str:
     """Generates the current timestamp for SQLite"""
-    return compiler.process(_sqlite_strftime(_sqlite_now_constant), **kwargs)
+    pass
 
 
 @compiles(date_add, "sqlite")
 def date_add_sqlite(element: date_add, compiler: SQLCompiler, **kwargs: Any) -> str:
-    dt, interval = element.clauses
-    jdn, offset = sa.func.julianday(dt), _sqlite_interval_offset(interval)
-    # dt + interval, as fractional Julian day number values
-    return compiler.process(_sqlite_strftime(jdn + offset), **kwargs)
+    pass
 
 
 @compiles(interval_add, "sqlite")
 def interval_add_sqlite(
     element: interval_add, compiler: SQLCompiler, **kwargs: Any
 ) -> str:
-    offsets = map(_sqlite_interval_offset, element.clauses)
-    # interval + interval, as fractional Julian day number values
-    return compiler.process(_sqlite_strfinterval(operator.add(*offsets)), **kwargs)
+    pass
 
 
 @compiles(date_diff, "sqlite")
 def date_diff_sqlite(element: date_diff, compiler: SQLCompiler, **kwargs: Any) -> str:
-    jdns = map(sa.func.julianday, element.clauses)
-    # timestamp - timestamp, as fractional Julian day number values
-    return compiler.process(_sqlite_strfinterval(operator.sub(*jdns)), **kwargs)
+    pass
 
 
 @compiles(date_diff_seconds, "sqlite")
@@ -540,12 +428,7 @@ def date_diff_seconds_sqlite(
     element: date_diff_seconds, compiler: SQLCompiler, **kwargs: Any
 ) -> str:
     # either 1 or 2 timestamps; if 1, subtract from 'now'
-    dts: list[sa.ColumnElement[Any]] = list(element.clauses)
-    if len(dts) == 1:
-        dts = [_sqlite_now_constant, *dts]
-    as_jdn = (sa.func.julianday(dt) for dt in dts)
-    # timestamp - timestamp, as a fractional Julian day number, times the number of seconds in a day
-    return compiler.process(operator.sub(*as_jdn) * SECONDS_PER_DAY, **kwargs)
+    pass
 
 
 # PostgreSQL JSON(B) Comparator operators ported to SQLite
@@ -553,11 +436,7 @@ def date_diff_seconds_sqlite(
 
 def _is_literal(elem: Any) -> bool:
     """Element is not a SQLAlchemy SQL construct"""
-    # Copied from sqlalchemy.sql.coercions._is_literal
-    return not (
-        isinstance(elem, (sa.Visitable, schema.SchemaEventTarget))
-        or hasattr(elem, "__clause_element__")
-    )
+    pass
 
 
 def _postgresql_array_to_json_array(
@@ -575,17 +454,7 @@ def _postgresql_array_to_json_array(
     Returns the updated expression.
 
     """
-
-    def _replacer(element: Any, **kwargs: Any) -> Optional[Any]:
-        # either array(...), or cast(array(...), ...)
-        if isinstance(element, sa.Cast):
-            element = element.clause
-        if isinstance(element, postgresql.array):
-            return sa.func.json_array(*element.clauses)
-        return None
-
-    opts: dict[str, Any] = {}
-    return replacement_traverse(elem, opts, _replacer)
+    pass
 
 
 def _json_each(elem: sa.ColumnElement[Any]) -> sa.TableValuedAlias:
@@ -595,7 +464,7 @@ def _json_each(elem: sa.ColumnElement[Any]) -> sa.TableValuedAlias:
     column definitions and correct configuration.
 
     """
-    return sa.func.json_each(elem).table_valued("key", "value", joins_implicitly=True)
+    pass
 
 
 # sqlite JSON operator implementations.
@@ -609,69 +478,19 @@ def _sqlite_json_astext(
     Without the `as_string()` call, SQLAlchemy outputs json_quote(json_extract(...))
 
     """
-    return element.left[element.right].as_string()
+    pass
 
 
 def _sqlite_json_contains(
     element: sa.BinaryExpression[bool],
 ) -> sa.ColumnElement[bool]:
     """Map JSONB.contains() and JSONB.has_all() to a SQLite expression"""
-    # left can be a JSON value as a (Python) literal, or a SQL expression for a JSON value
-    # right can be a SQLA postgresql.array() literal or a SQL expression for a
-    # JSON array (for .has_all()) or it can be a JSON value as a (Python)
-    # literal or a SQL expression for a JSON object (for .contains())
-    left, right = element.left, element.right
-
-    # if either top-level operand is literal, convert to a JSON bindparam
-    if _is_literal(left):
-        left = sa.bindparam("haystack", left, expanding=True, type_=JSON)
-    if _is_literal(right):
-        right = sa.bindparam("needles", right, expanding=True, type_=JSON)
-    else:
-        # convert the array() literal used in JSONB.has_all() to a JSON array.
-        right = _postgresql_array_to_json_array(right)
-
-    jleft, jright = _json_each(left), _json_each(right)
-
-    # compute equality by counting the number of distinct matches between the
-    # left items and the right items (e.g. the number of rows resulting from a
-    # join) and seeing if it exceeds the number of distinct keys in the right
-    # operand.
-    #
-    # note that using distinct emulates postgres behavior to disregard duplicates
-    distinct_matches = (
-        sa.select(sa.func.count(sa.distinct(jleft.c.value)))
-        .join(jright, onclause=jleft.c.value == jright.c.value)
-        .scalar_subquery()
-    )
-    distinct_keys = sa.select(
-        sa.func.count(sa.distinct(jright.c.value))
-    ).scalar_subquery()
-
-    return distinct_matches >= distinct_keys
+    pass
 
 
 def _sqlite_json_has_any(element: sa.BinaryExpression[bool]) -> sa.ColumnElement[bool]:
     """Map JSONB.has_any() to a SQLite expression"""
-    # left can be a JSON value as a (Python) literal, or a SQL expression for a JSON value
-    # right can be a SQLA postgresql.array() literal or a SQL expression for a JSON array
-    left, right = element.left, element.right
-
-    # convert the array() literal used in JSONB.has_all() to a JSON array.
-    right = _postgresql_array_to_json_array(right)
-
-    jleft, jright = _json_each(left), _json_each(right)
-
-    # deal with "json array ?| [value, ...]"" vs "json object ?| [key, ...]" tests
-    # if left is a JSON object, match keys, else match values; the latter works
-    # for arrays and all JSON scalar types
-    json_object = sa.literal("object", literal_execute=True)
-    left_elem = sa.case(
-        (sa.func.json_type(element.left) == json_object, jleft.c.key),
-        else_=jleft.c.value,
-    )
-
-    return sa.exists().where(left_elem == jright.c.value)
+    pass
 
 
 # Map of SQLA postgresql JSON/JSONB operators and a function to rewrite
@@ -694,11 +513,7 @@ def sqlite_json_operators(
     **kwargs: Any,
 ) -> str:
     """Intercept the PostgreSQL-only JSON / JSONB operators and translate them to SQLite"""
-    operator = override_operator or element.operator
-    if (handler := _sqlite_json_operator_map.get(operator)) is not None:
-        return compiler.process(handler(element), **kwargs)
-    # ignore reason: SQLA compilation hooks are not as well covered with type annotations
-    return compiler.visit_binary(element, override_operator=operator, **kwargs)  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
+    pass
 
 
 class greatest(functions.ReturnTypeFromArgs[T]):
@@ -721,7 +536,7 @@ def sqlite_greatest_as_max(
     # but this would only be worth it if sa.func.greatest() starts being used on
     # values that include NULLs. Up until the time of this comment this hasn't
     # been an issue.
-    return compiler.process(sa.func.max(*element.clauses), **kwargs)
+    pass
 
 
 class least(functions.ReturnTypeFromArgs[T]):
@@ -735,7 +550,7 @@ def sqlite_least_as_min(
     # SQLite doesn't have LEAST(), use MIN() instead.
     # Note: Like MAX(), SQLite MIN() returns NULL if _any_ clause is NULL,
     # whereas PostgreSQL LEAST() only returns NULL if _all_ clauses are NULL.
-    return compiler.process(sa.func.min(*element.clauses), **kwargs)
+    pass
 
 
 def get_dialect(obj: Union[str, Session, sa.Engine]) -> type[sa.Dialect]:
@@ -757,13 +572,4 @@ def get_dialect(obj: Union[str, Session, sa.Engine]) -> type[sa.Dialect]:
             print("Using Postgres!")
         ```
     """
-    if isinstance(obj, Session):
-        assert obj.bind is not None
-        obj = obj.bind.engine if isinstance(obj.bind, sa.Connection) else obj.bind
-
-    if isinstance(obj, sa.engine.Engine):
-        url = obj.url
-    else:
-        url = sa.engine.url.make_url(obj)
-
-    return url.get_dialect()
+    pass

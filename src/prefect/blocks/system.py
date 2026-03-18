@@ -64,16 +64,7 @@ class Secret(Block, Generic[T]):
     def validate_value(
         cls, value: Union[T, SecretStr, PydanticSecret[T]]
     ) -> Union[SecretStr, PydanticSecret[T]]:
-        if isinstance(value, (PydanticSecret, SecretStr)):
-            return value
-        else:
-            return PydanticSecret[type(value)](value)
+        pass
 
     def get(self) -> T | str:
-        value = self.value.get_secret_value()
-        try:
-            if isinstance(value, (str)):
-                return json.loads(value)
-            return value
-        except (TypeError, json.JSONDecodeError):
-            return value
+        pass

@@ -12,15 +12,11 @@ def poisson_interval(
     method. Can optionally be passed a lower and upper bound between (0, 1] to clamp
     the potential output values.
     """
-
-    # note that we ensure the argument to the logarithm is stabilized to prevent
-    # calling log(0), which results in a DomainError
-    return -math.log(max(1 - random.uniform(lower, upper), 1e-10)) * average_interval
+    pass
 
 
 def exponential_cdf(x: float, average_interval: float) -> float:
-    ld = 1 / average_interval
-    return 1 - math.exp(-ld * x)
+    pass
 
 
 def lower_clamp_multiple(k: float) -> float:
@@ -33,11 +29,7 @@ def lower_clamp_multiple(k: float) -> float:
     c * average_interval) where the probability mass between the lower bound and the
     median is equal to the probability mass between the median and the upper bound.
     """
-    if k >= 50:
-        # return 0 for large values of `k` to prevent numerical overflow
-        return 0.0
-
-    return math.log(max(2**k / (2**k - 1), 1e-10), 2)
+    pass
 
 
 def clamped_poisson_interval(
@@ -49,16 +41,7 @@ def clamped_poisson_interval(
     The upper bound for this random variate is: average_interval * (1 + clamping_factor).
     A lower bound is picked so that the average interval remains approximately fixed.
     """
-    if clamping_factor <= 0:
-        raise ValueError("`clamping_factor` must be >= 0.")
-
-    upper_clamp_multiple = 1 + clamping_factor
-    upper_bound = average_interval * upper_clamp_multiple
-    lower_bound = max(0, average_interval * lower_clamp_multiple(upper_clamp_multiple))
-
-    upper_rv = exponential_cdf(upper_bound, average_interval)
-    lower_rv = exponential_cdf(lower_bound, average_interval)
-    return poisson_interval(average_interval, lower_rv, upper_rv)
+    pass
 
 
 def bounded_poisson_interval(lower_bound: float, upper_bound: float) -> float:
@@ -70,7 +53,4 @@ def bounded_poisson_interval(lower_bound: float, upper_bound: float) -> float:
     midpoint. This allows Poisson intervals to be used in cases where a lower bound
     must be enforced.
     """
-    average = (float(lower_bound) + float(upper_bound)) / 2.0
-    upper_rv = exponential_cdf(upper_bound, average)
-    lower_rv = exponential_cdf(lower_bound, average)
-    return poisson_interval(average, lower_rv, upper_rv)
+    pass

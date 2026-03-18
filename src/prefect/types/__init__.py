@@ -41,9 +41,7 @@ NonNegativeFloat = Annotated[float, Field(ge=0.0)]
 
 def _validate_non_negative_timedelta(v: timedelta) -> timedelta:
     """Validate that a timedelta is non-negative."""
-    if v.total_seconds() < 0:
-        raise ValueError("schedule_after must be non-negative")
-    return v
+    pass
 
 
 NonNegativeTimeDelta = Annotated[
@@ -61,23 +59,7 @@ def _convert_seconds_to_timedelta(value: Any) -> Any:
     - timedelta: passed through unchanged
     - str in ISO 8601 duration or time format: handled by Pydantic
     """
-    if isinstance(value, timedelta):
-        return value
-
-    if isinstance(value, (int, float)):
-        return timedelta(seconds=value)
-
-    if isinstance(value, str):
-        # Try to parse as a numeric string first
-        try:
-            seconds = float(value)
-            return timedelta(seconds=seconds)
-        except ValueError:
-            # Not a numeric string, let Pydantic handle it
-            # (ISO 8601 duration format, time format, etc.)
-            pass
-
-    return value
+    pass
 
 
 SecondsTimeDelta = Annotated[timedelta, BeforeValidator(_convert_seconds_to_timedelta)]
@@ -105,16 +87,7 @@ VariableValue = Union[
 
 
 def check_variable_value(value: object) -> object:
-    try:
-        json_string = orjson.dumps(value)
-    except orjson.JSONEncodeError:
-        raise ValueError("Variable value must be serializable to JSON")
-
-    if value is not None and len(json_string) > MAX_VARIABLE_VALUE_LENGTH:
-        raise ValueError(
-            f"Variable value must be less than {MAX_VARIABLE_VALUE_LENGTH} characters"
-        )
-    return value
+    pass
 
 
 StrictVariableValue = Annotated[VariableValue, BeforeValidator(check_variable_value)]
@@ -125,9 +98,7 @@ StatusCode = Annotated[int, Field(ge=100, le=599)]
 
 
 def cast_none_to_empty_dict(value: Any) -> dict[str, Any]:
-    if value is None:
-        return {}
-    return value
+    pass
 
 
 KeyValueLabels = Annotated[
@@ -155,23 +126,7 @@ def validate_set_T_from_delim_string(
     e.g. `PREFECT_CLIENT_RETRY_EXTRA_CODES=429,502,503` -> `{429, 502, 503}`
     e.g. `PREFECT_CLIENT_RETRY_EXTRA_CODES=429` -> `{429}`
     """
-    if not value:
-        return set()
-
-    T_adapter = TypeAdapter(type_)
-    delim = delim or ","
-    if isinstance(value, str):
-        return {T_adapter.validate_strings(s.strip()) for s in value.split(delim)}
-    errors: list[pydantic.ValidationError] = []
-    try:
-        return {T_adapter.validate_python(value)}
-    except pydantic.ValidationError as e:
-        errors.append(e)
-    try:
-        return TypeAdapter(set[type_]).validate_python(value)
-    except pydantic.ValidationError as e:
-        errors.append(e)
-    raise ValueError(f"Invalid set[{type_}]: {errors}")
+    pass
 
 
 ClientRetryExtraCodes = Annotated[
@@ -186,38 +141,7 @@ def parse_retry_delay_input(value: Any) -> Any:
     for TaskRetryDelaySeconds (int, float, list[float], or None).
     Handles comma-separated strings for lists of delays.
     """
-    if isinstance(value, str):
-        stripped_value = value.strip()
-        if not stripped_value:
-            return None  # Treat empty or whitespace-only string as None
-
-        delim = ","
-        # Split and filter empty strings that result from multiple commas (e.g., "10,,20")
-        parts = [s.strip() for s in stripped_value.split(delim) if s.strip()]
-
-        if not parts:  # e.g., value was just "," or " , "
-            return None
-
-        def _parse_num_part(part_str: str) -> Union[float, int]:
-            try:
-                # Prefer float to align with list[float] in TaskRetryDelaySeconds
-                return TypeAdapter(float).validate_strings(part_str)
-            except pydantic.ValidationError:
-                try:
-                    return TypeAdapter(int).validate_strings(part_str)
-                except pydantic.ValidationError as e_int:
-                    raise ValueError(
-                        f"Invalid number format '{part_str}' for retry delay."
-                    ) from e_int
-
-        if len(parts) == 1:
-            return _parse_num_part(parts[0])
-        else:
-            return [_parse_num_part(p) for p in parts]
-
-    # For non-string inputs (int, float, list, None, etc.), pass them through.
-    # Pydantic will then validate them against Union[int, float, list[float], None].
-    return value
+    pass
 
 
 TaskRetryDelaySeconds = Annotated[
@@ -232,7 +156,7 @@ LogLevel = Annotated[
 
 
 def convert_none_to_empty_dict(v: Optional[KeyValueLabels]) -> KeyValueLabels:
-    return v or {}
+    pass
 
 
 KeyValueLabelsField = Annotated[
@@ -255,9 +179,7 @@ def _deserialize_dict_if_string(value: Any) -> dict[str, str]:
     prefect settings set PREFECT_CLIENT_CUSTOM_HEADERS='{"X-Test-Header": "test-value", "Authorization": "Bearer token123"}'
     ```
     """
-    if isinstance(value, str):
-        return orjson.loads(value)
-    return value
+    pass
 
 
 # This is a Dict[str, str] and not a dict[str, str] because the latter causes errors with Pydantic

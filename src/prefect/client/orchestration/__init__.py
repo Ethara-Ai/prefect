@@ -164,9 +164,7 @@ _TYPE_ADAPTER_CACHE: dict[type, pydantic.TypeAdapter[Any]] = {}
 
 def _get_type_adapter(type_: type) -> pydantic.TypeAdapter[Any]:
     """Get or create a cached TypeAdapter for the given type."""
-    if type_ not in _TYPE_ADAPTER_CACHE:
-        _TYPE_ADAPTER_CACHE[type_] = pydantic.TypeAdapter(type_)
-    return _TYPE_ADAPTER_CACHE[type_]
+    pass
 
 
 @overload
@@ -214,65 +212,7 @@ def get_client(
         client.hello()
     ```
     """
-    import prefect.context
-
-    # try to load clients from a client context, if possible
-    # only load clients that match the provided config / loop
-    try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        loop = None
-
-    if sync_client:
-        if client_ctx := prefect.context.SyncClientContext.get():
-            if (
-                client_ctx.client
-                and getattr(client_ctx, "_httpx_settings", None) == httpx_settings
-            ):
-                return client_ctx.client
-    else:
-        if client_ctx := prefect.context.AsyncClientContext.get():
-            if (
-                client_ctx.client
-                and getattr(client_ctx, "_httpx_settings", None) == httpx_settings
-                and loop in (getattr(client_ctx.client, "_loop", None), None)
-            ):
-                return client_ctx.client
-
-    api: str = PREFECT_API_URL.value()
-    server_type = None
-
-    if not api and PREFECT_SERVER_ALLOW_EPHEMERAL_MODE:
-        # create an ephemeral API if none was provided
-        from prefect.server.api.server import SubprocessASGIServer
-
-        server = SubprocessASGIServer()
-        server.start()
-        assert server.server_process is not None, "Server process did not start"
-
-        api = server.api_url
-        server_type = ServerType.EPHEMERAL
-    elif not api and not PREFECT_SERVER_ALLOW_EPHEMERAL_MODE:
-        raise ValueError(
-            "No Prefect API URL provided. Please set PREFECT_API_URL to the address of a running Prefect server."
-        )
-
-    if sync_client:
-        return SyncPrefectClient(
-            api,
-            auth_string=PREFECT_API_AUTH_STRING.value(),
-            api_key=PREFECT_API_KEY.value(),
-            httpx_settings=httpx_settings,
-            server_type=server_type,
-        )
-    else:
-        return PrefectClient(
-            api,
-            auth_string=PREFECT_API_AUTH_STRING.value(),
-            api_key=PREFECT_API_KEY.value(),
-            httpx_settings=httpx_settings,
-            server_type=server_type,
-        )
+    pass
 
 
 class PrefectClient(
@@ -325,166 +265,14 @@ class PrefectClient(
         httpx_settings: Optional[dict[str, Any]] = None,
         server_type: Optional[ServerType] = None,
     ) -> None:
-        httpx_settings = httpx_settings.copy() if httpx_settings else {}
-        httpx_settings.setdefault("headers", {})
-
-        tls_verify = httpx_settings.get("verify")
-        if not tls_verify or not isinstance(tls_verify, ssl.SSLContext):
-            if PREFECT_API_TLS_INSECURE_SKIP_VERIFY:
-                # Create an unverified context for insecure connections
-                ctx = ssl.create_default_context()
-                ctx.check_hostname = False
-                ctx.verify_mode = ssl.CERT_NONE
-                httpx_settings.setdefault("verify", ctx)
-            else:
-                cert_file = PREFECT_API_SSL_CERT_FILE.value()
-                if not cert_file:
-                    cert_file = certifi.where()
-                # Create a verified context with the certificate file
-                ctx = ssl.create_default_context(cafile=cert_file)
-                httpx_settings.setdefault("verify", ctx)
-
-        if api_version is None:
-            api_version = SERVER_API_VERSION
-        httpx_settings["headers"].setdefault("X-PREFECT-API-VERSION", api_version)
-        # Prioritize auth_string if provided, otherwise use api_key
-        if auth_string:
-            token = base64.b64encode(auth_string.encode("utf-8")).decode("utf-8")
-            httpx_settings["headers"]["Authorization"] = (
-                f"Basic {token}"  # Overwrite if exists
-            )
-        elif api_key:
-            httpx_settings["headers"]["Authorization"] = (
-                f"Bearer {api_key}"  # Set if auth_string is not present
-            )
-
-        # Context management
-        self._context_stack: int = 0
-        self._exit_stack = AsyncExitStack()
-        self._ephemeral_app: Optional[ASGIApp] = None
-        self.manage_lifespan = True
-        self.server_type: ServerType
-
-        # Only set if this client started the lifespan of the application
-        self._ephemeral_lifespan: Optional[LifespanManager] = None
-
-        self._closed = False
-        self._started = False
-
-        # Connect to an external application
-        if isinstance(api, str):
-            if httpx_settings.get("app"):
-                raise ValueError(
-                    "Invalid httpx settings: `app` cannot be set when providing an "
-                    "api url. `app` is only for use with ephemeral instances. Provide "
-                    "it as the `api` parameter instead."
-                )
-            httpx_settings.setdefault("base_url", api)
-
-            # See https://www.python-httpx.org/advanced/#pool-limit-configuration
-            httpx_settings.setdefault(
-                "limits",
-                httpx.Limits(
-                    # We see instability when allowing the client to open many connections at once.
-                    # Limiting concurrency results in more stable performance.
-                    max_connections=16,
-                    max_keepalive_connections=8,
-                    # The Prefect Cloud LB will keep connections alive for 30s.
-                    # Only allow the client to keep connections alive for 25s.
-                    keepalive_expiry=25,
-                ),
-            )
-
-            # See https://www.python-httpx.org/http2/
-            # Enabling HTTP/2 support on the client does not necessarily mean that your requests
-            # and responses will be transported over HTTP/2, since both the client and the server
-            # need to support HTTP/2. If you connect to a server that only supports HTTP/1.1 the
-            # client will use a standard HTTP/1.1 connection instead.
-            httpx_settings.setdefault("http2", PREFECT_API_ENABLE_HTTP2.value())
-
-            if server_type:
-                self.server_type = server_type
-            else:
-                self.server_type = (
-                    ServerType.CLOUD
-                    if api.startswith(PREFECT_CLOUD_API_URL.value())
-                    else ServerType.SERVER
-                )
-
-        # Connect to an in-process application
-        else:
-            self._ephemeral_app = api
-            self.server_type = ServerType.EPHEMERAL
-
-            # When using an ephemeral server, server-side exceptions can be raised
-            # client-side breaking all of our response error code handling. To work
-            # around this, we create an ASGI transport with application exceptions
-            # disabled instead of using the application directly.
-            # refs:
-            # - https://github.com/PrefectHQ/prefect/pull/9637
-            # - https://github.com/encode/starlette/blob/d3a11205ed35f8e5a58a711db0ff59c86fa7bb31/starlette/middleware/errors.py#L184
-            # - https://github.com/tiangolo/fastapi/blob/8cc967a7605d3883bd04ceb5d25cc94ae079612f/fastapi/applications.py#L163-L164
-            httpx_settings.setdefault(
-                "transport",
-                httpx.ASGITransport(
-                    app=self._ephemeral_app, raise_app_exceptions=False
-                ),
-            )
-            httpx_settings.setdefault("base_url", "http://ephemeral-prefect/api")
-
-        # See https://www.python-httpx.org/advanced/#timeout-configuration
-        httpx_settings.setdefault(
-            "timeout",
-            httpx.Timeout(
-                connect=PREFECT_API_REQUEST_TIMEOUT.value(),
-                read=PREFECT_API_REQUEST_TIMEOUT.value(),
-                write=PREFECT_API_REQUEST_TIMEOUT.value(),
-                pool=PREFECT_API_REQUEST_TIMEOUT.value(),
-            ),
-        )
-
-        if not PREFECT_TESTING_UNIT_TEST_MODE:
-            httpx_settings.setdefault("follow_redirects", True)
-
-        enable_csrf_support = (
-            self.server_type != ServerType.CLOUD
-            and PREFECT_CLIENT_CSRF_SUPPORT_ENABLED.value()
-        )
-
-        self._client = PrefectHttpxAsyncClient(
-            **httpx_settings, enable_csrf_support=enable_csrf_support
-        )
-        self._loop = None
-
-        # See https://www.python-httpx.org/advanced/#custom-transports
-        #
-        # If we're using an HTTP/S client (not the ephemeral client), adjust the
-        # transport to add retries _after_ it is instantiated. If we alter the transport
-        # before instantiation, the transport will not be aware of proxies unless we
-        # reproduce all of the logic to make it so.
-        #
-        # Only alter the transport to set our default of 3 retries, don't modify any
-        # transport a user may have provided via httpx_settings.
-        #
-        # Making liberal use of getattr and isinstance checks here to avoid any
-        # surprises if the internals of httpx or httpcore change on us
-        if isinstance(api, str) and not httpx_settings.get("transport"):
-            transport_for_url = getattr(self._client, "_transport_for_url", None)
-            if callable(transport_for_url):
-                server_transport = transport_for_url(httpx.URL(api))
-                if isinstance(server_transport, httpx.AsyncHTTPTransport):
-                    pool = getattr(server_transport, "_pool", None)
-                    if isinstance(pool, httpcore.AsyncConnectionPool):
-                        setattr(pool, "_retries", 3)
-
-        self.logger: Logger = get_logger("client")
+        pass
 
     @property
     def api_url(self) -> httpx.URL:
         """
         Get the base URL for the API.
         """
-        return self._client.base_url
+        pass
 
     # API methods ----------------------------------------------------------------------
 
@@ -495,17 +283,13 @@ class PrefectClient(
 
         If successful, returns `None`.
         """
-        try:
-            await self._client.get("/health")
-            return None
-        except Exception as exc:
-            return exc
+        pass
 
     async def hello(self) -> httpx.Response:
         """
         Send a GET request to /hello for testing purposes.
         """
-        return await self._client.get("/hello")
+        pass
 
     async def create_work_queue(
         self,
@@ -534,32 +318,7 @@ class PrefectClient(
         Returns:
             The created work queue
         """
-        create_model = WorkQueueCreate(name=name, filter=None)
-        if description is not None:
-            create_model.description = description
-        if is_paused is not None:
-            create_model.is_paused = is_paused
-        if concurrency_limit is not None:
-            create_model.concurrency_limit = concurrency_limit
-        if priority is not None:
-            create_model.priority = priority
-
-        data = create_model.model_dump(mode="json")
-        try:
-            if work_pool_name is not None:
-                response = await self._client.post(
-                    f"/work_pools/{work_pool_name}/queues", json=data
-                )
-            else:
-                response = await self._client.post("/work_queues/", json=data)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_409_CONFLICT:
-                raise prefect.exceptions.ObjectAlreadyExists(http_exc=e) from e
-            elif e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueue.model_validate(response.json())
+        pass
 
     async def read_work_queue_by_name(
         self,
@@ -581,20 +340,7 @@ class PrefectClient(
         Returns:
             WorkQueue: a work queue API object
         """
-        try:
-            if work_pool_name is not None:
-                response = await self._client.get(
-                    f"/work_pools/{work_pool_name}/queues/{name}"
-                )
-            else:
-                response = await self._client.get(f"/work_queues/name/{name}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-
-        return WorkQueue.model_validate(response.json())
+        pass
 
     async def update_work_queue(self, id: UUID, **kwargs: Any) -> None:
         """
@@ -610,17 +356,7 @@ class PrefectClient(
             httpx.RequestError: if the request fails
 
         """
-        if not kwargs:
-            raise ValueError("No fields provided to update.")
-
-        data = WorkQueueUpdate(**kwargs).model_dump(mode="json", exclude_unset=True)
-        try:
-            await self._client.patch(f"/work_queues/{id}", json=data)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def get_runs_in_work_queue(
         self,
@@ -644,23 +380,7 @@ class PrefectClient(
         Returns:
             List[FlowRun]: a list of FlowRun objects read from the queue
         """
-        if scheduled_before is None:
-            scheduled_before = now("UTC")
-
-        try:
-            response = await self._client.post(
-                f"/work_queues/{id}/get_runs",
-                json={
-                    "limit": limit,
-                    "scheduled_before": scheduled_before.isoformat(),
-                },
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return _get_type_adapter(list[FlowRun]).validate_python(response.json())
+        pass
 
     async def read_work_queue(
         self,
@@ -679,14 +399,7 @@ class PrefectClient(
         Returns:
             WorkQueue: an instantiated WorkQueue object
         """
-        try:
-            response = await self._client.get(f"/work_queues/{id}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueue.model_validate(response.json())
+        pass
 
     async def read_work_queue_status(
         self,
@@ -705,14 +418,7 @@ class PrefectClient(
         Returns:
             WorkQueueStatus: an instantiated WorkQueueStatus object
         """
-        try:
-            response = await self._client.get(f"/work_queues/{id}/status")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueueStatusDetail.model_validate(response.json())
+        pass
 
     async def read_work_queue_concurrency_status(
         self,
@@ -735,22 +441,7 @@ class PrefectClient(
         Returns:
             Paginated WorkQueueConcurrencyStatus with flow run summaries
         """
-        from prefect.client.schemas.responses import WorkQueueConcurrencyStatus
-
-        body: dict = {"page": page}
-        if limit is not None:
-            body["limit"] = limit
-
-        try:
-            response = await self._client.post(
-                f"/work_queues/{id}/concurrency_status", json=body
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueueConcurrencyStatus.model_validate(response.json())
+        pass
 
     async def match_work_queues(
         self,
@@ -768,25 +459,7 @@ class PrefectClient(
             a list of WorkQueue model representations
                 of the work queues
         """
-        page_length = 100
-        current_page = 0
-        work_queues: list[WorkQueue] = []
-
-        while True:
-            new_queues = await self.read_work_queues(
-                work_pool_name=work_pool_name,
-                offset=current_page * page_length,
-                limit=page_length,
-                work_queue_filter=WorkQueueFilter(
-                    name=WorkQueueFilterName(startswith_=prefixes)
-                ),
-            )
-            if not new_queues:
-                break
-            work_queues += new_queues
-            current_page += 1
-
-        return work_queues
+        pass
 
     async def delete_work_queue_by_id(
         self,
@@ -802,22 +475,10 @@ class PrefectClient(
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            await self._client.delete(
-                f"/work_queues/{id}",
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def set_task_run_name(self, task_run_id: UUID, name: str) -> httpx.Response:
-        task_run_data = TaskRunUpdate(name=name)
-        return await self._client.patch(
-            f"/task_runs/{task_run_id}",
-            json=task_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     async def create_task_run(
         self,
@@ -854,40 +515,7 @@ class PrefectClient(
         Returns:
             The created task run.
         """
-        tags = set(task.tags).union(extra_tags or [])
-
-        if state is None:
-            state = prefect.states.Pending()
-
-        retry_delay = task.retry_delay_seconds
-        if isinstance(retry_delay, list):
-            retry_delay = [int(rd) for rd in retry_delay]
-        elif isinstance(retry_delay, float):
-            retry_delay = int(retry_delay)
-
-        task_run_data = TaskRunCreate(
-            id=id,
-            name=name,
-            flow_run_id=flow_run_id,
-            task_key=task.task_key,
-            dynamic_key=str(dynamic_key),
-            tags=list(tags),
-            task_version=task.version,
-            empirical_policy=TaskRunPolicy(
-                retries=task.retries,
-                retry_delay=retry_delay,
-                retry_jitter_factor=task.retry_jitter_factor,
-            ),
-            state=prefect.states.to_state_create(state),
-            task_inputs=task_inputs or {},
-        )
-        response = await self._client.post(
-            "/task_runs/",
-            json=task_run_data.model_dump(
-                mode="json", exclude={"id"} if id is None else None
-            ),
-        )
-        return TaskRun.model_validate(response.json())
+        pass
 
     async def read_task_run(self, task_run_id: UUID) -> TaskRun:
         """
@@ -899,14 +527,7 @@ class PrefectClient(
         Returns:
             a Task Run model representation of the task run
         """
-        try:
-            response = await self._client.get(f"/task_runs/{task_run_id}")
-            return TaskRun.model_validate(response.json())
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def read_task_runs(
         self,
@@ -937,25 +558,7 @@ class PrefectClient(
             a list of Task Run model representations
                 of the task runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-        response = await self._client.post("/task_runs/filter", json=body)
-        return _get_type_adapter(list[TaskRun]).validate_python(response.json())
+        pass
 
     async def delete_task_run(self, task_run_id: UUID) -> None:
         """
@@ -967,13 +570,7 @@ class PrefectClient(
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            await self._client.delete(f"/task_runs/{task_run_id}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def set_task_run_state(
         self,
@@ -993,16 +590,7 @@ class PrefectClient(
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        state_create = prefect.states.to_state_create(state)
-        state_create.state_details.task_run_id = task_run_id
-        response = await self._client.post(
-            f"/task_runs/{task_run_id}/set_state",
-            json=dict(state=state_create.model_dump(mode="json"), force=force),
-        )
-        result: OrchestrationResult[T] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     async def read_task_run_states(
         self, task_run_id: UUID
@@ -1016,12 +604,7 @@ class PrefectClient(
         Returns:
             a list of State model representations of the task run states
         """
-        response = await self._client.get(
-            "/task_run_states/", params=dict(task_run_id=str(task_run_id))
-        )
-        return _get_type_adapter(list[prefect.states.State]).validate_python(
-            response.json()
-        )
+        pass
 
     async def read_work_queues(
         self,
@@ -1043,91 +626,29 @@ class PrefectClient(
         Returns:
             List of queues for the specified work pool.
         """
-        json: dict[str, Any] = {
-            "work_queues": (
-                work_queue_filter.model_dump(mode="json", exclude_unset=True)
-                if work_queue_filter
-                else None
-            ),
-            "limit": limit,
-            "offset": offset,
-        }
-
-        if work_pool_name:
-            try:
-                response = await self._client.post(
-                    f"/work_pools/{work_pool_name}/queues/filter",
-                    json=json,
-                )
-            except httpx.HTTPStatusError as e:
-                if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                    raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-                else:
-                    raise
-        else:
-            response = await self._client.post("/work_queues/filter", json=json)
-
-        return _get_type_adapter(list[WorkQueue]).validate_python(response.json())
+        pass
 
     async def read_worker_metadata(self) -> dict[str, Any]:
         """Reads worker metadata stored in Prefect collection registry."""
-        response = await self._client.get("collections/views/aggregate-worker-metadata")
-        response.raise_for_status()
-        return response.json()
+        pass
 
     async def api_version(self) -> str:
-        res = await self._client.get("/admin/version")
-        return res.json()
+        pass
 
     def client_version(self) -> str:
-        return prefect.__version__
+        pass
 
     @property
     def loop(self) -> asyncio.AbstractEventLoop | None:
-        return self._loop
+        pass
 
     async def raise_for_api_version_mismatch_once(self) -> None:
         """Run API version compatibility check once per process/API/client version."""
-        # Cloud is always compatible as a server
-        if self.server_type == ServerType.CLOUD:
-            return
-
-        key = _api_version_check_key(str(self.api_url), self.client_version())
-        if _is_api_version_check_cached(key):
-            return
-
-        await self.raise_for_api_version_mismatch()
-        _cache_api_version_check(key)
+        pass
 
     async def raise_for_api_version_mismatch(self) -> None:
         # Cloud is always compatible as a server
-        if self.server_type == ServerType.CLOUD:
-            return
-
-        try:
-            api_version = await self.api_version()
-        except Exception as e:
-            if "Unauthorized" in str(e):
-                raise e
-            raise RuntimeError(f"Failed to reach API at {self.api_url}") from e
-
-        api_version = version.parse(api_version)
-        client_version = version.parse(self.client_version())
-
-        if api_version.major != client_version.major:
-            raise RuntimeError(
-                f"Found incompatible versions: client: {client_version}, server: {api_version}. "
-                "Major versions must match."
-            )
-        if api_version < client_version:
-            warning_message = (
-                "Your Prefect server is running an older version of Prefect than your client which may result in unexpected behavior. "
-                f"Please upgrade your Prefect server from version {api_version} to version {client_version} or higher."
-            )
-            try:
-                get_run_logger().warning(warning_message)
-            except prefect.context.MissingContextError:
-                self.logger.warning(warning_message)
+        pass
 
     async def __aenter__(self) -> Self:
         """
@@ -1138,54 +659,13 @@ class PrefectClient(
         If the client is already closed, this will raise an exception. Use a new client
         instance instead.
         """
-        if self._closed:
-            # httpx.AsyncClient does not allow reuse so we will not either.
-            raise RuntimeError(
-                "The client cannot be started again after closing. "
-                "Retrieve a new client with `get_client()` instead."
-            )
-
-        self._context_stack += 1
-
-        if self._started:
-            # allow reentrancy
-            return self
-
-        self._loop = asyncio.get_running_loop()
-        await self._exit_stack.__aenter__()
-
-        # Enter a lifespan context if using an ephemeral application.
-        # See https://github.com/encode/httpx/issues/350
-        if self._ephemeral_app and self.manage_lifespan:
-            self._ephemeral_lifespan = await self._exit_stack.enter_async_context(
-                app_lifespan_context(self._ephemeral_app)
-            )
-
-        if self._ephemeral_app:
-            self.logger.debug(
-                "Using ephemeral application with database at "
-                f"{PREFECT_API_DATABASE_CONNECTION_URL.value()}"
-            )
-        else:
-            self.logger.debug(f"Connecting to API at {self.api_url}")
-
-        # Enter the httpx client's context
-        await self._exit_stack.enter_async_context(self._client)
-
-        self._started = True
-
-        return self
+        pass
 
     async def __aexit__(self, *exc_info: Any) -> Optional[bool]:
         """
         Shutdown the client.
         """
-
-        self._context_stack -= 1
-        if self._context_stack > 0:
-            return
-        self._closed = True
-        return await self._exit_stack.__aexit__(*exc_info)
+        pass
 
     def __enter__(self) -> NoReturn:
         raise RuntimeError(
@@ -1194,7 +674,7 @@ class PrefectClient(
         )
 
     def __exit__(self, *_: object) -> NoReturn:
-        assert False, "This should never be called but must be defined for __enter__"
+        pass
 
 
 class SyncPrefectClient(
@@ -1247,145 +727,14 @@ class SyncPrefectClient(
         httpx_settings: Optional[dict[str, Any]] = None,
         server_type: Optional[ServerType] = None,
     ) -> None:
-        httpx_settings = httpx_settings.copy() if httpx_settings else {}
-        httpx_settings.setdefault("headers", {})
-
-        tls_verify = httpx_settings.get("verify")
-        if not tls_verify or not isinstance(tls_verify, ssl.SSLContext):
-            if PREFECT_API_TLS_INSECURE_SKIP_VERIFY:
-                # Create an unverified context for insecure connections
-                ctx = ssl.create_default_context()
-                ctx.check_hostname = False
-                ctx.verify_mode = ssl.CERT_NONE
-                httpx_settings.setdefault("verify", ctx)
-            else:
-                cert_file = PREFECT_API_SSL_CERT_FILE.value()
-                if not cert_file:
-                    cert_file = certifi.where()
-                # Create a verified context with the certificate file
-                ctx = ssl.create_default_context(cafile=cert_file)
-                httpx_settings.setdefault("verify", ctx)
-
-        if api_version is None:
-            api_version = SERVER_API_VERSION
-        httpx_settings["headers"].setdefault("X-PREFECT-API-VERSION", api_version)
-        # Prioritize auth_string if provided, otherwise use api_key
-        if auth_string:
-            token = base64.b64encode(auth_string.encode("utf-8")).decode("utf-8")
-            httpx_settings["headers"]["Authorization"] = (
-                f"Basic {token}"  # Overwrite if exists
-            )
-        elif api_key:
-            httpx_settings["headers"]["Authorization"] = (
-                f"Bearer {api_key}"  # Set if auth_string is not present
-            )
-
-        # Context management
-        self._context_stack: int = 0
-        self._ephemeral_app: Optional[ASGIApp] = None
-        self.manage_lifespan = True
-        self.server_type: ServerType
-
-        self._closed = False
-        self._started = False
-
-        # Connect to an external application
-        if isinstance(api, str):
-            if httpx_settings.get("app"):
-                raise ValueError(
-                    "Invalid httpx settings: `app` cannot be set when providing an "
-                    "api url. `app` is only for use with ephemeral instances. Provide "
-                    "it as the `api` parameter instead."
-                )
-            httpx_settings.setdefault("base_url", api)
-
-            # See https://www.python-httpx.org/advanced/#pool-limit-configuration
-            httpx_settings.setdefault(
-                "limits",
-                httpx.Limits(
-                    # We see instability when allowing the client to open many connections at once.
-                    # Limiting concurrency results in more stable performance.
-                    max_connections=16,
-                    max_keepalive_connections=8,
-                    # The Prefect Cloud LB will keep connections alive for 30s.
-                    # Only allow the client to keep connections alive for 25s.
-                    keepalive_expiry=25,
-                ),
-            )
-
-            # See https://www.python-httpx.org/http2/
-            # Enabling HTTP/2 support on the client does not necessarily mean that your requests
-            # and responses will be transported over HTTP/2, since both the client and the server
-            # need to support HTTP/2. If you connect to a server that only supports HTTP/1.1 the
-            # client will use a standard HTTP/1.1 connection instead.
-            httpx_settings.setdefault("http2", PREFECT_API_ENABLE_HTTP2.value())
-
-            if server_type:
-                self.server_type = server_type
-            else:
-                self.server_type = (
-                    ServerType.CLOUD
-                    if api.startswith(PREFECT_CLOUD_API_URL.value())
-                    else ServerType.SERVER
-                )
-
-        # Connect to an in-process application
-        else:
-            self._ephemeral_app = api
-            self.server_type = ServerType.EPHEMERAL
-
-        # See https://www.python-httpx.org/advanced/#timeout-configuration
-        httpx_settings.setdefault(
-            "timeout",
-            httpx.Timeout(
-                connect=PREFECT_API_REQUEST_TIMEOUT.value(),
-                read=PREFECT_API_REQUEST_TIMEOUT.value(),
-                write=PREFECT_API_REQUEST_TIMEOUT.value(),
-                pool=PREFECT_API_REQUEST_TIMEOUT.value(),
-            ),
-        )
-
-        if not PREFECT_TESTING_UNIT_TEST_MODE:
-            httpx_settings.setdefault("follow_redirects", True)
-
-        enable_csrf_support = (
-            self.server_type != ServerType.CLOUD
-            and PREFECT_CLIENT_CSRF_SUPPORT_ENABLED.value()
-        )
-
-        self._client = PrefectHttpxSyncClient(
-            **httpx_settings, enable_csrf_support=enable_csrf_support
-        )
-
-        # See https://www.python-httpx.org/advanced/#custom-transports
-        #
-        # If we're using an HTTP/S client (not the ephemeral client), adjust the
-        # transport to add retries _after_ it is instantiated. If we alter the transport
-        # before instantiation, the transport will not be aware of proxies unless we
-        # reproduce all of the logic to make it so.
-        #
-        # Only alter the transport to set our default of 3 retries, don't modify any
-        # transport a user may have provided via httpx_settings.
-        #
-        # Making liberal use of getattr and isinstance checks here to avoid any
-        # surprises if the internals of httpx or httpcore change on us
-        if isinstance(api, str) and not httpx_settings.get("transport"):
-            transport_for_url = getattr(self._client, "_transport_for_url", None)
-            if callable(transport_for_url):
-                server_transport = transport_for_url(httpx.URL(api))
-                if isinstance(server_transport, httpx.HTTPTransport):
-                    pool = getattr(server_transport, "_pool", None)
-                    if isinstance(pool, httpcore.ConnectionPool):
-                        setattr(pool, "_retries", 3)
-
-        self.logger: Logger = get_logger("client")
+        pass
 
     @property
     def api_url(self) -> httpx.URL:
         """
         Get the base URL for the API.
         """
-        return self._client.base_url
+        pass
 
     # Context management ----------------------------------------------------------------
 
@@ -1398,33 +747,13 @@ class SyncPrefectClient(
         If the client is already closed, this will raise an exception. Use a new client
         instance instead.
         """
-        if self._closed:
-            # httpx.Client does not allow reuse so we will not either.
-            raise RuntimeError(
-                "The client cannot be started again after closing. "
-                "Retrieve a new client with `get_client()` instead."
-            )
-
-        self._context_stack += 1
-
-        if self._started:
-            # allow reentrancy
-            return self
-
-        self._client.__enter__()
-        self._started = True
-
-        return self
+        pass
 
     def __exit__(self, *exc_info: Any) -> None:
         """
         Shutdown the client.
         """
-        self._context_stack -= 1
-        if self._context_stack > 0:
-            return
-        self._closed = True
-        self._client.__exit__(*exc_info)
+        pass
 
     # API methods ----------------------------------------------------------------------
 
@@ -1435,74 +764,30 @@ class SyncPrefectClient(
 
         If successful, returns `None`.
         """
-        try:
-            self._client.get("/health")
-            return None
-        except Exception as exc:
-            return exc
+        pass
 
     def hello(self) -> httpx.Response:
         """
         Send a GET request to /hello for testing purposes.
         """
-        return self._client.get("/hello")
+        pass
 
     def api_version(self) -> str:
-        res = self._client.get("/admin/version")
-        return res.json()
+        pass
 
     def client_version(self) -> str:
-        return prefect.__version__
+        pass
 
     def raise_for_api_version_mismatch_once(self) -> None:
         """Run API version compatibility check once per process/API/client version."""
-        # Cloud is always compatible as a server
-        if self.server_type == ServerType.CLOUD:
-            return
-
-        key = _api_version_check_key(str(self.api_url), self.client_version())
-        if _is_api_version_check_cached(key):
-            return
-
-        self.raise_for_api_version_mismatch()
-        _cache_api_version_check(key)
+        pass
 
     def raise_for_api_version_mismatch(self) -> None:
         # Cloud is always compatible as a server
-        if self.server_type == ServerType.CLOUD:
-            return
-
-        try:
-            api_version = self.api_version()
-        except Exception as e:
-            if "Unauthorized" in str(e):
-                raise e
-            raise RuntimeError(f"Failed to reach API at {self.api_url}") from e
-
-        api_version = version.parse(api_version)
-        client_version = version.parse(self.client_version())
-
-        if api_version.major != client_version.major:
-            raise RuntimeError(
-                f"Found incompatible versions: client: {client_version}, server: {api_version}. "
-                "Major versions must match."
-            )
-        if api_version < client_version:
-            warning_message = (
-                "Your Prefect server is running an older version of Prefect than your client which may result in unexpected behavior. "
-                f"Please upgrade your Prefect server from version {api_version} to version {client_version} or higher."
-            )
-            try:
-                get_run_logger().warning(warning_message)
-            except prefect.context.MissingContextError:
-                self.logger.warning(warning_message)
+        pass
 
     def set_task_run_name(self, task_run_id: UUID, name: str) -> httpx.Response:
-        task_run_data = TaskRunUpdate(name=name)
-        return self._client.patch(
-            f"/task_runs/{task_run_id}",
-            json=task_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     def create_task_run(
         self,
@@ -1546,41 +831,7 @@ class SyncPrefectClient(
         Returns:
             The created task run.
         """
-        tags = set(task.tags).union(extra_tags or [])
-
-        if state is None:
-            state = prefect.states.Pending()
-
-        retry_delay = task.retry_delay_seconds
-        if isinstance(retry_delay, list):
-            retry_delay = [int(rd) for rd in retry_delay]
-        elif isinstance(retry_delay, float):
-            retry_delay = int(retry_delay)
-
-        task_run_data = TaskRunCreate(
-            id=id,
-            name=name,
-            flow_run_id=flow_run_id,
-            task_key=task.task_key,
-            dynamic_key=str(dynamic_key),
-            tags=list(tags),
-            task_version=task.version,
-            empirical_policy=TaskRunPolicy(
-                retries=task.retries,
-                retry_delay=retry_delay,
-                retry_jitter_factor=task.retry_jitter_factor,
-            ),
-            state=prefect.states.to_state_create(state),
-            task_inputs=task_inputs or {},
-        )
-
-        response = self._client.post(
-            "/task_runs/",
-            json=task_run_data.model_dump(
-                mode="json", exclude={"id"} if id is None else None
-            ),
-        )
-        return TaskRun.model_validate(response.json())
+        pass
 
     def read_task_run(self, task_run_id: UUID) -> TaskRun:
         """
@@ -1592,14 +843,7 @@ class SyncPrefectClient(
         Returns:
             a Task Run model representation of the task run
         """
-        try:
-            response = self._client.get(f"/task_runs/{task_run_id}")
-            return TaskRun.model_validate(response.json())
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_task_runs(
         self,
@@ -1630,25 +874,7 @@ class SyncPrefectClient(
             a list of Task Run model representations
                 of the task runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-        response = self._client.post("/task_runs/filter", json=body)
-        return _get_type_adapter(list[TaskRun]).validate_python(response.json())
+        pass
 
     def set_task_run_state(
         self,
@@ -1668,16 +894,7 @@ class SyncPrefectClient(
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        state_create = prefect.states.to_state_create(state)
-        state_create.state_details.task_run_id = task_run_id
-        response = self._client.post(
-            f"/task_runs/{task_run_id}/set_state",
-            json=dict(state=state_create.model_dump(mode="json"), force=force),
-        )
-        result: OrchestrationResult[Any] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     def read_task_run_states(self, task_run_id: UUID) -> list[prefect.states.State]:
         """
@@ -1689,12 +906,7 @@ class SyncPrefectClient(
         Returns:
             a list of State model representations of the task run states
         """
-        response = self._client.get(
-            "/task_run_states/", params=dict(task_run_id=str(task_run_id))
-        )
-        return _get_type_adapter(list[prefect.states.State]).validate_python(
-            response.json()
-        )
+        pass
 
     def delete_task_run(self, task_run_id: UUID) -> None:
         """
@@ -1706,13 +918,7 @@ class SyncPrefectClient(
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            self._client.delete(f"/task_runs/{task_run_id}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def create_work_queue(
         self,
@@ -1741,32 +947,7 @@ class SyncPrefectClient(
         Returns:
             The created work queue
         """
-        create_model = WorkQueueCreate(name=name, filter=None)
-        if description is not None:
-            create_model.description = description
-        if is_paused is not None:
-            create_model.is_paused = is_paused
-        if concurrency_limit is not None:
-            create_model.concurrency_limit = concurrency_limit
-        if priority is not None:
-            create_model.priority = priority
-
-        data = create_model.model_dump(mode="json")
-        try:
-            if work_pool_name is not None:
-                response = self._client.post(
-                    f"/work_pools/{work_pool_name}/queues", json=data
-                )
-            else:
-                response = self._client.post("/work_queues/", json=data)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_409_CONFLICT:
-                raise prefect.exceptions.ObjectAlreadyExists(http_exc=e) from e
-            elif e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueue.model_validate(response.json())
+        pass
 
     def read_work_queue_by_name(
         self,
@@ -1788,20 +969,7 @@ class SyncPrefectClient(
         Returns:
             WorkQueue: a work queue API object
         """
-        try:
-            if work_pool_name is not None:
-                response = self._client.get(
-                    f"/work_pools/{work_pool_name}/queues/{name}"
-                )
-            else:
-                response = self._client.get(f"/work_queues/name/{name}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-
-        return WorkQueue.model_validate(response.json())
+        pass
 
     def update_work_queue(self, id: UUID, **kwargs: Any) -> None:
         """
@@ -1817,17 +985,7 @@ class SyncPrefectClient(
             httpx.RequestError: if the request fails
 
         """
-        if not kwargs:
-            raise ValueError("No fields provided to update.")
-
-        data = WorkQueueUpdate(**kwargs).model_dump(mode="json", exclude_unset=True)
-        try:
-            self._client.patch(f"/work_queues/{id}", json=data)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def get_runs_in_work_queue(
         self,
@@ -1851,23 +1009,7 @@ class SyncPrefectClient(
         Returns:
             List[FlowRun]: a list of FlowRun objects read from the queue
         """
-        if scheduled_before is None:
-            scheduled_before = now("UTC")
-
-        try:
-            response = self._client.post(
-                f"/work_queues/{id}/get_runs",
-                json={
-                    "limit": limit,
-                    "scheduled_before": scheduled_before.isoformat(),
-                },
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return _get_type_adapter(list[FlowRun]).validate_python(response.json())
+        pass
 
     def read_work_queue(
         self,
@@ -1886,14 +1028,7 @@ class SyncPrefectClient(
         Returns:
             WorkQueue: an instantiated WorkQueue object
         """
-        try:
-            response = self._client.get(f"/work_queues/{id}")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueue.model_validate(response.json())
+        pass
 
     def read_work_queue_status(
         self,
@@ -1912,14 +1047,7 @@ class SyncPrefectClient(
         Returns:
             WorkQueueStatus: an instantiated WorkQueueStatus object
         """
-        try:
-            response = self._client.get(f"/work_queues/{id}/status")
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueueStatusDetail.model_validate(response.json())
+        pass
 
     def read_work_queue_concurrency_status(
         self,
@@ -1942,22 +1070,7 @@ class SyncPrefectClient(
         Returns:
             Paginated WorkQueueConcurrencyStatus with flow run summaries
         """
-        from prefect.client.schemas.responses import WorkQueueConcurrencyStatus
-
-        body: dict = {"page": page}
-        if limit is not None:
-            body["limit"] = limit
-
-        try:
-            response = self._client.post(
-                f"/work_queues/{id}/concurrency_status", json=body
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return WorkQueueConcurrencyStatus.model_validate(response.json())
+        pass
 
     def match_work_queues(
         self,
@@ -1975,25 +1088,7 @@ class SyncPrefectClient(
             a list of WorkQueue model representations
                 of the work queues
         """
-        page_length = 100
-        current_page = 0
-        work_queues: list[WorkQueue] = []
-
-        while True:
-            new_queues = self.read_work_queues(
-                work_pool_name=work_pool_name,
-                offset=current_page * page_length,
-                limit=page_length,
-                work_queue_filter=WorkQueueFilter(
-                    name=WorkQueueFilterName(startswith_=prefixes)
-                ),
-            )
-            if not new_queues:
-                break
-            work_queues += new_queues
-            current_page += 1
-
-        return work_queues
+        pass
 
     def delete_work_queue_by_id(
         self,
@@ -2009,15 +1104,7 @@ class SyncPrefectClient(
             prefect.exceptions.ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            self._client.delete(
-                f"/work_queues/{id}",
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_work_queues(
         self,
@@ -2039,34 +1126,8 @@ class SyncPrefectClient(
         Returns:
             List of queues for the specified work pool.
         """
-        json: dict[str, Any] = {
-            "work_queues": (
-                work_queue_filter.model_dump(mode="json", exclude_unset=True)
-                if work_queue_filter
-                else None
-            ),
-            "limit": limit,
-            "offset": offset,
-        }
-
-        if work_pool_name:
-            try:
-                response = self._client.post(
-                    f"/work_pools/{work_pool_name}/queues/filter",
-                    json=json,
-                )
-            except httpx.HTTPStatusError as e:
-                if e.response.status_code == status.HTTP_404_NOT_FOUND:
-                    raise prefect.exceptions.ObjectNotFound(http_exc=e) from e
-                else:
-                    raise
-        else:
-            response = self._client.post("/work_queues/filter", json=json)
-
-        return _get_type_adapter(list[WorkQueue]).validate_python(response.json())
+        pass
 
     def read_worker_metadata(self) -> dict[str, Any]:
         """Reads worker metadata stored in Prefect collection registry."""
-        response = self._client.get("collections/views/aggregate-worker-metadata")
-        response.raise_for_status()
-        return response.json()
+        pass

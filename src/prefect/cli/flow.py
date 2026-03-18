@@ -51,40 +51,7 @@ async def ls(
     ] = None,
 ):
     """View flows."""
-    if output and output.lower() != "json":
-        exit_with_error("Only 'json' output format is supported.")
-
-    async with get_client() as client:
-        flows = await client.read_flows(
-            limit=limit,
-            sort=FlowSort.CREATED_DESC,
-        )
-
-    if not flows:
-        if output and output.lower() == "json":
-            _cli.console.print("[]")
-            return
-        _cli.console.print("No flows found.")
-        return
-
-    if output and output.lower() == "json":
-        flows_json = [f.model_dump(mode="json") for f in flows]
-        json_output = orjson.dumps(flows_json, option=orjson.OPT_INDENT_2).decode()
-        _cli.console.print(json_output, soft_wrap=True)
-    else:
-        table = Table(title="Flows")
-        table.add_column("ID", justify="right", style="cyan", no_wrap=True)
-        table.add_column("Name", style="green", no_wrap=True)
-        table.add_column("Created", no_wrap=True)
-
-        for flow in flows:
-            table.add_row(
-                str(flow.id),
-                str(flow.name),
-                str(flow.created),
-            )
-
-        _cli.console.print(table)
+    pass
 
 
 @flow_app.command()
@@ -198,50 +165,4 @@ async def serve(
     ] = None,
 ):
     """Serve a flow via an entrypoint."""
-    runner = Runner(
-        name=name,
-        pause_on_shutdown=pause_on_shutdown,
-        limit=limit,
-    )
-    try:
-        schedules = []
-        if interval or cron or rrule:
-            schedule = construct_schedule(
-                interval=interval,
-                cron=cron,
-                rrule=rrule,
-                timezone=timezone,
-                anchor_date=anchor_date,
-            )
-            schedules = [DeploymentScheduleCreate(schedule=schedule, active=True)]
-
-        runner_deployment = RunnerDeployment.from_entrypoint(
-            entrypoint=entrypoint,
-            name=name,
-            schedules=schedules,
-            description=description,
-            tags=tag or [],
-            version=version,
-            concurrency_limit=global_limit,
-        )
-    except (MissingFlowError, ValueError) as exc:
-        exit_with_error(str(exc))
-
-    deployment_id = await runner.add_deployment(runner_deployment)
-
-    help_message = (
-        f"[green]Your flow {runner_deployment.flow_name!r} is being served and polling"
-        " for scheduled runs!\n[/]\nTo trigger a run for this flow, use the following"
-        " command:\n[blue]\n\t$ prefect deployment run"
-        f" '{runner_deployment.flow_name}/{name}'\n[/]"
-    )
-
-    deployment_url = urls.url_for("deployment", obj_id=deployment_id)
-    if deployment_url:
-        help_message += (
-            "\nYou can also run your flow via the Prefect UI:"
-            f" [blue]{deployment_url}[/]\n"
-        )
-
-    _cli.console.print(help_message, soft_wrap=True)
-    await runner.start()
+    pass

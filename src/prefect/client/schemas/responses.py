@@ -299,12 +299,7 @@ class FlowRunResponse(ObjectBaseModel):
         Estimates times are rolling and will always change with repeated queries for
         a flow run so we ignore them during equality checks.
         """
-        if isinstance(other, objects.FlowRun):
-            exclude_fields = {"estimated_run_time", "estimated_start_time_delta"}
-            return self.model_dump(exclude=exclude_fields) == other.model_dump(
-                exclude=exclude_fields
-            )
-        return super().__eq__(other)
+        pass
 
 
 class DeploymentResponse(ObjectBaseModel):
@@ -445,29 +440,7 @@ class DeploymentResponse(ObjectBaseModel):
     )
 
     def as_related_resource(self, role: str = "deployment") -> "RelatedResource":
-        from prefect.events.schemas.events import RelatedResource
-
-        labels = {
-            "prefect.resource.id": f"prefect.deployment.{self.id}",
-            "prefect.resource.role": role,
-            "prefect.resource.name": self.name,
-        }
-
-        if self.branch:
-            labels["prefect.deployment.branch"] = self.branch
-
-        if self.base:
-            labels["prefect.deployment.base"] = f"prefect.deployment.{self.base}"
-
-        if self.root:
-            labels["prefect.deployment.root"] = f"prefect.deployment.{self.root}"
-
-        if self.version_id and self.version_info:
-            labels["prefect.deployment.version-id"] = str(self.version_id)
-            labels["prefect.deployment.version-type"] = self.version_info.type
-            labels["prefect.deployment.version"] = self.version_info.version
-
-        return RelatedResource(labels)
+        pass
 
 
 class MinimalConcurrencyLimitResponse(PrefectBaseModel):

@@ -40,43 +40,15 @@ class RunnerGenericFlowRunRequest(BaseModel):
 def perform_health_check(
     runner: "Runner", delay_threshold: int | None = None
 ) -> Callable[..., JSONResponse]:
-    if delay_threshold is None:
-        delay_threshold = (
-            PREFECT_RUNNER_SERVER_MISSED_POLLS_TOLERANCE.value()
-            * PREFECT_RUNNER_POLL_FREQUENCY.value()
-        )
-
-    def _health_check():
-        now = now_fn("UTC")
-        poll_delay = (now - runner.last_polled).total_seconds()
-
-        if TYPE_CHECKING:
-            assert delay_threshold is not None
-
-        if poll_delay > delay_threshold:
-            return JSONResponse(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                content={"message": "Runner is unresponsive at this time"},
-            )
-        return JSONResponse(status_code=status.HTTP_200_OK, content={"message": "OK"})
-
-    return _health_check
+    pass
 
 
 def run_count(runner: "Runner") -> Callable[..., int]:
-    def _run_count() -> int:
-        run_count = len(runner._flow_run_process_map)  # pyright: ignore[reportPrivateUsage]
-        return run_count
-
-    return _run_count
+    pass
 
 
 def shutdown(runner: "Runner") -> Callable[..., JSONResponse]:
-    def _shutdown():
-        runner.stop()
-        return JSONResponse(status_code=status.HTTP_200_OK, content={"message": "OK"})
-
-    return _shutdown
+    pass
 
 
 async def build_server(runner: "Runner") -> FastAPI:
@@ -86,17 +58,7 @@ async def build_server(runner: "Runner") -> FastAPI:
     Args:
         runner: the runner this server interacts with and monitors
     """
-    webserver = FastAPI()
-    router = APIRouter()
-
-    router.add_api_route(
-        "/health", perform_health_check(runner=runner), methods=["GET"]
-    )
-    router.add_api_route("/run_count", run_count(runner=runner), methods=["GET"])
-    router.add_api_route("/shutdown", shutdown(runner=runner), methods=["POST"])
-    webserver.include_router(router)
-
-    return webserver
+    pass
 
 
 def start_webserver(runner: "Runner", log_level: str | None = None) -> None:
@@ -107,14 +69,4 @@ def start_webserver(runner: "Runner", log_level: str | None = None) -> None:
         runner: the runner this server interacts with and monitors
         log_level: the log level to use for the server
     """
-    host = PREFECT_RUNNER_SERVER_HOST.value()
-    port = PREFECT_RUNNER_SERVER_PORT.value()
-    log_level = log_level or PREFECT_RUNNER_SERVER_LOG_LEVEL.value()
-    webserver = run_coro_as_sync(build_server(runner))
-    if TYPE_CHECKING:
-        assert webserver is not None, "webserver should be built"
-        assert log_level is not None, "log_level should be set"
-
-    uvicorn.run(
-        webserver, host=host, port=port, log_level=log_level.lower()
-    )  # Uvicorn supports only lowercase log_level
+    pass

@@ -19,41 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_table(
-        "csrf_token",
-        sa.Column("token", sa.String(), nullable=False),
-        sa.Column("client", sa.String(), nullable=False),
-        sa.Column(
-            "expiration",
-            prefect.server.utilities.database.Timestamp(timezone=True),
-            nullable=False,
-        ),
-        sa.Column(
-            "id",
-            prefect.server.utilities.database.UUID(),
-            server_default=sa.text("(GEN_RANDOM_UUID())"),
-            nullable=False,
-        ),
-        sa.Column(
-            "created",
-            prefect.server.utilities.database.Timestamp(timezone=True),
-            server_default=sa.text("CURRENT_TIMESTAMP"),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated",
-            prefect.server.utilities.database.Timestamp(timezone=True),
-            server_default=sa.text("CURRENT_TIMESTAMP"),
-            nullable=False,
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_csrf_token")),
-        sa.UniqueConstraint("client", name=op.f("uq_csrf_token__client")),
-    )
-    op.create_index(
-        op.f("ix_csrf_token__updated"), "csrf_token", ["updated"], unique=False
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index(op.f("ix_csrf_token__updated"), table_name="csrf_token")
-    op.drop_table("csrf_token")
+    pass

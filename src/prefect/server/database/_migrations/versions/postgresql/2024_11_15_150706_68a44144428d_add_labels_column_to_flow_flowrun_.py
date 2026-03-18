@@ -18,42 +18,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment",
-        sa.Column(
-            "labels",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            nullable=True,
-        ),
-    )
-    op.add_column(
-        "flow",
-        sa.Column(
-            "labels",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            nullable=True,
-        ),
-    )
-    op.add_column(
-        "flow_run",
-        sa.Column(
-            "labels",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            nullable=True,
-        ),
-    )
-    op.add_column(
-        "task_run",
-        sa.Column(
-            "labels",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            nullable=True,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("task_run", "labels")
-    op.drop_column("flow_run", "labels")
-    op.drop_column("flow", "labels")
-    op.drop_column("deployment", "labels")
+    pass

@@ -24,37 +24,7 @@ async def create_concurrency_limit(
     session: AsyncSession,
     concurrency_limit: schemas.core.ConcurrencyLimit,
 ) -> orm_models.ConcurrencyLimit:
-    insert_values = concurrency_limit.model_dump_for_orm(exclude_unset=False)
-    insert_values.pop("created")
-    insert_values.pop("updated")
-    concurrency_tag = insert_values["tag"]
-
-    # set `updated` manually
-    # known limitation of `on_conflict_do_update`, will not use `Column.onupdate`
-    # https://docs.sqlalchemy.org/en/14/dialects/sqlite.html#the-set-clause
-    concurrency_limit.updated = now("UTC")  # type: ignore[assignment]
-
-    insert_stmt = (
-        db.queries.insert(db.ConcurrencyLimit)
-        .values(**insert_values)
-        .on_conflict_do_update(
-            index_elements=db.orm.concurrency_limit_unique_upsert_columns,
-            set_=concurrency_limit.model_dump_for_orm(
-                include={"concurrency_limit", "updated"}
-            ),
-        )
-    )
-
-    await session.execute(insert_stmt)
-
-    query = (
-        sa.select(db.ConcurrencyLimit)
-        .where(db.ConcurrencyLimit.tag == concurrency_tag)
-        .execution_options(populate_existing=True)
-    )
-
-    result = await session.execute(query)
-    return result.scalar_one()
+    pass
 
 
 @db_injector
@@ -67,13 +37,7 @@ async def read_concurrency_limit(
     Reads a concurrency limit by id. If used for orchestration, simultaneous read race
     conditions might allow the concurrency limit to be temporarily exceeded.
     """
-
-    query = sa.select(db.ConcurrencyLimit).where(
-        db.ConcurrencyLimit.id == concurrency_limit_id
-    )
-
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -86,11 +50,7 @@ async def read_concurrency_limit_by_tag(
     Reads a concurrency limit by tag. If used for orchestration, simultaneous read race
     conditions might allow the concurrency limit to be temporarily exceeded.
     """
-
-    query = sa.select(db.ConcurrencyLimit).where(db.ConcurrencyLimit.tag == tag)
-
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -103,15 +63,7 @@ async def reset_concurrency_limit_by_tag(
     """
     Resets a concurrency limit by tag.
     """
-    query = sa.select(db.ConcurrencyLimit).where(db.ConcurrencyLimit.tag == tag)
-    result = await session.execute(query)
-    concurrency_limit = result.scalar()
-    if concurrency_limit:
-        if slot_override is not None:
-            concurrency_limit.active_slots = [str(slot) for slot in slot_override]
-        else:
-            concurrency_limit.active_slots = []
-    return concurrency_limit
+    pass
 
 
 @db_injector
@@ -125,18 +77,7 @@ async def filter_concurrency_limits_for_orchestration(
     these rows to prevent simultaneous read race conditions from enabling the
     the concurrency limit on these tags from being temporarily exceeded.
     """
-
-    if not tags:
-        return []
-
-    query = (
-        sa.select(db.ConcurrencyLimit)
-        .filter(db.ConcurrencyLimit.tag.in_(tags))
-        .order_by(db.ConcurrencyLimit.tag)
-        .with_for_update()
-    )
-    result = await session.execute(query)
-    return result.scalars().all()
+    pass
 
 
 @db_injector
@@ -145,12 +86,7 @@ async def delete_concurrency_limit(
     session: AsyncSession,
     concurrency_limit_id: UUID,
 ) -> bool:
-    query = sa.delete(db.ConcurrencyLimit).where(
-        db.ConcurrencyLimit.id == concurrency_limit_id
-    )
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -159,10 +95,7 @@ async def delete_concurrency_limit_by_tag(
     session: AsyncSession,
     tag: str,
 ) -> bool:
-    query = sa.delete(db.ConcurrencyLimit).where(db.ConcurrencyLimit.tag == tag)
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -184,13 +117,4 @@ async def read_concurrency_limits(
     Returns:
         List[orm_models.ConcurrencyLimit]: concurrency limits
     """
-
-    query = sa.select(db.ConcurrencyLimit).order_by(db.ConcurrencyLimit.tag)
-
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass

@@ -16,18 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("flow_run_input", schema=None) as batch_op:
-        batch_op.create_foreign_key(
-            batch_op.f("fk_flow_run_input__flow_run_id__flow_run"),
-            "flow_run",
-            ["flow_run_id"],
-            ["id"],
-            ondelete="cascade",
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("flow_run_input", schema=None) as batch_op:
-        batch_op.drop_constraint(
-            batch_op.f("fk_flow_run_input__flow_run_id__flow_run"), type_="foreignkey"
-        )
+    pass

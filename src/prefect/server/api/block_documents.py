@@ -27,24 +27,7 @@ async def create_block_document(
 
     For more information, see https://docs.prefect.io/v3/concepts/blocks.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        if block_document.name is not None:
-            exists = (
-                await models.block_documents.block_document_with_unique_values_exists(
-                    session=session,
-                    block_type_id=block_document.block_type_id,
-                    name=block_document.name,
-                )
-            )
-            if exists:
-                raise HTTPException(
-                    status.HTTP_409_CONFLICT,
-                    detail="Block already exists",
-                )
-
-        return await models.block_documents.create_block_document(
-            session=session, block_document=block_document
-        )
+    pass
 
 
 @router.post("/filter")
@@ -65,19 +48,7 @@ async def read_block_documents(
     """
     Query for block documents.
     """
-    async with db.session_context() as session:
-        result = await models.block_documents.read_block_documents(
-            session=session,
-            block_document_filter=block_documents,
-            block_type_filter=block_types,
-            block_schema_filter=block_schemas,
-            include_secrets=include_secrets,
-            sort=sort,
-            offset=offset,
-            limit=limit,
-        )
-
-    return result
+    pass
 
 
 @router.post("/count")
@@ -90,15 +61,7 @@ async def count_block_documents(
     """
     Count block documents.
     """
-    async with db.session_context() as session:
-        result = await models.block_documents.count_block_documents(
-            session=session,
-            block_document_filter=block_documents,
-            block_type_filter=block_types,
-            block_schema_filter=block_schemas,
-        )
-
-    return result
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -111,15 +74,7 @@ async def read_block_document_by_id(
     ),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> schemas.core.BlockDocument:
-    async with db.session_context() as session:
-        block_document = await models.block_documents.read_block_document_by_id(
-            session=session,
-            block_document_id=block_document_id,
-            include_secrets=include_secrets,
-        )
-    if not block_document:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Block document not found")
-    return block_document
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -129,14 +84,7 @@ async def delete_block_document(
     ),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.block_documents.delete_block_document(
-            session=session, block_document_id=block_document_id
-        )
-    if not result:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Block document not found"
-        )
+    pass
 
 
 @router.patch("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -147,20 +95,4 @@ async def update_block_document_data(
     ),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    try:
-        async with db.session_context(begin_transaction=True) as session:
-            result = await models.block_documents.update_block_document(
-                session=session,
-                block_document_id=block_document_id,
-                block_document=block_document,
-            )
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        )
-
-    if not result:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Block document not found"
-        )
+    pass

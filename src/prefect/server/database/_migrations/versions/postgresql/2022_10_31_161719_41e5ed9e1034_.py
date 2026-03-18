@@ -17,22 +17,8 @@ depends_on = None
 
 def upgrade():
     # install pg_trgm
-    op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm;")
-
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY
-            trgm_ix_work_queue_name
-            ON work_queue USING gin (name gin_trgm_ops);
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            DROP INDEX CONCURRENTLY trgm_ix_work_queue_name;
-            """
-        )
+    pass

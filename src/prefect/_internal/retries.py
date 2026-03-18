@@ -15,8 +15,7 @@ R = TypeVar("R")
 def exponential_backoff_with_jitter(
     attempt: int, base_delay: float, max_delay: float
 ) -> float:
-    average_interval = min(base_delay * (2**attempt), max_delay)
-    return clamped_poisson_interval(average_interval, clamping_factor=0.3)
+    pass
 
 
 def retry_async_fn(
@@ -45,32 +44,4 @@ def retry_async_fn(
         operation_name: Optional name to use for logging the operation instead of
             the function name. If None, uses the function name.
     """
-
-    def decorator(
-        func: Callable[P, Coroutine[Any, Any, R]],
-    ) -> Callable[P, Coroutine[Any, Any, R]]:
-        @wraps(func)
-        async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            name = operation_name or func.__name__
-            for attempt in range(max_attempts):
-                try:
-                    return await func(*args, **kwargs)
-                except retry_on_exceptions as e:
-                    if attempt == max_attempts - 1:
-                        logger.exception(
-                            f"Function {name!r} failed after {max_attempts} attempts"
-                        )
-                        raise
-                    delay = backoff_strategy(attempt, base_delay, max_delay)
-                    logger.warning(
-                        f"Attempt {attempt + 1} of function {name!r} failed with {type(e).__name__}: {str(e)}. "
-                        f"Retrying in {delay:.2f} seconds..."
-                    )
-                    await asyncio.sleep(delay)
-            # Technically unreachable, but this raise helps pyright know that this function
-            # won't return None.
-            raise Exception(f"Function {name!r} failed after {max_attempts} attempts")
-
-        return wrapper
-
-    return decorator
+    pass

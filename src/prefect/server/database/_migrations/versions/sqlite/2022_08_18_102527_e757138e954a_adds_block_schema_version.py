@@ -17,24 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("block_schema", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "version", sa.String(), server_default="non-versioned", nullable=False
-            )
-        )
-        batch_op.drop_index("uq_block_schema__checksum")
-        batch_op.create_index(
-            "uq_block_schema__checksum_version", ["checksum", "version"], unique=True
-        )
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("block_schema", schema=None) as batch_op:
-        batch_op.drop_index("uq_block_schema__checksum_version")
-        batch_op.create_index("uq_block_schema__checksum", ["checksum"], unique=False)
-        batch_op.drop_column("version")
+    pass

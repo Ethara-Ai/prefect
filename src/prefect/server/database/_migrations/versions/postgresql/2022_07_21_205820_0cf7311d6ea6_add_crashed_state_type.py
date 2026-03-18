@@ -16,7 +16,7 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("ALTER TYPE state_type ADD VALUE IF NOT EXISTS 'CRASHED';")
+    pass
 
 
 def downgrade():

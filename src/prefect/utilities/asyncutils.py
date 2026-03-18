@@ -67,12 +67,7 @@ _prefect_thread_limiter: Optional[anyio.CapacityLimiter] = None
 
 
 def get_thread_limiter() -> anyio.CapacityLimiter:
-    global _prefect_thread_limiter
-
-    if _prefect_thread_limiter is None:
-        _prefect_thread_limiter = anyio.CapacityLimiter(250)
-
-    return _prefect_thread_limiter
+    pass
 
 
 def is_async_fn(
@@ -83,8 +78,7 @@ def is_async_fn(
 
     See https://github.com/microsoft/pyright/issues/2142 for an example use
     """
-    func = inspect.unwrap(func)
-    return inspect.iscoroutinefunction(func)
+    pass
 
 
 def is_async_gen_fn(
@@ -93,8 +87,7 @@ def is_async_gen_fn(
     """
     Returns `True` if a function is an async generator.
     """
-    func = inspect.unwrap(func)
-    return inspect.isasyncgenfunction(func)
+    pass
 
 
 def create_task(coroutine: Coroutine[Any, Any, R]) -> asyncio.Task[R]:
@@ -107,20 +100,7 @@ def create_task(coroutine: Coroutine[Any, Any, R]) -> asyncio.Task[R]:
     See https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task
     for details (and essentially this implementation)
     """
-
-    task = asyncio.create_task(coroutine)
-
-    # Add task to the set. This creates a strong reference.
-    # Take a lock because this might be done from multiple threads.
-    with background_task_lock:
-        BACKGROUND_TASKS.add(task)
-
-    # To prevent keeping references to finished tasks forever,
-    # make each task remove its own reference from the set after
-    # completion:
-    task.add_done_callback(BACKGROUND_TASKS.discard)
-
-    return task
+    pass
 
 
 @overload
@@ -172,44 +152,7 @@ def run_coro_as_sync(
     Returns:
         The result of the coroutine if wait_for_result is True, otherwise None.
     """
-
-    async def coroutine_wrapper() -> Optional[R]:
-        """
-        Set flags so that children (and grandchildren...) of this task know they are running in a new
-        thread and do not try to run on the run_sync thread, which would cause a
-        deadlock.
-        """
-        token1 = RUNNING_IN_RUN_SYNC_LOOP_FLAG.set(True)
-        token2 = RUNNING_ASYNC_FLAG.set(True)
-        try:
-            # use `asyncio.create_task` because it copies context variables automatically
-            task = create_task(coroutine)
-            if wait_for_result:
-                return await task
-        finally:
-            RUNNING_IN_RUN_SYNC_LOOP_FLAG.reset(token1)
-            RUNNING_ASYNC_FLAG.reset(token2)
-
-    # if we are already in the run_sync loop, or a descendent of a coroutine
-    # that is running in the run_sync loop, we need to run this coroutine in a
-    # new thread
-    if in_run_sync_loop() or RUNNING_IN_RUN_SYNC_LOOP_FLAG.get() or force_new_thread:
-        result = from_sync.call_in_new_thread(coroutine_wrapper)
-        return result
-
-    # otherwise, we can run the coroutine in the run_sync loop
-    # and wait for the result
-    else:
-        call = cast_to_call(coroutine_wrapper)
-        runner = get_run_sync_loop()
-        runner.submit(call)
-        try:
-            return call.result()
-        except KeyboardInterrupt:
-            call.cancel()
-
-            logger.debug("Coroutine cancelled due to KeyboardInterrupt.")
-            raise
+    pass
 
 
 async def run_sync_in_worker_thread(
@@ -225,22 +168,11 @@ async def run_sync_in_worker_thread(
     Note that cancellation of threads will not result in interrupted computation, the
     thread may continue running — the outcome will just be ignored.
     """
-    # When running a sync function in a worker thread, we set this flag so that
-    # any root sync compatible functions will run as sync functions
-    token = RUNNING_ASYNC_FLAG.set(False)
-    try:
-        call = partial(__fn, *args, **kwargs)
-        result = await anyio.to_thread.run_sync(
-            call_with_mark, call, abandon_on_cancel=True, limiter=get_thread_limiter()
-        )
-        return result
-    finally:
-        RUNNING_ASYNC_FLAG.reset(token)
+    pass
 
 
 def call_with_mark(call: Callable[..., R]) -> R:
-    mark_as_worker_thread()
-    return call()
+    pass
 
 
 def run_async_from_worker_thread(
@@ -250,32 +182,25 @@ def run_async_from_worker_thread(
     Runs an async function in the main thread's event loop, blocking the worker
     thread until completion
     """
-    call = partial(__fn, *args, **kwargs)
-    return anyio.from_thread.run(call)
+    pass
 
 
 def run_async_in_new_loop(
     __fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs
 ) -> R:
-    return anyio.run(partial(__fn, *args, **kwargs))
+    pass
 
 
 def mark_as_worker_thread() -> None:
-    _thread_local.is_worker_thread = True
+    pass
 
 
 def in_async_worker_thread() -> bool:
-    return getattr(_thread_local, "is_worker_thread", False)
+    pass
 
 
 def in_async_main_thread() -> bool:
-    try:
-        sniffio.current_async_library()
-    except sniffio.AsyncLibraryNotFoundError:
-        return False
-    else:
-        # We could be in a worker thread, not the main thread
-        return not in_async_worker_thread()
+    pass
 
 
 def sync_compatible(
@@ -301,64 +226,7 @@ def sync_compatible(
     python result: Coroutine = sync_compatible(my_async_function)(arg1, arg2) # type: ignore
     ```
     """
-
-    @wraps(async_fn)
-    def coroutine_wrapper(
-        *args: Any, _sync: Optional[bool] = None, **kwargs: Any
-    ) -> Union[R, Coroutine[Any, Any, R]]:
-        from prefect.context import MissingContextError, get_run_context
-
-        if _sync is False:
-            return async_fn(*args, **kwargs)
-
-        is_async = True
-
-        # if _sync is set, we do as we're told
-        # otherwise, we make some determinations
-        if _sync is None:
-            try:
-                run_ctx = get_run_context()
-                parent_obj = getattr(run_ctx, "task", None)
-                if not parent_obj:
-                    parent_obj = getattr(run_ctx, "flow", None)
-                is_async = getattr(parent_obj, "isasync", True)
-            except MissingContextError:
-                # not in an execution context, make best effort to
-                # decide whether to syncify
-                try:
-                    asyncio.get_running_loop()
-                    is_async = True
-                except RuntimeError:
-                    is_async = False
-
-        async def ctx_call():
-            """
-            Wrapper that is submitted using copy_context().run to ensure
-            mutations of RUNNING_ASYNC_FLAG are tightly scoped to this coroutine's frame.
-            """
-            token = RUNNING_ASYNC_FLAG.set(True)
-            try:
-                result = await async_fn(*args, **kwargs)
-            finally:
-                RUNNING_ASYNC_FLAG.reset(token)
-            return result
-
-        if _sync is True:
-            return run_coro_as_sync(ctx_call())
-        elif RUNNING_ASYNC_FLAG.get() or is_async:
-            return ctx_call()
-        else:
-            return run_coro_as_sync(ctx_call())
-
-    if is_async_fn(async_fn):
-        wrapper = coroutine_wrapper
-    elif is_async_gen_fn(async_fn):
-        raise ValueError("Async generators cannot yet be marked as `sync_compatible`")
-    else:
-        raise TypeError("The decorated function must be async.")
-
-    wrapper.aio = async_fn  # type: ignore
-    return wrapper
+    pass
 
 
 @overload
@@ -377,7 +245,7 @@ def asyncnullcontext(
 async def asyncnullcontext(
     value: Optional[R] = None, *args: Any, **kwargs: Any
 ) -> AsyncGenerator[Any, Optional[R]]:
-    yield value
+    pass
 
 
 def sync(__async_fn: Callable[P, Awaitable[T]], *args: P.args, **kwargs: P.kwargs) -> T:
@@ -387,21 +255,7 @@ def sync(__async_fn: Callable[P, Awaitable[T]], *args: P.args, **kwargs: P.kwarg
     If in an asynchronous context, we will run the code in a separate loop instead of
     failing but a warning will be displayed since this is not recommended.
     """
-    if in_async_main_thread():
-        warnings.warn(
-            "`sync` called from an asynchronous context; "
-            "you should `await` the async function directly instead."
-        )
-        with anyio.from_thread.start_blocking_portal() as portal:
-            return portal.call(partial(__async_fn, *args, **kwargs))
-    elif in_async_worker_thread():
-        # In a sync context but we can access the event loop thread; send the async
-        # call to the parent
-        return run_async_from_worker_thread(__async_fn, *args, **kwargs)
-    else:
-        # In a sync context and there is no event loop; just create an event loop
-        # to run the async code then tear it down
-        return run_async_in_new_loop(__async_fn, *args, **kwargs)
+    pass
 
 
 async def add_event_loop_shutdown_callback(
@@ -421,36 +275,7 @@ async def add_event_loop_shutdown_callback(
     asyncio does not provided _any_ other way to clean up a resource when the event
     loop is about to close.
     """
-
-    async def on_shutdown(key: int) -> AsyncGenerator[None, Any]:
-        # It appears that EVENT_LOOP_GC_REFS is somehow being garbage collected early.
-        # We hold a reference to it so as to preserve it, at least for the lifetime of
-        # this coroutine. See the issue below for the initial report/discussion:
-        # https://github.com/PrefectHQ/prefect/issues/7709#issuecomment-1560021109
-        _ = EVENT_LOOP_GC_REFS
-        try:
-            yield
-        except GeneratorExit:
-            await coroutine_fn()
-            # Remove self from the garbage collection set
-            EVENT_LOOP_GC_REFS.pop(key)
-
-    # Create the iterator and store it in a global variable so it is not garbage
-    # collected. If the iterator is garbage collected before the event loop closes, the
-    # callback will not run. Since this function does not know the scope of the event
-    # loop that is calling it, a reference with global scope is necessary to ensure
-    # garbage collection does not occur until after event loop closure.
-    key = id(on_shutdown)
-    EVENT_LOOP_GC_REFS[key] = on_shutdown(key)
-
-    # Begin iterating so it will be cleaned up as an incomplete generator
-    try:
-        await EVENT_LOOP_GC_REFS[key].__anext__()
-    # There is a poorly understood edge case we've seen in CI where the key is
-    # removed from the dict before we begin generator iteration.
-    except KeyError:
-        logger.warning("The event loop shutdown callback was not properly registered. ")
-        pass
+    pass
 
 
 class GatherIncomplete(RuntimeError):
@@ -480,7 +305,7 @@ class GatherTaskGroup(anyio.abc.TaskGroup):
         fn: Callable[[Unpack[PosArgsT]], Awaitable[Any]],
         *args: Unpack[PosArgsT],
     ) -> None:
-        self._results[key] = await fn(*args)
+        pass
 
     def start_soon(  # pyright: ignore[reportIncompatibleMethodOverride]
         self,
@@ -488,11 +313,7 @@ class GatherTaskGroup(anyio.abc.TaskGroup):
         *args: Unpack[PosArgsT],
         name: object = None,
     ) -> UUID:
-        key = uuid4()
-        # Put a placeholder in-case the result is retrieved earlier
-        self._results[key] = GatherIncomplete
-        self._task_group.start_soon(self._run_and_store, key, func, *args, name=name)
-        return key
+        pass
 
     async def start(self, func: object, *args: object, name: object = None) -> NoReturn:
         """
@@ -502,32 +323,18 @@ class GatherTaskGroup(anyio.abc.TaskGroup):
         raise RuntimeError("`GatherTaskGroup` does not support `start`.")
 
     def get_result(self, key: UUID) -> Any:
-        result = self._results[key]
-        if result is GatherIncomplete:
-            raise GatherIncomplete(
-                "Task is not complete. "
-                "Results should not be retrieved until the task group exits."
-            )
-        return result
+        pass
 
     async def __aenter__(self) -> Self:
-        await self._task_group.__aenter__()
-        return self
+        pass
 
     async def __aexit__(self, *tb: Any) -> Optional[bool]:  # pyright: ignore[reportIncompatibleMethodOverride]
-        try:
-            retval = await self._task_group.__aexit__(*tb)
-            return retval
-        finally:
-            del self._task_group
+        pass
 
 
 def create_gather_task_group() -> GatherTaskGroup:
     """Create a new task group that gathers results"""
-    # This function matches the AnyIO API which uses callables since the concrete
-    # task group class depends on the async library being used and cannot be
-    # determined until runtime
-    return GatherTaskGroup(anyio.create_task_group())
+    pass
 
 
 async def gather(*calls: Callable[[], Coroutine[Any, Any, T]]) -> list[T]:
@@ -537,11 +344,7 @@ async def gather(*calls: Callable[[], Coroutine[Any, Any, T]]) -> list[T]:
     Unlike `asyncio.gather` this expects to receive _callables_ not _coroutines_.
     This matches `anyio` semantics.
     """
-    keys: list[UUID] = []
-    async with create_gather_task_group() as tg:
-        for call in calls:
-            keys.append(tg.start_soon(call))
-    return [tg.get_result(key) for key in keys]
+    pass
 
 
 class LazySemaphore:
@@ -550,18 +353,10 @@ class LazySemaphore:
         self._initial_value_func = initial_value_func
 
     async def __aenter__(self) -> asyncio.Semaphore:
-        self._initialize_semaphore()
-        if TYPE_CHECKING:
-            assert self._semaphore is not None
-        await self._semaphore.__aenter__()
-        return self._semaphore
+        pass
 
     async def __aexit__(self, *args: Any) -> None:
-        if TYPE_CHECKING:
-            assert self._semaphore is not None
-        await self._semaphore.__aexit__(*args)
+        pass
 
     def _initialize_semaphore(self) -> None:
-        if self._semaphore is None:
-            initial_value = self._initial_value_func()
-            self._semaphore = asyncio.Semaphore(initial_value)
+        pass

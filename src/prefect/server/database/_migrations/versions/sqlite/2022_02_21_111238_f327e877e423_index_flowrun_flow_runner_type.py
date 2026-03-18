@@ -16,13 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_index(
-        op.f("ix_flow_run__flow_runner_type"),
-        "flow_run",
-        ["flow_runner_type"],
-        unique=False,
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index(op.f("ix_flow_run__flow_runner_type"), table_name="flow_run")
+    pass

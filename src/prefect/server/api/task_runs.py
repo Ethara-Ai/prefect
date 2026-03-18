@@ -66,30 +66,7 @@ async def create_task_run(
 
     For more information, see https://docs.prefect.io/v3/concepts/tasks.
     """
-    # hydrate the input model into a full task run / state model
-    task_run_dict = task_run.model_dump()
-    if not task_run_dict.get("id"):
-        task_run_dict.pop("id", None)
-    task_run = schemas.core.TaskRun(**task_run_dict)
-
-    if not task_run.state:
-        task_run.state = schemas.states.Pending()
-
-    right_now = now("UTC")
-
-    async with db.session_context(begin_transaction=True) as session:
-        model = await models.task_runs.create_task_run(
-            session=session,
-            task_run=task_run,
-            orchestration_parameters=orchestration_parameters,
-        )
-
-    if model.created >= right_now:
-        response.status_code = status.HTTP_201_CREATED
-
-    new_task_run: schemas.core.TaskRun = schemas.core.TaskRun.model_validate(model)
-
-    return new_task_run
+    pass
 
 
 @router.patch("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -101,12 +78,7 @@ async def update_task_run(
     """
     Updates a task run.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.task_runs.update_task_run(
-            session=session, task_run=task_run, task_run_id=task_run_id
-        )
-    if not result:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task run not found")
+    pass
 
 
 @router.post("/count")
@@ -120,14 +92,7 @@ async def count_task_runs(
     """
     Count task runs.
     """
-    async with db.session_context() as session:
-        return await models.task_runs.count_task_runs(
-            session=session,
-            flow_filter=flows,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            deployment_filter=deployments,
-        )
+    pass
 
 
 @router.post("/history")
@@ -152,26 +117,7 @@ async def task_run_history(
     """
     Query for task run history data across a given range and interval.
     """
-    history_interval = datetime.timedelta(seconds=history_interval_seconds)
-
-    if history_interval < datetime.timedelta(seconds=1):
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="History interval must not be less than 1 second.",
-        )
-
-    async with db.session_context() as session:
-        return await run_history(
-            session=session,
-            run_type="task_run",
-            history_start=history_start,
-            history_end=history_end,
-            history_interval=history_interval,
-            flows=flows,
-            flow_runs=flow_runs,
-            task_runs=task_runs,
-            deployments=deployments,
-        )
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -182,13 +128,7 @@ async def read_task_run(
     """
     Get a task run by id.
     """
-    async with db.session_context() as session:
-        task_run = await models.task_runs.read_task_run(
-            session=session, task_run_id=task_run_id
-        )
-    if not task_run:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task not found")
-    return task_run
+    pass
 
 
 @router.post("/filter")
@@ -205,17 +145,7 @@ async def read_task_runs(
     """
     Query for task runs.
     """
-    async with db.session_context() as session:
-        return await models.task_runs.read_task_runs(
-            session=session,
-            flow_filter=flows,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            deployment_filter=deployments,
-            offset=offset,
-            limit=limit,
-            sort=sort,
-        )
+    pass
 
 
 @router.post("/paginate", response_class=JSONResponse)
@@ -232,42 +162,7 @@ async def paginate_task_runs(
     """
     Pagination query for task runs.
     """
-    offset = (page - 1) * limit
-
-    async def get_runs():
-        async with db.session_context() as session:
-            return await models.task_runs.read_task_runs(
-                session=session,
-                flow_filter=flows,
-                flow_run_filter=flow_runs,
-                task_run_filter=task_runs,
-                deployment_filter=deployments,
-                offset=offset,
-                limit=limit,
-                sort=sort,
-            )
-
-    async def get_count():
-        async with db.session_context() as session:
-            return await models.task_runs.count_task_runs(
-                session=session,
-                flow_filter=flows,
-                flow_run_filter=flow_runs,
-                task_run_filter=task_runs,
-                deployment_filter=deployments,
-            )
-
-    runs, total_count = await asyncio.gather(get_runs(), get_count())
-
-    return TaskRunPaginationResponse.model_validate(
-        dict(
-            results=runs,
-            count=total_count,
-            limit=limit,
-            pages=(total_count + limit - 1) // limit,
-            page=page,
-        )
-    )
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -279,16 +174,7 @@ async def delete_task_run(
     """
     Delete a task run by id.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.task_runs.delete_task_run(
-            session=session, task_run_id=task_run_id
-        )
-    if not result:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task not found")
-    await docket.add(
-        delete_task_run_logs,
-        key=f"delete_task_run_logs:{task_run_id}",
-    )(task_run_id=task_run_id)
+    pass
 
 
 async def delete_task_run_logs(
@@ -297,13 +183,7 @@ async def delete_task_run_logs(
     task_run_id: UUID,
     retry: Retry = Retry(attempts=5, delay=datetime.timedelta(seconds=0.5)),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        await models.logs.delete_logs(
-            session=session,
-            log_filter=schemas.filters.LogFilter(
-                task_run_id=schemas.filters.LogFilterTaskRunId(any_=[task_run_id])
-            ),
-        )
+    pass
 
 
 @router.post("/{id:uuid}/set_state")
@@ -327,94 +207,9 @@ async def set_task_run_state(
     ),
 ) -> OrchestrationResult:
     """Set a task run state, invoking any orchestration rules."""
-
-    right_now = now("UTC")
-
-    # create the state
-    async with db.session_context(
-        begin_transaction=True, with_for_update=True
-    ) as session:
-        orchestration_result = await models.task_runs.set_task_run_state(
-            session=session,
-            task_run_id=task_run_id,
-            state=schemas.states.State.model_validate(
-                state
-            ),  # convert to a full State object
-            force=force,
-            task_policy=CoreTaskPolicy,
-            orchestration_parameters=orchestration_parameters,
-        )
-
-    # set the 201 if a new state was created
-    if orchestration_result.state and orchestration_result.state.timestamp >= right_now:
-        response.status_code = status.HTTP_201_CREATED
-    else:
-        response.status_code = status.HTTP_200_OK
-
-    return orchestration_result
+    pass
 
 
 @router.websocket("/subscriptions/scheduled")
 async def scheduled_task_subscription(websocket: WebSocket) -> None:
-    websocket = await subscriptions.accept_prefect_socket(websocket)
-    if not websocket:
-        return
-
-    try:
-        subscription = await websocket.receive_json()
-    except subscriptions.NORMAL_DISCONNECT_EXCEPTIONS:
-        return
-
-    if subscription.get("type") != "subscribe":
-        return await websocket.close(
-            code=4001, reason="Protocol violation: expected 'subscribe' message"
-        )
-
-    task_keys = subscription.get("keys", [])
-    if not task_keys:
-        return await websocket.close(
-            code=4001, reason="Protocol violation: expected 'keys' in subscribe message"
-        )
-
-    if not (client_id := subscription.get("client_id")):
-        return await websocket.close(
-            code=4001,
-            reason="Protocol violation: expected 'client_id' in subscribe message",
-        )
-
-    subscribed_queue = MultiQueue(task_keys)
-
-    logger.info(f"Task worker {client_id!r} subscribed to task keys {task_keys!r}")
-
-    while True:
-        try:
-            # observe here so that all workers with active websockets are tracked
-            await models.task_workers.observe_worker(task_keys, client_id)
-            task_run = await asyncio.wait_for(subscribed_queue.get(), timeout=1)
-        except asyncio.TimeoutError:
-            if not await subscriptions.still_connected(websocket):
-                await models.task_workers.forget_worker(client_id)
-                return
-            continue
-
-        try:
-            await websocket.send_json(task_run.model_dump(mode="json"))
-
-            acknowledgement = await websocket.receive_json()
-            ack_type = acknowledgement.get("type")
-            if ack_type != "ack":
-                if ack_type == "quit":
-                    return await websocket.close()
-
-                raise WebSocketDisconnect(
-                    code=4001, reason="Protocol violation: expected 'ack' message"
-                )
-
-            await models.task_workers.observe_worker([task_run.task_key], client_id)
-
-        except subscriptions.NORMAL_DISCONNECT_EXCEPTIONS:
-            # If sending fails or pong fails, put the task back into the retry queue
-            await asyncio.shield(TaskQueue.for_key(task_run.task_key).retry(task_run))
-            return
-        finally:
-            await models.task_workers.forget_worker(client_id)
+    pass

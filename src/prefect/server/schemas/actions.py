@@ -114,9 +114,7 @@ class DeploymentScheduleCreate(ActionBaseModel):
     def validate_max_scheduled_runs(
         cls, v: PositiveInteger | None
     ) -> PositiveInteger | None:
-        return validate_schedule_max_scheduled_runs(
-            v, PREFECT_DEPLOYMENT_SCHEDULE_MAX_SCHEDULED_RUNS.value()
-        )
+        pass
 
 
 class DeploymentScheduleUpdate(ActionBaseModel):
@@ -148,9 +146,7 @@ class DeploymentScheduleUpdate(ActionBaseModel):
     def validate_max_scheduled_runs(
         cls, v: PositiveInteger | None
     ) -> PositiveInteger | None:
-        return validate_schedule_max_scheduled_runs(
-            v, PREFECT_DEPLOYMENT_SCHEDULE_MAX_SCHEDULED_RUNS.value()
-        )
+        pass
 
 
 class DeploymentCreate(ActionBaseModel):
@@ -241,49 +237,23 @@ class DeploymentCreate(ActionBaseModel):
         errors. Instead of this method, use `validate_job_variables_for_deployment`
         function from `prefect_cloud.orion.api.validation`.
         """
-        # This import is here to avoid a circular import
-        from prefect.utilities.schema_tools import validate
-
-        variables_schema = deepcopy(base_job_template.get("variables"))
-
-        if variables_schema is not None:
-            validate(
-                self.job_variables,
-                variables_schema,
-                raise_on_error=True,
-                preprocess=True,
-                ignore_required=True,
-            )
+        pass
 
     @model_validator(mode="before")
     @classmethod
     def remove_old_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return remove_old_deployment_fields(values)
+        pass
 
     @model_validator(mode="before")
     def _validate_parameters_conform_to_schema(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        values["parameters"] = validate_parameters_conform_to_schema(
-            values.get("parameters", {}), values
-        )
-        schema = validate_parameter_openapi_schema(
-            values.get("parameter_openapi_schema"), values
-        )
-        if schema is not None:
-            values["parameter_openapi_schema"] = schema
-        return values
+        pass
 
     @model_validator(mode="before")
     def _validate_concurrency_limits(cls, values: dict[str, Any]) -> dict[str, Any]:
         """Validate that a deployment does not have both a concurrency limit and global concurrency limit."""
-        if values.get("concurrency_limit") and values.get(
-            "global_concurrency_limit_id"
-        ):
-            raise ValueError(
-                "A deployment cannot have both a concurrency limit and a global concurrency limit."
-            )
-        return values
+        pass
 
 
 class DeploymentUpdate(ActionBaseModel):
@@ -292,7 +262,7 @@ class DeploymentUpdate(ActionBaseModel):
     @model_validator(mode="before")
     @classmethod
     def remove_old_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return remove_old_deployment_fields(values)
+        pass
 
     version: Optional[str] = Field(default=None)
     description: Optional[str] = Field(default=None)
@@ -363,33 +333,12 @@ class DeploymentUpdate(ActionBaseModel):
         errors. Instead of this method, use `validate_job_variables_for_deployment`
         function from `prefect_cloud.orion.api.validation`.
         """
-        # This import is here to avoid a circular import
-        from prefect.utilities.schema_tools import validate
-
-        variables_schema = deepcopy(base_job_template.get("variables"))
-
-        if variables_schema is not None and self.job_variables is not None:
-            errors = validate(
-                self.job_variables,
-                variables_schema,
-                raise_on_error=False,
-                preprocess=True,
-                ignore_required=True,
-            )
-            if errors:
-                for error in errors:
-                    raise error
+        pass
 
     @model_validator(mode="before")
     def _validate_concurrency_limits(cls, values: dict[str, Any]) -> dict[str, Any]:
         """Validate that a deployment does not have both a concurrency limit and global concurrency limit."""
-        if values.get("concurrency_limit") and values.get(
-            "global_concurrency_limit_id"
-        ):
-            raise ValueError(
-                "A deployment cannot have both a concurrency limit and a global concurrency limit."
-            )
-        return values
+        pass
 
 
 class FlowRunUpdate(ActionBaseModel):
@@ -408,7 +357,7 @@ class FlowRunUpdate(ActionBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
 
 class StateCreate(ActionBaseModel):
@@ -434,22 +383,11 @@ class StateCreate(ActionBaseModel):
     @model_validator(mode="after")
     def default_name_from_type(self):
         """If a name is not provided, use the type"""
-        # if `type` is not in `values` it means the `type` didn't pass its own
-        # validation check and an error will be raised after this function is called
-        name = self.name
-        if name is None and self.type:
-            self.name = " ".join([v.capitalize() for v in self.type.value.split("_")])
-        return self
+        pass
 
     @model_validator(mode="after")
     def default_scheduled_start_time(self):
-        from prefect.server.schemas.states import StateType
-
-        if self.type == StateType.SCHEDULED:
-            if not self.state_details.scheduled_time:
-                self.state_details.scheduled_time = now("UTC")
-
-        return self
+        pass
 
 
 class TaskRunCreate(ActionBaseModel):
@@ -525,12 +463,12 @@ class TaskRunCreate(ActionBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
     @field_validator("cache_key")
     @classmethod
     def validate_cache_key(cls, cache_key: str | None) -> str | None:
-        return validate_cache_key_length(cache_key)
+        pass
 
 
 class TaskRunUpdate(ActionBaseModel):
@@ -543,7 +481,7 @@ class TaskRunUpdate(ActionBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
 
 class FlowRunCreate(ActionBaseModel):
@@ -622,7 +560,7 @@ class FlowRunCreate(ActionBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
 
 class DeploymentFlowRunCreate(ActionBaseModel):
@@ -681,7 +619,7 @@ class DeploymentFlowRunCreate(ActionBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
 
 class SavedSearchCreate(ActionBaseModel):
@@ -764,7 +702,7 @@ class BlockTypeUpdate(ActionBaseModel):
 
     @classmethod
     def updatable_fields(cls) -> set[str]:
-        return get_class_fields_only(cls)
+        pass
 
 
 class BlockSchemaCreate(ActionBaseModel):
@@ -813,7 +751,7 @@ class BlockDocumentCreate(ActionBaseModel):
     def validate_name_is_present_if_not_anonymous(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_name_present_on_nonanonymous_blocks(values)
+        pass
 
 
 class BlockDocumentUpdate(ActionBaseModel):
@@ -846,7 +784,7 @@ class BlockDocumentReferenceCreate(ActionBaseModel):
 
     @model_validator(mode="before")
     def validate_parent_and_ref_are_different(cls, values):
-        return validate_parent_and_ref_diff(values)
+        pass
 
 
 class LogCreate(ActionBaseModel):
@@ -861,34 +799,7 @@ class LogCreate(ActionBaseModel):
 
 
 def validate_base_job_template(v: dict[str, Any]) -> dict[str, Any]:
-    if v == dict():
-        return v
-
-    job_config = v.get("job_configuration")
-    variables_schema = v.get("variables")
-    if not (job_config and variables_schema):
-        raise ValueError(
-            "The `base_job_template` must contain both a `job_configuration` key"
-            " and a `variables` key."
-        )
-    template_variables: set[str] = set()
-    for template in job_config.values():
-        # find any variables inside of double curly braces, minus any whitespace
-        # e.g. "{{ var1 }}.{{var2}}" -> ["var1", "var2"]
-        # convert to json string to handle nested objects and lists
-        found_variables = find_placeholders(json.dumps(template))
-        template_variables.update({placeholder.name for placeholder in found_variables})
-
-    provided_variables = set(variables_schema.get("properties", {}).keys())
-    if not template_variables.issubset(provided_variables):
-        missing_variables = template_variables - provided_variables
-        raise ValueError(
-            "The variables specified in the job configuration template must be "
-            "present as properties in the variables schema. "
-            "Your job configuration uses the following undeclared "
-            f"variable(s): {' ,'.join(missing_variables)}."
-        )
-    return v
+    pass
 
 
 class WorkPoolCreate(ActionBaseModel):
@@ -1027,21 +938,7 @@ class ArtifactCreate(ActionBaseModel):
 
     @classmethod
     def from_result(cls, data: Any | dict[str, Any]) -> "ArtifactCreate":
-        artifact_info: dict[str, Any] = dict()
-        if isinstance(data, dict):
-            artifact_key = data.pop("artifact_key", None)
-            if artifact_key:
-                artifact_info["key"] = artifact_key
-
-            artifact_type = data.pop("artifact_type", None)
-            if artifact_type:
-                artifact_info["type"] = artifact_type
-
-            description = data.pop("artifact_description", None)
-            if description:
-                artifact_info["description"] = description
-
-        return cls(data=data, **artifact_info)
+        pass
 
 
 class ArtifactUpdate(ActionBaseModel):

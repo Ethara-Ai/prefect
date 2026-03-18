@@ -16,14 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        CREATE INDEX IF NOT EXISTS
-        ix_task_run__state_type_start_time
-        ON task_run (state_type, start_time)
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute("DROP INDEX IF EXISTS ix_task_run__state_type_start_time")
+    pass

@@ -18,50 +18,8 @@ depends_on = None
 
 
 def upgrade():
-    op.alter_column(
-        "automation_bucket",
-        "trigger_id",
-        existing_type=prefect.server.utilities.database.UUID(),
-        nullable=False,
-    )
-    op.alter_column(
-        "automation_bucket",
-        "triggered_at",
-        existing_type=prefect.server.utilities.database.Timestamp(timezone=True),
-        nullable=True,
-    )
-    op.drop_index(
-        "uq_automation_bucket__automation_id__bucketing_key",
-        table_name="automation_bucket",
-    )
-    op.create_index(
-        "uq_automation_bucket__automation_id__trigger_id__bucketing_key",
-        "automation_bucket",
-        ["automation_id", "trigger_id", "bucketing_key"],
-        unique=True,
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index(
-        "uq_automation_bucket__automation_id__trigger_id__bucketing_key",
-        table_name="automation_bucket",
-    )
-    op.create_index(
-        "uq_automation_bucket__automation_id__bucketing_key",
-        "automation_bucket",
-        ["automation_id", "bucketing_key"],
-        unique=True,
-    )
-    op.alter_column(
-        "automation_bucket",
-        "triggered_at",
-        existing_type=prefect.server.utilities.database.Timestamp(timezone=True),
-        nullable=False,
-    )
-    op.alter_column(
-        "automation_bucket",
-        "trigger_id",
-        existing_type=prefect.server.utilities.database.UUID(),
-        nullable=True,
-    )
+    pass

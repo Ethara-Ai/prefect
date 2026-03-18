@@ -9,7 +9,7 @@ def orjson_dumps(v: Any, *, default: Any) -> str:
 
     orjson.dumps returns bytes, to match standard json.dumps we need to decode.
     """
-    return orjson.dumps(v, default=default).decode()
+    pass
 
 
 def orjson_dumps_extra_compatible(v: Any, *, default: Any) -> str:
@@ -21,6 +21,4 @@ def orjson_dumps_extra_compatible(v: Any, *, default: Any) -> str:
 
     orjson.dumps returns bytes, to match standard json.dumps we need to decode.
     """
-    return orjson.dumps(
-        v, default=default, option=orjson.OPT_NON_STR_KEYS | orjson.OPT_SERIALIZE_NUMPY
-    ).decode()
+    pass

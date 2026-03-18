@@ -104,7 +104,7 @@ class BaseTransaction(ContextModel, abc.ABC):
                 assert txn.get("key") == "value"
             ```
         """
-        self._stored_values[name] = value
+        pass
 
     def get(self, name: str, default: Any = NotSet) -> Any:
         """
@@ -154,79 +154,32 @@ class BaseTransaction(ContextModel, abc.ABC):
                 assert txn.get("key") == [1, 2, 3, 4]
             ```
         """
-        # deepcopy to prevent mutation of stored values
-        value = copy.deepcopy(self._stored_values.get(name, NotSet))
-        if value is NotSet:
-            # if there's a parent transaction, get the value from the parent
-            parent = self.get_parent()
-            if parent is not None:
-                value = parent.get(name, default)
-            # if there's no parent transaction, use the default
-            elif default is not NotSet:
-                value = default
-            else:
-                raise ValueError(f"Could not retrieve value for unknown key: {name}")
-        return value
+        pass
 
     def is_committed(self) -> bool:
-        return self.state == TransactionState.COMMITTED
+        pass
 
     def is_rolled_back(self) -> bool:
-        return self.state == TransactionState.ROLLED_BACK
+        pass
 
     def is_staged(self) -> bool:
-        return self.state == TransactionState.STAGED
+        pass
 
     def is_pending(self) -> bool:
-        return self.state == TransactionState.PENDING
+        pass
 
     def is_active(self) -> bool:
-        return self.state == TransactionState.ACTIVE
+        pass
 
     def prepare_transaction(self) -> None:
         """Helper method to prepare transaction state and validate configuration."""
-        if self._token is not None:
-            raise RuntimeError(
-                "Context already entered. Context enter calls cannot be nested."
-            )
-        parent = get_transaction()
-        # set default commit behavior; either inherit from parent or set a default of eager
-        if self.commit_mode is None:
-            self.commit_mode = parent.commit_mode if parent else CommitMode.LAZY
-        # set default isolation level; either inherit from parent or set a default of read committed
-        if self.isolation_level is None:
-            self.isolation_level = (
-                parent.isolation_level if parent else IsolationLevel.READ_COMMITTED
-            )
-
-        assert self.isolation_level is not None, "Isolation level was not set correctly"
-        if (
-            self.store
-            and self.key
-            and not self.store.supports_isolation_level(self.isolation_level)
-        ):
-            raise ConfigurationError(
-                f"Isolation level {self.isolation_level.name} is not supported by provided "
-                "configuration. Please ensure you've provided a lock file directory or lock "
-                "manager when using the SERIALIZABLE isolation level."
-            )
-
-        # this needs to go before begin, which could set the state to committed
-        self.state = TransactionState.ACTIVE
+        pass
 
     def add_child(self, transaction: Self) -> None:
-        self.children.append(transaction)
+        pass
 
     def get_parent(self) -> Self | None:
-        parent = None
-        if self._token:
-            prev_var = self._token.old_value
-            if prev_var != Token.MISSING:
-                parent = prev_var
-        else:
-            # `_token` has been reset so we need to get the active transaction from the context var
-            parent = self.get_active()
-        return parent
+        pass
 
     def stage(
         self,
@@ -237,23 +190,14 @@ class BaseTransaction(ContextModel, abc.ABC):
         """
         Stage a value to be committed later.
         """
-        on_commit_hooks = on_commit_hooks or []
-        on_rollback_hooks = on_rollback_hooks or []
-
-        if self.state != TransactionState.COMMITTED:
-            self._staged_value = value
-            self.on_rollback_hooks += on_rollback_hooks
-            self.on_commit_hooks += on_commit_hooks
-            self.state = TransactionState.STAGED
+        pass
 
     @classmethod
     def get_active(cls: Type[Self]) -> Optional[Self]:
-        return cls.__var__.get(None)
+        pass
 
     def __eq__(self, other: Any) -> bool:
-        if not isinstance(other, BaseTransaction):
-            return False
-        return dict(self) == dict(other)
+        pass
 
 
 class Transaction(BaseTransaction):
@@ -262,191 +206,28 @@ class Transaction(BaseTransaction):
     """
 
     def __enter__(self) -> Self:
-        self.prepare_transaction()
-        self.begin()
-        self._token = self.__var__.set(self)
-        return self
+        pass
 
     def __exit__(self, *exc_info: Any) -> None:
-        exc_type, exc_val, _ = exc_info
-        if not self._token:
-            raise RuntimeError(
-                "Asymmetric use of context. Context exit called without an enter."
-            )
-        if exc_type:
-            self.rollback()
-            self.reset()
-            raise exc_val
-
-        if self.commit_mode == CommitMode.EAGER:
-            self.commit()
-
-        # if parent, let them take responsibility
-        if self.get_parent():
-            self.reset()
-            return
-
-        if self.commit_mode == CommitMode.OFF:
-            # if no one took responsibility to commit, rolling back
-            # note that rollback returns if already committed
-            self.rollback()
-        elif self.commit_mode == CommitMode.LAZY:
-            # no one left to take responsibility for committing
-            self.commit()
-
-        self.reset()
+        pass
 
     def begin(self) -> None:
-        if (
-            self.store
-            and self.key
-            and self.isolation_level == IsolationLevel.SERIALIZABLE
-        ):
-            self.logger.debug(f"Acquiring lock for transaction {self.key!r}")
-            self.store.acquire_lock(self.key, holder=self._holder)
-        if (
-            not self.overwrite
-            and self.store
-            and self.key
-            and self.store.exists(key=self.key)
-        ):
-            self.state = TransactionState.COMMITTED
+        pass
 
     def read(self) -> ResultRecord[Any] | None:
-        if self.store and self.key:
-            return self.store.read(key=self.key, holder=self._holder)
-        return None
+        pass
 
     def reset(self) -> None:
-        parent = self.get_parent()
-
-        if parent:
-            # parent takes responsibility
-            parent.add_child(self)
-
-        if self._token:
-            self.__var__.reset(self._token)
-            self._token = None
-
-        # do this below reset so that get_transaction() returns the relevant txn
-        if parent and self.state == TransactionState.ROLLED_BACK:
-            parent.rollback()
+        pass
 
     def commit(self) -> bool:
-        if self.state in [TransactionState.ROLLED_BACK, TransactionState.COMMITTED]:
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
-
-            return False
-
-        try:
-            for child in self.children:
-                if inspect.iscoroutinefunction(child.commit):
-                    run_coro_as_sync(child.commit())
-                else:
-                    child.commit()
-
-            for hook in self.on_commit_hooks:
-                self.run_hook(hook, "commit")
-
-            if self.store and self.key and self.write_on_commit:
-                if isinstance(self._staged_value, ResultRecord):
-                    self.store.persist_result_record(
-                        result_record=self._staged_value, holder=self._holder
-                    )
-                else:
-                    self.store.write(
-                        key=self.key, obj=self._staged_value, holder=self._holder
-                    )
-
-            self.state = TransactionState.COMMITTED
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
-            return True
-        except SerializationError as exc:
-            if self.logger:
-                self.logger.warning(
-                    f"Encountered an error while serializing result for transaction {self.key!r}: {exc}"
-                    " Code execution will continue, but the transaction will not be committed.",
-                )
-            self.rollback()
-            return False
-        except Exception:
-            if self.logger:
-                self.logger.exception(
-                    f"An error was encountered while committing transaction {self.key!r}",
-                    exc_info=True,
-                )
-            self.rollback()
-            return False
+        pass
 
     def run_hook(self, hook: Callable[..., Any], hook_type: str) -> None:
-        hook_name = get_hook_name(hook)
-        # Undocumented way to disable logging for a hook. Subject to change.
-        should_log = getattr(hook, "log_on_run", True)
-
-        if should_log:
-            self.logger.info(f"Running {hook_type} hook {hook_name!r}")
-
-        try:
-            if inspect.iscoroutinefunction(hook):
-                run_coro_as_sync(hook(self))
-            else:
-                hook(self)
-        except Exception as exc:
-            if should_log:
-                self.logger.error(
-                    f"An error was encountered while running {hook_type} hook {hook_name!r}",
-                )
-            raise exc
-        else:
-            if should_log:
-                self.logger.info(
-                    f"{hook_type.capitalize()} hook {hook_name!r} finished running successfully"
-                )
+        pass
 
     def rollback(self) -> bool:
-        if self.state in [TransactionState.ROLLED_BACK, TransactionState.COMMITTED]:
-            return False
-
-        try:
-            for hook in reversed(self.on_rollback_hooks):
-                self.run_hook(hook, "rollback")
-
-            self.state: TransactionState = TransactionState.ROLLED_BACK
-
-            for child in reversed(self.children):
-                if inspect.iscoroutinefunction(child.rollback):
-                    run_coro_as_sync(child.rollback())
-                else:
-                    child.rollback()
-
-            return True
-        except Exception:
-            if self.logger:
-                self.logger.exception(
-                    f"An error was encountered while rolling back transaction {self.key!r}",
-                    exc_info=True,
-                )
-            return False
-        finally:
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
+        pass
 
 
 class AsyncTransaction(BaseTransaction):
@@ -455,193 +236,28 @@ class AsyncTransaction(BaseTransaction):
     """
 
     async def begin(self) -> None:
-        if (
-            self.store
-            and self.key
-            and self.isolation_level == IsolationLevel.SERIALIZABLE
-        ):
-            self.logger.debug(f"Acquiring lock for transaction {self.key!r}")
-            await self.store.aacquire_lock(self.key, holder=self._holder)
-        if (
-            not self.overwrite
-            and self.store
-            and self.key
-            and await self.store.aexists(key=self.key)
-        ):
-            self.state = TransactionState.COMMITTED
+        pass
 
     async def read(self) -> ResultRecord[Any] | None:
-        if self.store and self.key:
-            return await self.store.aread(key=self.key, holder=self._holder)
-        return None
+        pass
 
     async def reset(self) -> None:
-        parent = self.get_parent()
-
-        if parent:
-            # parent takes responsibility
-            parent.add_child(self)
-
-        if self._token:
-            self.__var__.reset(self._token)
-            self._token = None
-
-        # do this below reset so that get_transaction() returns the relevant txn
-        if parent and self.state == TransactionState.ROLLED_BACK:
-            maybe_coro = parent.rollback()
-            if inspect.isawaitable(maybe_coro):
-                await maybe_coro
+        pass
 
     async def commit(self) -> bool:
-        if self.state in [TransactionState.ROLLED_BACK, TransactionState.COMMITTED]:
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
-
-            return False
-
-        try:
-            for child in self.children:
-                if isinstance(child, AsyncTransaction):
-                    await child.commit()
-                else:
-                    child.commit()
-
-            for hook in self.on_commit_hooks:
-                await self.run_hook(hook, "commit")
-
-            if self.store and self.key and self.write_on_commit:
-                if isinstance(self._staged_value, ResultRecord):
-                    await self.store.apersist_result_record(
-                        result_record=self._staged_value, holder=self._holder
-                    )
-                else:
-                    await self.store.awrite(
-                        key=self.key, obj=self._staged_value, holder=self._holder
-                    )
-
-            self.state = TransactionState.COMMITTED
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
-            return True
-        except SerializationError as exc:
-            if self.logger:
-                self.logger.warning(
-                    f"Encountered an error while serializing result for transaction {self.key!r}: {exc}"
-                    " Code execution will continue, but the transaction will not be committed.",
-                )
-            await self.rollback()
-            return False
-        except Exception:
-            if self.logger:
-                self.logger.exception(
-                    f"An error was encountered while committing transaction {self.key!r}",
-                    exc_info=True,
-                )
-            await self.rollback()
-            return False
+        pass
 
     async def run_hook(self, hook: Callable[..., Any], hook_type: str) -> None:
-        hook_name = get_hook_name(hook)
-        # Undocumented way to disable logging for a hook. Subject to change.
-        should_log = getattr(hook, "log_on_run", True)
-
-        if should_log:
-            self.logger.info(f"Running {hook_type} hook {hook_name!r}")
-
-        try:
-            if inspect.iscoroutinefunction(hook):
-                await hook(self)
-            else:
-                await anyio.to_thread.run_sync(hook, self)
-        except Exception as exc:
-            if should_log:
-                self.logger.error(
-                    f"An error was encountered while running {hook_type} hook {hook_name!r}",
-                )
-            raise exc
-        else:
-            if should_log:
-                self.logger.info(
-                    f"{hook_type.capitalize()} hook {hook_name!r} finished running successfully"
-                )
+        pass
 
     async def rollback(self) -> bool:
-        if self.state in [TransactionState.ROLLED_BACK, TransactionState.COMMITTED]:
-            return False
-
-        try:
-            for hook in reversed(self.on_rollback_hooks):
-                await self.run_hook(hook, "rollback")
-
-            self.state: TransactionState = TransactionState.ROLLED_BACK
-
-            for child in reversed(self.children):
-                if isinstance(child, AsyncTransaction):
-                    await child.rollback()
-                else:
-                    child.rollback()
-
-            return True
-        except Exception:
-            if self.logger:
-                self.logger.exception(
-                    f"An error was encountered while rolling back transaction {self.key!r}",
-                    exc_info=True,
-                )
-            return False
-        finally:
-            if (
-                self.store
-                and self.key
-                and self.isolation_level == IsolationLevel.SERIALIZABLE
-            ):
-                self.logger.debug(f"Releasing lock for transaction {self.key!r}")
-                self.store.release_lock(self.key, holder=self._holder)
+        pass
 
     async def __aenter__(self) -> Self:
-        self.prepare_transaction()
-        await self.begin()
-        self._token = self.__var__.set(self)
-        return self
+        pass
 
     async def __aexit__(self, *exc_info: Any) -> None:
-        exc_type, exc_val, _ = exc_info
-        if not self._token:
-            raise RuntimeError(
-                "Asymmetric use of context. Context exit called without an enter."
-            )
-        if exc_type:
-            await self.rollback()
-            await self.reset()
-            raise exc_val
-
-        if self.commit_mode == CommitMode.EAGER:
-            await self.commit()
-
-        # if parent, let them take responsibility
-        if self.get_parent():
-            await self.reset()
-            return
-
-        if self.commit_mode == CommitMode.OFF:
-            # if no one took responsibility to commit, rolling back
-            # note that rollback returns if already committed
-            await self.rollback()
-        elif self.commit_mode == CommitMode.LAZY:
-            # no one left to take responsibility for committing
-            await self.commit()
-
-        await self.reset()
+        pass
 
     def __enter__(self) -> NoReturn:
         raise NotImplementedError(
@@ -655,7 +271,7 @@ class AsyncTransaction(BaseTransaction):
 
 
 def get_transaction() -> BaseTransaction | None:
-    return BaseTransaction.get_active()
+    pass
 
 
 @contextmanager
@@ -685,29 +301,7 @@ def transaction(
     Yields:
         - Transaction: An object representing the transaction state
     """
-    # if there is no key, we won't persist a record
-    if key and not store:
-        store = get_result_store()
-
-    # Avoid inheriting a NullFileSystem for metadata_storage from a flow's result store
-    if store and isinstance(store.metadata_storage, NullFileSystem):
-        store = store.model_copy(update={"metadata_storage": None})
-
-    try:
-        _logger: Union[logging.Logger, LoggingAdapter] = logger or get_run_logger()
-    except MissingContextError:
-        _logger = get_logger("transactions")
-
-    with Transaction(
-        key=key,
-        store=store,
-        commit_mode=commit_mode,
-        isolation_level=isolation_level,
-        overwrite=overwrite,
-        write_on_commit=write_on_commit,
-        logger=_logger,
-    ) as txn:
-        yield txn
+    pass
 
 
 @asynccontextmanager
@@ -737,27 +331,4 @@ async def atransaction(
     Yields:
         - AsyncTransaction: An object representing the transaction state
     """
-
-    # if there is no key, we won't persist a record
-    if key and not store:
-        store = get_result_store()
-
-    # Avoid inheriting a NullFileSystem for metadata_storage from a flow's result store
-    if store and isinstance(store.metadata_storage, NullFileSystem):
-        store = store.model_copy(update={"metadata_storage": None})
-
-    try:
-        _logger: Union[logging.Logger, LoggingAdapter] = logger or get_run_logger()
-    except MissingContextError:
-        _logger = get_logger("transactions")
-
-    async with AsyncTransaction(
-        key=key,
-        store=store,
-        commit_mode=commit_mode,
-        isolation_level=isolation_level,
-        overwrite=overwrite,
-        write_on_commit=write_on_commit,
-        logger=_logger,
-    ) as txn:
-        yield txn
+    pass

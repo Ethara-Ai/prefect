@@ -84,47 +84,7 @@ def _initialize_plugins() -> None:
     via experiments.plugins.enabled setting. Errors are logged but don't prevent
     Prefect from loading.
     """
-    try:
-        # Import here to avoid circular imports and defer cost until needed
-        from prefect.settings import get_current_settings
-
-        if not get_current_settings().experiments.plugins.enabled:
-            return
-
-        import anyio
-
-        from prefect._experimental.plugins import run_startup_hooks
-        from prefect._experimental.plugins.spec import HookContext
-        from prefect.context import refresh_global_settings_context
-        from prefect.logging import get_logger
-        from prefect.settings import get_current_settings
-
-        ctx = HookContext(
-            prefect_version=__version__,
-            api_url=get_current_settings().api.url,
-            logger_factory=get_logger,
-        )
-
-        # Run plugin hooks synchronously during import
-        anyio.run(run_startup_hooks, ctx)
-
-        # Refresh global settings context to pick up any env vars set by plugins
-        refresh_global_settings_context()
-    except SystemExit:
-        # Re-raise SystemExit from strict mode
-        raise
-    except Exception as e:
-        # Log but don't crash on plugin errors
-        try:
-            from prefect.logging import get_logger
-
-            logger = get_logger("prefect.plugins")
-            logger.exception("Failed to initialize plugins: %s", e)
-        except Exception:
-            # If even logging fails, print to stderr and continue
-            import sys
-
-            print(f"Failed to initialize plugins: {e}", file=sys.stderr)
+    pass
 
 
 def _initialize_sdk_analytics() -> None:
@@ -134,13 +94,7 @@ def _initialize_sdk_analytics() -> None:
     This runs automatically when Prefect is imported. Errors are silently
     ignored to ensure analytics never impacts normal Prefect operation.
     """
-    try:
-        from prefect._internal.analytics import initialize_analytics
-
-        initialize_analytics()
-    except Exception:
-        # Never let analytics initialization impact Prefect
-        pass
+    pass
 
 
 # Initialize SDK analytics on import
@@ -196,20 +150,7 @@ __all__ = [
 
 
 def __getattr__(attr_name: str) -> Any:
-    try:
-        if (dynamic_attr := _public_api.get(attr_name)) is None:
-            return importlib.import_module(f".{attr_name}", package=__name__)
-
-        package, mname = dynamic_attr
-        if mname == "__module__":
-            return importlib.import_module(f".{attr_name}", package=package)
-        else:
-            module = importlib.import_module(mname, package=package)
-            return getattr(module, attr_name)
-    except ModuleNotFoundError as ex:
-        mname, _, attr = (ex.name or "").rpartition(".")
-        ctx = {"name": mname, "obj": attr} if sys.version_info >= (3, 10) else {}
-        raise AttributeError(f"module {mname} has no attribute {attr}", **ctx) from ex
+    pass
 
 
 # Initialize plugins on import if enabled

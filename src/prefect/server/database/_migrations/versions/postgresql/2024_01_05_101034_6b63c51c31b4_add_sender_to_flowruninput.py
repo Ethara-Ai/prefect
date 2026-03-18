@@ -17,8 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("flow_run_input", sa.Column("sender", sa.String(), nullable=True))
+    pass
 
 
 def downgrade():
-    op.drop_column("flow_run_input", "sender")
+    pass

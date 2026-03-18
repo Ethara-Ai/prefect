@@ -69,7 +69,7 @@ LITERAL_TYPES: set[type] = {type(None), bool, UUID}
 
 
 def DEFAULT_STORAGE_KEY_FN() -> str:
-    return uuid.uuid4().hex
+    pass
 
 
 logger: "logging.Logger" = get_logger("results")
@@ -82,23 +82,7 @@ async def aget_default_result_storage() -> WritableFileSystem:
     """
     Generate a default file system for result storage.
     """
-    settings = get_current_settings()
-    default_block = settings.results.default_storage_block
-    basepath = settings.results.local_storage_path
-
-    cache_key = (str(default_block), str(basepath))
-
-    if cache_key in _default_storages:
-        return _default_storages[cache_key]
-
-    if default_block is not None:
-        storage = await aresolve_result_storage(default_block)
-    else:
-        # Use the local file system
-        storage = LocalFileSystem(basepath=str(basepath))
-
-    _default_storages[cache_key] = storage
-    return storage
+    pass
 
 
 @async_dispatch(aget_default_result_storage)
@@ -106,25 +90,7 @@ def get_default_result_storage() -> WritableFileSystem:
     """
     Generate a default file system for result storage.
     """
-    settings = get_current_settings()
-    default_block = settings.results.default_storage_block
-    basepath = settings.results.local_storage_path
-
-    cache_key = (str(default_block), str(basepath))
-
-    if cache_key in _default_storages:
-        return _default_storages[cache_key]
-
-    if default_block is not None:
-        storage = resolve_result_storage(default_block, _sync=True)
-        if TYPE_CHECKING:
-            assert isinstance(storage, WritableFileSystem)
-    else:
-        # Use the local file system
-        storage = LocalFileSystem(basepath=str(basepath))
-
-    _default_storages[cache_key] = storage
-    return storage
+    pass
 
 
 async def aresolve_result_storage(
@@ -134,33 +100,7 @@ async def aresolve_result_storage(
     Resolve one of the valid `ResultStorage` input types into a saved block
     document id and an instance of the block.
     """
-    from prefect.client.orchestration import get_client
-
-    client = get_client()
-    storage_block: WritableFileSystem
-    if isinstance(result_storage, Block):
-        storage_block = result_storage
-    elif isinstance(result_storage, Path):
-        storage_block = LocalFileSystem(basepath=str(result_storage))
-    elif isinstance(result_storage, str):
-        block = await Block.aload(result_storage, client=client)
-        if TYPE_CHECKING:
-            assert isinstance(block, WritableFileSystem)
-        storage_block = block
-    elif isinstance(result_storage, UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
-        block_document = await client.read_block_document(result_storage)
-        from_block_document = methodcaller("_from_block_document", block_document)
-        block = from_block_document(Block)
-        if TYPE_CHECKING:
-            assert isinstance(block, WritableFileSystem)
-        storage_block = block
-    else:
-        raise TypeError(
-            "Result storage must be one of the following types: 'UUID', 'Block', "
-            f"'str'. Got unsupported type {type(result_storage).__name__!r}."
-        )
-
-    return storage_block
+    pass
 
 
 @async_dispatch(aresolve_result_storage)
@@ -171,32 +111,7 @@ def resolve_result_storage(
     Resolve one of the valid `ResultStorage` input types into a saved block
     document id and an instance of the block.
     """
-    from prefect.client.orchestration import get_client
-
-    client = get_client(sync_client=True)
-    storage_block: WritableFileSystem
-    if isinstance(result_storage, Block):
-        storage_block = result_storage
-    elif isinstance(result_storage, Path):
-        storage_block = LocalFileSystem(basepath=str(result_storage))
-    elif isinstance(result_storage, str):
-        block = Block.load(result_storage, _sync=True)
-        if TYPE_CHECKING:
-            assert isinstance(block, WritableFileSystem)
-        storage_block = block
-    elif isinstance(result_storage, UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
-        block_document = client.read_block_document(result_storage)
-        from_block_document = methodcaller("_from_block_document", block_document)
-        block = from_block_document(Block)
-        if TYPE_CHECKING:
-            assert isinstance(block, WritableFileSystem)
-        storage_block = block
-    else:
-        raise TypeError(
-            "Result storage must be one of the following types: 'UUID', 'Block', "
-            f"'str'. Got unsupported type {type(result_storage).__name__!r}."
-        )
-    return storage_block
+    pass
 
 
 def resolve_serializer(serializer: ResultSerializer) -> Serializer:
@@ -204,61 +119,35 @@ def resolve_serializer(serializer: ResultSerializer) -> Serializer:
     Resolve one of the valid `ResultSerializer` input types into a serializer
     instance.
     """
-    if isinstance(serializer, Serializer):
-        return serializer
-    elif isinstance(serializer, str):  # pyright: ignore[reportUnnecessaryIsInstance]
-        return Serializer(type=serializer)
-    else:
-        raise TypeError(
-            "Result serializer must be one of the following types: 'Serializer', "
-            f"'str'. Got unsupported type {type(serializer).__name__!r}."
-        )
+    pass
 
 
 async def get_or_create_default_task_scheduling_storage() -> ResultStorage:
     """
     Generate a default file system for background task parameter/result storage.
     """
-    settings = get_current_settings()
-    default_block = settings.tasks.scheduling.default_storage_block
-
-    if default_block is not None:
-        block = await Block.aload(default_block)
-        if TYPE_CHECKING:
-            assert isinstance(block, WritableFileSystem)
-        return block
-
-    # otherwise, use the local file system
-    basepath = settings.results.local_storage_path
-    return LocalFileSystem(basepath=str(basepath))
+    pass
 
 
 def get_default_result_serializer() -> Serializer:
     """
     Generate a default file system for result storage.
     """
-    settings = get_current_settings()
-    return resolve_serializer(settings.results.default_serializer)
+    pass
 
 
 def get_default_persist_setting() -> bool:
     """
     Return the default option for result persistence.
     """
-    settings = get_current_settings()
-    return settings.results.persist_by_default
+    pass
 
 
 def get_default_persist_setting_for_tasks() -> bool:
     """
     Return the default option for result persistence for tasks.
     """
-    settings = get_current_settings()
-    return (
-        settings.tasks.default_persist_result
-        if settings.tasks.default_persist_result is not None
-        else settings.results.persist_by_default
-    )
+    pass
 
 
 def should_persist_result() -> bool:
@@ -268,43 +157,24 @@ def should_persist_result() -> bool:
     If there is no current run context, the value of `results.persist_by_default` on the
     current settings will be returned.
     """
-    from prefect.context import FlowRunContext, TaskRunContext
-
-    task_run_context = TaskRunContext.get()
-    if task_run_context is not None:
-        return task_run_context.persist_result
-    flow_run_context = FlowRunContext.get()
-    if flow_run_context is not None:
-        return flow_run_context.persist_result
-
-    return get_default_persist_setting()
+    pass
 
 
 def _format_user_supplied_storage_key(key: str) -> str:
     # Note here we are pinning to task runs since flow runs do not support storage keys
     # yet; we'll need to split logic in the future or have two separate functions
-    runtime_vars = {key: getattr(prefect.runtime, key) for key in dir(prefect.runtime)}
-    return key.format(**runtime_vars, parameters=prefect.runtime.task_run.parameters)
+    pass
 
 
 T = TypeVar("T")
 
 
 def default_cache() -> LRUCache[str, "ResultRecord[Any]"]:
-    return LRUCache(maxsize=1000)
+    pass
 
 
 def result_storage_discriminator(x: Any) -> str:
-    if isinstance(x, dict):
-        if "block_type_slug" in x:
-            return "WritableFileSystem"
-        else:
-            return "NullFileSystem"
-    if isinstance(x, WritableFileSystem):
-        return "WritableFileSystem"
-    if isinstance(x, NullFileSystem):
-        return "NullFileSystem"
-    return "None"
+    pass
 
 
 class ResultStore(BaseModel):
@@ -342,9 +212,7 @@ class ResultStore(BaseModel):
 
     @property
     def result_storage_block_id(self) -> UUID | None:
-        if self.result_storage is None:
-            return None
-        return getattr(self.result_storage, "_block_document_id", None)
+        pass
 
     @classmethod
     async def _from_metadata(cls, metadata: ResultRecordMetadata) -> "ResultRecord[R]":
@@ -359,17 +227,7 @@ class ResultStore(BaseModel):
         Returns:
             ResultRecord: The result record.
         """
-        if metadata.storage_block_id is None:
-            storage_block = None
-        else:
-            storage_block = await aresolve_result_storage(metadata.storage_block_id)
-        store = cls(result_storage=storage_block, serializer=metadata.serializer)
-        if metadata.storage_key is None:
-            raise ValueError(
-                "storage_key is required to hydrate a result record from metadata"
-            )
-        result = await store.aread(metadata.storage_key)
-        return result
+        pass
 
     async def aupdate_for_flow(self, flow: "Flow[..., Any]") -> Self:
         """
@@ -381,18 +239,7 @@ class ResultStore(BaseModel):
         Returns:
             An updated result store.
         """
-        update: dict[str, Any] = {}
-        update["cache_result_in_memory"] = flow.cache_result_in_memory
-        if flow.result_storage is not None:
-            update["result_storage"] = await aresolve_result_storage(
-                flow.result_storage
-            )
-        if flow.result_serializer is not None:
-            update["serializer"] = resolve_serializer(flow.result_serializer)
-        if self.result_storage is None and update.get("result_storage") is None:
-            update["result_storage"] = await aget_default_result_storage()
-        update["metadata_storage"] = NullFileSystem()
-        return self.model_copy(update=update)
+        pass
 
     @async_dispatch(aupdate_for_flow)
     def update_for_flow(self, flow: "Flow[..., Any]") -> Self:
@@ -405,18 +252,7 @@ class ResultStore(BaseModel):
         Returns:
             An updated result store.
         """
-        update: dict[str, Any] = {}
-        update["cache_result_in_memory"] = flow.cache_result_in_memory
-        if flow.result_storage is not None:
-            update["result_storage"] = resolve_result_storage(
-                flow.result_storage, _sync=True
-            )
-        if flow.result_serializer is not None:
-            update["serializer"] = resolve_serializer(flow.result_serializer)
-        if self.result_storage is None and update.get("result_storage") is None:
-            update["result_storage"] = get_default_result_storage(_sync=True)
-        update["metadata_storage"] = NullFileSystem()
-        return self.model_copy(update=update)
+        pass
 
     async def aupdate_for_task(self: Self, task: "Task[P, R]") -> Self:
         """
@@ -428,47 +264,7 @@ class ResultStore(BaseModel):
         Returns:
             An updated result store.
         """
-        from prefect.transactions import get_transaction
-
-        update: dict[str, Any] = {}
-        update["cache_result_in_memory"] = task.cache_result_in_memory
-        if task.result_storage is not None:
-            update["result_storage"] = await aresolve_result_storage(
-                task.result_storage
-            )
-        if task.result_serializer is not None:
-            update["serializer"] = resolve_serializer(task.result_serializer)
-        if task.result_storage_key is not None:
-            update["storage_key_fn"] = partial(
-                _format_user_supplied_storage_key, task.result_storage_key
-            )
-
-        # use the lock manager from a parent transaction if it exists
-        if (current_txn := get_transaction()) and isinstance(
-            current_txn.store, ResultStore
-        ):
-            update["lock_manager"] = current_txn.store.lock_manager
-
-        from prefect.cache_policies import CachePolicy
-
-        if isinstance(task.cache_policy, CachePolicy):
-            if task.cache_policy.key_storage is not None:
-                storage = task.cache_policy.key_storage
-                if isinstance(storage, str) and not len(storage.split("/")) == 2:
-                    storage = Path(storage)
-                update["metadata_storage"] = await aresolve_result_storage(storage)
-            # if the cache policy has a lock manager, it takes precedence over the parent transaction
-            if task.cache_policy.lock_manager is not None:
-                update["lock_manager"] = task.cache_policy.lock_manager
-
-        if self.result_storage is None and update.get("result_storage") is None:
-            update["result_storage"] = await aget_default_result_storage()
-        if (
-            isinstance(self.metadata_storage, NullFileSystem)
-            and update.get("metadata_storage", NotSet) is NotSet
-        ):
-            update["metadata_storage"] = None
-        return self.model_copy(update=update)
+        pass
 
     @async_dispatch(aupdate_for_task)
     def update_for_task(self: Self, task: "Task[P, R]") -> Self:
@@ -481,47 +277,7 @@ class ResultStore(BaseModel):
         Returns:
             An updated result store.
         """
-        from prefect.transactions import get_transaction
-
-        update: dict[str, Any] = {}
-        update["cache_result_in_memory"] = task.cache_result_in_memory
-        if task.result_storage is not None:
-            update["result_storage"] = resolve_result_storage(
-                task.result_storage, _sync=True
-            )
-        if task.result_serializer is not None:
-            update["serializer"] = resolve_serializer(task.result_serializer)
-        if task.result_storage_key is not None:
-            update["storage_key_fn"] = partial(
-                _format_user_supplied_storage_key, task.result_storage_key
-            )
-
-        # use the lock manager from a parent transaction if it exists
-        if (current_txn := get_transaction()) and isinstance(
-            current_txn.store, ResultStore
-        ):
-            update["lock_manager"] = current_txn.store.lock_manager
-
-        from prefect.cache_policies import CachePolicy
-
-        if isinstance(task.cache_policy, CachePolicy):
-            if task.cache_policy.key_storage is not None:
-                storage = task.cache_policy.key_storage
-                if isinstance(storage, str) and not len(storage.split("/")) == 2:
-                    storage = Path(storage)
-                update["metadata_storage"] = resolve_result_storage(storage, _sync=True)
-            # if the cache policy has a lock manager, it takes precedence over the parent transaction
-            if task.cache_policy.lock_manager is not None:
-                update["lock_manager"] = task.cache_policy.lock_manager
-
-        if self.result_storage is None and update.get("result_storage") is None:
-            update["result_storage"] = get_default_result_storage(_sync=True)
-        if (
-            isinstance(self.metadata_storage, NullFileSystem)
-            and update.get("metadata_storage", NotSet) is NotSet
-        ):
-            update["metadata_storage"] = None
-        return self.model_copy(update=update)
+        pass
 
     @staticmethod
     def generate_default_holder() -> str:
@@ -531,18 +287,7 @@ class ResultStore(BaseModel):
         Returns:
             str: A unique identifier string.
         """
-        current_loop = get_running_loop()
-        hostname = socket.gethostname()
-        pid = os.getpid()
-        thread_name = threading.current_thread().name
-        thread_id = threading.get_ident()
-        if current_loop:
-            current_task = asyncio.current_task()
-            if current_task:
-                # include the task id to ensure uniqueness because there might be
-                # multiple tasks running in the same thread
-                return f"{hostname}:{pid}:{thread_id}:{thread_name}:{id(current_task)}"
-        return f"{hostname}:{pid}:{thread_id}:{thread_name}"
+        pass
 
     async def _aexists(self, key: str) -> bool:
         """
@@ -554,38 +299,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the result record exists, False otherwise.
         """
-        if self.metadata_storage is not None:
-            # TODO: Add an `exists` method to commonly used storage blocks
-            # so the entire payload doesn't need to be read
-            try:
-                metadata_content = await call_explicitly_async_block_method(
-                    self.metadata_storage, "read_path", (key,), {}
-                )
-                if metadata_content is None:
-                    return False
-                metadata = ResultRecordMetadata.load_bytes(metadata_content)
-
-            except Exception:
-                return False
-        else:
-            try:
-                content = await call_explicitly_async_block_method(
-                    self.result_storage, "read_path", (key,), {}
-                )
-                if content is None:
-                    return False
-                record: ResultRecord[Any] = ResultRecord.deserialize(content)
-                metadata = record.metadata
-            except Exception:
-                return False
-
-        if metadata.expiration:
-            # if the result has an expiration,
-            # check if it is still in the future
-            exists = metadata.expiration > prefect.types._datetime.now("UTC")
-        else:
-            exists = True
-        return exists
+        pass
 
     def _exists(self, key: str) -> bool:
         """
@@ -597,38 +311,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the result record exists, False otherwise.
         """
-        if self.metadata_storage is not None:
-            # TODO: Add an `exists` method to commonly used storage blocks
-            # so the entire payload doesn't need to be read
-            try:
-                metadata_content = call_explicitly_sync_block_method(
-                    self.metadata_storage, "read_path", (key,), {}
-                )
-                if metadata_content is None:
-                    return False
-                metadata = ResultRecordMetadata.load_bytes(metadata_content)
-
-            except Exception:
-                return False
-        else:
-            try:
-                content = call_explicitly_sync_block_method(
-                    self.result_storage, "read_path", (key,), {}
-                )
-                if content is None:
-                    return False
-                record: ResultRecord[Any] = ResultRecord.deserialize(content)
-                metadata = record.metadata
-            except Exception:
-                return False
-
-        if metadata.expiration:
-            # if the result has an expiration,
-            # check if it is still in the future
-            exists = metadata.expiration > prefect.types._datetime.now("UTC")
-        else:
-            exists = True
-        return exists
+        pass
 
     def exists(self, key: str) -> bool:
         """
@@ -640,7 +323,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the result record exists, False otherwise.
         """
-        return self._exists(key=key)
+        pass
 
     async def aexists(self, key: str) -> bool:
         """
@@ -652,18 +335,10 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the result record exists, False otherwise.
         """
-        return await self._aexists(key=key)
+        pass
 
     def _resolved_key_path(self, key: str) -> str:
-        if self.result_storage_block_id is None and (
-            _resolve_path := getattr(self.result_storage, "_resolve_path", None)
-        ):
-            path_key = _resolve_path(key)
-            if path_key is not None:
-                return str(_resolve_path(key))
-            else:
-                return key
-        return key
+        pass
 
     async def _aread(self, key: str, holder: str) -> "ResultRecord[Any]":
         """
@@ -679,60 +354,7 @@ class ResultStore(BaseModel):
         Returns:
             A result record.
         """
-
-        if self.lock_manager is not None and not self.is_lock_holder(key, holder):
-            await self.await_for_lock(key)
-
-        resolved_key_path = self._resolved_key_path(key)
-
-        if resolved_key_path in self.cache:
-            cached_record = self.cache[resolved_key_path]
-            if cached_record.metadata.expiration is None or (
-                cached_record.metadata.expiration > prefect.types._datetime.now("UTC")
-            ):
-                return cached_record
-            else:
-                del self.cache[resolved_key_path]
-
-        if self.result_storage is None:
-            self.result_storage = await aget_default_result_storage()
-
-        if self.metadata_storage is not None:
-            metadata_content = await call_explicitly_async_block_method(
-                self.metadata_storage,
-                "read_path",
-                (key,),
-                {},
-            )
-            metadata = ResultRecordMetadata.load_bytes(metadata_content)
-            assert metadata.storage_key is not None, (
-                "Did not find storage key in metadata"
-            )
-            result_content = await call_explicitly_async_block_method(
-                self.result_storage,
-                "read_path",
-                (metadata.storage_key,),
-                {},
-            )
-            result_record: ResultRecord[Any] = (
-                ResultRecord.deserialize_from_result_and_metadata(
-                    result=result_content, metadata=metadata_content
-                )
-            )
-        else:
-            content = await call_explicitly_async_block_method(
-                self.result_storage,
-                "read_path",
-                (key,),
-                {},
-            )
-            result_record: ResultRecord[Any] = ResultRecord.deserialize(
-                content, backup_serializer=self.serializer
-            )
-
-        if self.cache_result_in_memory:
-            self.cache[resolved_key_path] = result_record
-        return result_record
+        pass
 
     def _read(self, key: str, holder: str) -> "ResultRecord[Any]":
         """
@@ -748,60 +370,7 @@ class ResultStore(BaseModel):
         Returns:
             A result record.
         """
-
-        if self.lock_manager is not None and not self.is_lock_holder(key, holder):
-            self.wait_for_lock(key)
-
-        resolved_key_path = self._resolved_key_path(key)
-
-        if resolved_key_path in self.cache:
-            cached_record = self.cache[resolved_key_path]
-            if cached_record.metadata.expiration is None or (
-                cached_record.metadata.expiration > prefect.types._datetime.now("UTC")
-            ):
-                return cached_record
-            else:
-                del self.cache[resolved_key_path]
-
-        if self.result_storage is None:
-            self.result_storage = get_default_result_storage(_sync=True)
-
-        if self.metadata_storage is not None:
-            metadata_content = call_explicitly_sync_block_method(
-                self.metadata_storage,
-                "read_path",
-                (key,),
-                {},
-            )
-            metadata = ResultRecordMetadata.load_bytes(metadata_content)
-            assert metadata.storage_key is not None, (
-                "Did not find storage key in metadata"
-            )
-            result_content = call_explicitly_sync_block_method(
-                self.result_storage,
-                "read_path",
-                (metadata.storage_key,),
-                {},
-            )
-            result_record: ResultRecord[Any] = (
-                ResultRecord.deserialize_from_result_and_metadata(
-                    result=result_content, metadata=metadata_content
-                )
-            )
-        else:
-            content = call_explicitly_sync_block_method(
-                self.result_storage,
-                "read_path",
-                (key,),
-                {},
-            )
-            result_record: ResultRecord[Any] = ResultRecord.deserialize(
-                content, backup_serializer=self.serializer
-            )
-
-        if self.cache_result_in_memory:
-            self.cache[resolved_key_path] = result_record
-        return result_record
+        pass
 
     def read(
         self,
@@ -818,8 +387,7 @@ class ResultStore(BaseModel):
         Returns:
             A result record.
         """
-        holder = holder or self.generate_default_holder()
-        return self._read(key=key, holder=holder)
+        pass
 
     async def aread(
         self,
@@ -836,8 +404,7 @@ class ResultStore(BaseModel):
         Returns:
             A result record.
         """
-        holder = holder or self.generate_default_holder()
-        return await self._aread(key=key, holder=holder)
+        pass
 
     def create_result_record(
         self,
@@ -853,28 +420,7 @@ class ResultStore(BaseModel):
             obj: The object to create the result record for.
             expiration: The expiration time for the result record.
         """
-        key = key or self.storage_key_fn()
-
-        if self.result_storage is None:
-            self.result_storage = get_default_result_storage(_sync=True)
-            if TYPE_CHECKING:
-                assert isinstance(self.result_storage, WritableFileSystem)
-
-        if self.result_storage_block_id is None:
-            if _resolve_path := getattr(self.result_storage, "_resolve_path", None):
-                path_key = _resolve_path(key)
-                if path_key is not None:
-                    key = str(_resolve_path(key))
-
-        return ResultRecord(
-            result=obj,
-            metadata=ResultRecordMetadata(
-                serializer=self.serializer,
-                expiration=expiration,
-                storage_key=key,
-                storage_block_id=self.result_storage_block_id,
-            ),
-        )
+        pass
 
     def write(
         self,
@@ -894,14 +440,7 @@ class ResultStore(BaseModel):
             expiration: The expiration time for the result record.
             holder: The holder of the lock if a lock was set on the record.
         """
-        holder = holder or self.generate_default_holder()
-        result_record = self.create_result_record(
-            key=key, obj=obj, expiration=expiration
-        )
-        return self.persist_result_record(
-            result_record=result_record,
-            holder=holder,
-        )
+        pass
 
     async def awrite(
         self,
@@ -919,13 +458,7 @@ class ResultStore(BaseModel):
             expiration: The expiration time for the result record.
             holder: The holder of the lock if a lock was set on the record.
         """
-        holder = holder or self.generate_default_holder()
-        return await self.apersist_result_record(
-            result_record=self.create_result_record(
-                key=key, obj=obj, expiration=expiration
-            ),
-            holder=holder,
-        )
+        pass
 
     async def _apersist_result_record(
         self, result_record: "ResultRecord[Any]", holder: str
@@ -937,58 +470,7 @@ class ResultStore(BaseModel):
             result_record: The result record to persist.
             holder: The holder of the lock if a lock was set on the record.
         """
-        assert result_record.metadata.storage_key is not None, (
-            "Storage key is required on result record"
-        )
-
-        key = result_record.metadata.storage_key
-        if result_record.metadata.storage_block_id is None:
-            basepath = (
-                _resolve_path("")
-                if (
-                    _resolve_path := getattr(self.result_storage, "_resolve_path", None)
-                )
-                else Path(".").resolve()
-            )
-            base_key = key if basepath is None else str(Path(key).relative_to(basepath))
-        else:
-            base_key = key
-        if (
-            self.lock_manager is not None
-            and self.is_locked(base_key)
-            and not self.is_lock_holder(base_key, holder)
-        ):
-            raise RuntimeError(
-                f"Cannot write to result record with key {base_key} because it is locked by "
-                f"another holder."
-            )
-        if self.result_storage is None:
-            self.result_storage = await aget_default_result_storage()
-
-        # If metadata storage is configured, write result and metadata separately
-        if self.metadata_storage is not None:
-            await call_explicitly_async_block_method(
-                self.result_storage,
-                "write_path",
-                (result_record.metadata.storage_key,),
-                {"content": result_record.serialize_result()},
-            )
-            await call_explicitly_async_block_method(
-                self.metadata_storage,
-                "write_path",
-                (base_key,),
-                {"content": result_record.serialize_metadata()},
-            )
-        # Otherwise, write the result metadata and result together
-        else:
-            await call_explicitly_async_block_method(
-                self.result_storage,
-                "write_path",
-                (result_record.metadata.storage_key,),
-                {"content": result_record.serialize()},
-            )
-        if self.cache_result_in_memory:
-            self.cache[key] = result_record
+        pass
 
     def _persist_result_record(
         self, result_record: "ResultRecord[Any]", holder: str
@@ -1000,58 +482,7 @@ class ResultStore(BaseModel):
             result_record: The result record to persist.
             holder: The holder of the lock if a lock was set on the record.
         """
-        assert result_record.metadata.storage_key is not None, (
-            "Storage key is required on result record"
-        )
-
-        key = result_record.metadata.storage_key
-        if result_record.metadata.storage_block_id is None:
-            basepath = (
-                _resolve_path("")
-                if (
-                    _resolve_path := getattr(self.result_storage, "_resolve_path", None)
-                )
-                else Path(".").resolve()
-            )
-            base_key = key if basepath is None else str(Path(key).relative_to(basepath))
-        else:
-            base_key = key
-        if (
-            self.lock_manager is not None
-            and self.is_locked(base_key)
-            and not self.is_lock_holder(base_key, holder)
-        ):
-            raise RuntimeError(
-                f"Cannot write to result record with key {base_key} because it is locked by "
-                f"another holder."
-            )
-        if self.result_storage is None:
-            self.result_storage = get_default_result_storage(_sync=True)
-
-        # If metadata storage is configured, write result and metadata separately
-        if self.metadata_storage is not None:
-            call_explicitly_sync_block_method(
-                self.result_storage,
-                "write_path",
-                (result_record.metadata.storage_key,),
-                {"content": result_record.serialize_result()},
-            )
-            call_explicitly_sync_block_method(
-                self.metadata_storage,
-                "write_path",
-                (base_key,),
-                {"content": result_record.serialize_metadata()},
-            )
-        # Otherwise, write the result metadata and result together
-        else:
-            call_explicitly_sync_block_method(
-                self.result_storage,
-                "write_path",
-                (result_record.metadata.storage_key,),
-                {"content": result_record.serialize()},
-            )
-        if self.cache_result_in_memory:
-            self.cache[key] = result_record
+        pass
 
     def persist_result_record(
         self, result_record: "ResultRecord[Any]", holder: str | None = None
@@ -1062,8 +493,7 @@ class ResultStore(BaseModel):
         Args:
             result_record: The result record to persist.
         """
-        holder = holder or self.generate_default_holder()
-        return self._persist_result_record(result_record=result_record, holder=holder)
+        pass
 
     async def apersist_result_record(
         self, result_record: "ResultRecord[Any]", holder: str | None = None
@@ -1074,10 +504,7 @@ class ResultStore(BaseModel):
         Args:
             result_record: The result record to persist.
         """
-        holder = holder or self.generate_default_holder()
-        return await self._apersist_result_record(
-            result_record=result_record, holder=holder
-        )
+        pass
 
     def supports_isolation_level(self, level: "IsolationLevel") -> bool:
         """
@@ -1089,14 +516,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the isolation level is supported, False otherwise.
         """
-        from prefect.transactions import IsolationLevel
-
-        if level == IsolationLevel.READ_COMMITTED:
-            return True
-        elif level == IsolationLevel.SERIALIZABLE:
-            return self.lock_manager is not None
-        else:
-            raise ValueError(f"Unsupported isolation level: {level}")
+        pass
 
     def acquire_lock(
         self, key: str, holder: str | None = None, timeout: float | None = None
@@ -1113,13 +533,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the lock was successfully acquired; False otherwise.
         """
-        holder = holder or self.generate_default_holder()
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return self.lock_manager.acquire_lock(key, holder, timeout)
+        pass
 
     async def aacquire_lock(
         self, key: str, holder: str | None = None, timeout: float | None = None
@@ -1136,14 +550,7 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the lock was successfully acquired; False otherwise.
         """
-        holder = holder or self.generate_default_holder()
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-
-        return await self.lock_manager.aacquire_lock(key, holder, timeout)
+        pass
 
     def release_lock(self, key: str, holder: str | None = None) -> None:
         """
@@ -1155,24 +562,13 @@ class ResultStore(BaseModel):
                 If not provided, a default holder based on the current host, process, and
                 thread will be used.
         """
-        holder = holder or self.generate_default_holder()
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return self.lock_manager.release_lock(key, holder)
+        pass
 
     def is_locked(self, key: str) -> bool:
         """
         Check if a result record is locked.
         """
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return self.lock_manager.is_locked(key)
+        pass
 
     def is_lock_holder(self, key: str, holder: str | None = None) -> bool:
         """
@@ -1186,47 +582,23 @@ class ResultStore(BaseModel):
         Returns:
             bool: True if the current holder is the lock holder; False otherwise.
         """
-        holder = holder or self.generate_default_holder()
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return self.lock_manager.is_lock_holder(key, holder)
+        pass
 
     def wait_for_lock(self, key: str, timeout: float | None = None) -> bool:
         """
         Wait for the corresponding transaction record to become free.
         """
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return self.lock_manager.wait_for_lock(key, timeout)
+        pass
 
     async def await_for_lock(self, key: str, timeout: float | None = None) -> bool:
         """
         Wait for the corresponding transaction record to become free.
         """
-        if self.lock_manager is None:
-            raise ConfigurationError(
-                "Result store is not configured with a lock manager. Please set"
-                " a lock manager when creating the result store to enable locking."
-            )
-        return await self.lock_manager.await_for_lock(key, timeout)
+        pass
 
 
 def get_result_store() -> ResultStore:
     """
     Get the current result store.
     """
-    from prefect.context import get_run_context
-
-    try:
-        run_context = get_run_context()
-    except MissingContextError:
-        result_store = ResultStore()
-    else:
-        result_store = run_context.result_store
-    return result_store
+    pass

@@ -6,7 +6,7 @@ from typing_extensions import Self
 if sys.version_info < (3, 11):
 
     def getLevelNamesMapping() -> dict[str, int]:
-        return getattr(logging, "_nameToLevel").copy()
+        pass
 else:
     getLevelNamesMapping = logging.getLevelNamesMapping  # novermin
 
@@ -19,16 +19,10 @@ class SafeLogger(logging.Logger):
     def isEnabledFor(self, level: int):
         # Override `logger.isEnabledFor` to avoid taking a logging lock which can cause
         # deadlocks during complex concurrency handling
-        from prefect.settings import PREFECT_LOGGING_INTERNAL_LEVEL
-
-        internal_level = getLevelNamesMapping()[PREFECT_LOGGING_INTERNAL_LEVEL.value()]
-
-        return level >= internal_level
+        pass
 
     def getChild(self, suffix: str) -> Self:
-        logger = super().getChild(suffix)
-        logger.__class__ = self.__class__
-        return logger
+        pass
 
 
 # Use `getLogger` to retain `logger.Manager` behavior

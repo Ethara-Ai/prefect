@@ -118,43 +118,7 @@ async def wait_for_flow_run(
 
             ```
     """
-    if poll_interval is not None:
-        get_logger().warning(
-            "The `poll_interval` argument is deprecated and will be removed in a future release. "
-        )
-
-    assert client is not None, "Client injection failed"
-    logger = get_logger()
-
-    event_filter = EventFilter(
-        event=EventNameFilter(prefix=["prefect.flow-run"]),
-        resource=EventResourceFilter(id=[f"prefect.flow-run.{flow_run_id}"]),
-    )
-
-    with anyio.move_on_after(timeout):
-        async with get_events_subscriber(filter=event_filter) as subscriber:
-            flow_run = await client.read_flow_run(flow_run_id)
-            if flow_run.state and flow_run.state.is_final():
-                if log_states:
-                    logger.info(f"Flow run is in state {flow_run.state.name!r}")
-                return flow_run
-
-            async for event in subscriber:
-                if not (state_type := event.resource.get("prefect.state-type")):
-                    logger.debug(f"Received {event.event!r} event")
-                    continue
-                state_type = StateType(state_type)
-                state = State(type=state_type)
-
-                if log_states:
-                    logger.info(f"Flow run is in state {state.name!r}")
-
-                if state.is_final():
-                    return await client.read_flow_run(flow_run_id)
-
-    raise FlowRunWaitTimeout(
-        f"Flow run with ID {flow_run_id} exceeded watch timeout of {timeout} seconds"
-    )
+    pass
 
 
 R = TypeVar("R")
@@ -230,86 +194,7 @@ async def apause_flow_run(
     ```
 
     """
-    # Get the flow run context - this works even when called from within a task
-    # since both FlowRunContext and TaskRunContext are independently active
-    context = FlowRunContext.get()
-    if not context:
-        raise RuntimeError("Flow runs can only be paused from within a flow run.")
-
-    logger = get_run_logger(context=context)
-
-    pause_counter = _observed_flow_pauses(context)
-    pause_key = key or str(pause_counter)
-
-    logger.info("Pausing flow, execution will continue when this flow run is resumed.")
-
-    proposed_state = Paused(
-        timeout_seconds=timeout, reschedule=False, pause_key=pause_key
-    )
-
-    if wait_for_input:
-        wait_for_input = run_input_subclass_from_type(wait_for_input)
-        run_input_keyset = keyset_from_paused_state(proposed_state)
-        proposed_state.state_details.run_input_keyset = run_input_keyset
-
-    async with get_client() as client:
-        try:
-            state = await propose_state(
-                client=client,
-                state=proposed_state,
-                flow_run_id=context.flow_run.id,
-            )
-        except Abort as exc:
-            # Aborted pause requests mean the pause is not allowed
-            raise RuntimeError(f"Flow run cannot be paused: {exc}")
-
-        if state.is_running():
-            # The orchestrator rejected the paused state which means that this
-            # pause has happened before (via reschedule) and the flow run has
-            # been resumed.
-            if wait_for_input:
-                # The flow run wanted input, so we need to load it and return it
-                # to the user.
-                await wait_for_input.aload(run_input_keyset)
-
-            return
-
-        if not state.is_paused():
-            # If we receive anything but a PAUSED state, we are unable to continue
-            raise RuntimeError(
-                f"Flow run cannot be paused. Received non-paused state from API: {state}"
-            )
-
-        if wait_for_input:
-            # We're now in a paused state and the flow run is waiting for input.
-            # Save the schema of the users `RunInput` subclass, stored in
-            # `wait_for_input`, so the UI can display the form and we can validate
-            # the input when the flow is resumed.
-            await wait_for_input.asave(run_input_keyset)
-
-        # Otherwise, block and check for completion on an interval
-        with anyio.move_on_after(timeout):
-            # attempt to check if a flow has resumed at least once
-            initial_sleep = min(timeout / 2, poll_interval)
-            await anyio.sleep(initial_sleep)
-            while True:
-                flow_run = await client.read_flow_run(context.flow_run.id)
-                if flow_run.state and flow_run.state.is_running():
-                    logger.info("Resuming flow run execution!")
-                    if wait_for_input:
-                        return await wait_for_input.aload(run_input_keyset)
-                    return
-                await anyio.sleep(poll_interval)
-
-        # check one last time before failing the flow
-        flow_run = await client.read_flow_run(context.flow_run.id)
-        if flow_run.state and flow_run.state.is_running():
-            logger.info("Resuming flow run execution!")
-            if wait_for_input:
-                return await wait_for_input.aload(run_input_keyset)
-            return
-
-    raise FlowPauseTimeout("Flow run was paused and never resumed.")
+    pass
 
 
 @overload
@@ -382,90 +267,7 @@ def pause_flow_run(
     ```
 
     """
-    import time
-
-    # Get the flow run context - this works even when called from within a task
-    # since both FlowRunContext and TaskRunContext are independently active
-    context = FlowRunContext.get()
-    if not context:
-        raise RuntimeError("Flow runs can only be paused from within a flow run.")
-
-    logger = get_run_logger(context=context)
-
-    pause_counter = _observed_flow_pauses(context)
-    pause_key = key or str(pause_counter)
-
-    logger.info("Pausing flow, execution will continue when this flow run is resumed.")
-
-    proposed_state = Paused(
-        timeout_seconds=timeout, reschedule=False, pause_key=pause_key
-    )
-
-    if wait_for_input:
-        wait_for_input = run_input_subclass_from_type(wait_for_input)
-        run_input_keyset = keyset_from_paused_state(proposed_state)
-        proposed_state.state_details.run_input_keyset = run_input_keyset
-
-    with get_client(sync_client=True) as client:
-        try:
-            state = propose_state_sync(
-                client=client,
-                state=proposed_state,
-                flow_run_id=context.flow_run.id,
-            )
-        except Abort as exc:
-            # Aborted pause requests mean the pause is not allowed
-            raise RuntimeError(f"Flow run cannot be paused: {exc}")
-
-        if state.is_running():
-            # The orchestrator rejected the paused state which means that this
-            # pause has happened before (via reschedule) and the flow run has
-            # been resumed.
-            if wait_for_input:
-                # The flow run wanted input, so we need to load it and return it
-                # to the user.
-                return wait_for_input.load(run_input_keyset)
-
-            return
-
-        if not state.is_paused():
-            # If we receive anything but a PAUSED state, we are unable to continue
-            raise RuntimeError(
-                f"Flow run cannot be paused. Received non-paused state from API: {state}"
-            )
-
-        if wait_for_input:
-            # We're now in a paused state and the flow run is waiting for input.
-            # Save the schema of the users `RunInput` subclass, stored in
-            # `wait_for_input`, so the UI can display the form and we can validate
-            # the input when the flow is resumed.
-            wait_for_input.save(run_input_keyset)
-
-        # Otherwise, block and check for completion on an interval
-        start_time = time.monotonic()
-        # attempt to check if a flow has resumed at least once
-        initial_sleep = min(timeout / 2, poll_interval)
-        time.sleep(initial_sleep)
-        while True:
-            flow_run = client.read_flow_run(context.flow_run.id)
-            if flow_run.state and flow_run.state.is_running():
-                logger.info("Resuming flow run execution!")
-                if wait_for_input:
-                    return wait_for_input.load(run_input_keyset)
-                return
-            if time.monotonic() - start_time >= timeout:
-                break
-            time.sleep(poll_interval)
-
-        # check one last time before failing the flow
-        flow_run = client.read_flow_run(context.flow_run.id)
-        if flow_run.state and flow_run.state.is_running():
-            logger.info("Resuming flow run execution!")
-            if wait_for_input:
-                return wait_for_input.load(run_input_keyset)
-            return
-
-    raise FlowPauseTimeout("Flow run was paused and never resumed.")
+    pass
 
 
 @overload
@@ -523,73 +325,7 @@ async def asuspend_flow_run(
             resumed with the input, the flow will resume and the input will be
             loaded and returned from this function.
     """
-    context = FlowRunContext.get()
-
-    if flow_run_id is None:
-        if TaskRunContext.get():
-            raise RuntimeError("Cannot suspend task runs.")
-
-        if context is None or context.flow_run is None:
-            raise RuntimeError(
-                "Flow runs can only be suspended from within a flow run."
-            )
-
-        logger = get_run_logger(context=context)
-        logger.info(
-            "Suspending flow run, execution will be rescheduled when this flow run is"
-            " resumed."
-        )
-        flow_run_id = context.flow_run.id
-        suspending_current_flow_run = True
-        pause_counter = _observed_flow_pauses(context)
-        pause_key = key or str(pause_counter)
-    else:
-        # Since we're suspending another flow run we need to generate a pause
-        # key that won't conflict with whatever suspends/pauses that flow may
-        # have. Since this method won't be called during that flow run it's
-        # okay that this is non-deterministic.
-        suspending_current_flow_run = False
-        pause_key = key or str(uuid4())
-
-    proposed_state = Suspended(timeout_seconds=timeout, pause_key=pause_key)
-
-    if wait_for_input:
-        wait_for_input = run_input_subclass_from_type(wait_for_input)
-        run_input_keyset = keyset_from_paused_state(proposed_state)
-        proposed_state.state_details.run_input_keyset = run_input_keyset
-
-    async with get_client() as client:
-        try:
-            state = await propose_state(
-                client=client,
-                state=proposed_state,
-                flow_run_id=flow_run_id,
-            )
-        except Abort as exc:
-            # Aborted requests mean the suspension is not allowed
-            raise RuntimeError(f"Flow run cannot be suspended: {exc}")
-
-        if state.is_running():
-            # The orchestrator rejected the suspended state which means that this
-            # suspend has happened before and the flow run has been resumed.
-            if wait_for_input:
-                # The flow run wanted input, so we need to load it and return it
-                # to the user.
-                return await wait_for_input.aload(run_input_keyset)
-            return
-
-        if not state.is_paused():
-            # If we receive anything but a PAUSED state, we are unable to continue
-            raise RuntimeError(
-                f"Flow run cannot be suspended. Received unexpected state from API: {state}"
-            )
-
-        if wait_for_input:
-            await wait_for_input.asave(run_input_keyset)
-
-    if suspending_current_flow_run:
-        # Exit this process so the run can be resubmitted later
-        raise Pause(state=state)
+    pass
 
 
 @overload
@@ -648,73 +384,7 @@ def suspend_flow_run(
             resumed with the input, the flow will resume and the input will be
             loaded and returned from this function.
     """
-    context = FlowRunContext.get()
-
-    if flow_run_id is None:
-        if TaskRunContext.get():
-            raise RuntimeError("Cannot suspend task runs.")
-
-        if context is None or context.flow_run is None:
-            raise RuntimeError(
-                "Flow runs can only be suspended from within a flow run."
-            )
-
-        logger = get_run_logger(context=context)
-        logger.info(
-            "Suspending flow run, execution will be rescheduled when this flow run is"
-            " resumed."
-        )
-        flow_run_id = context.flow_run.id
-        suspending_current_flow_run = True
-        pause_counter = _observed_flow_pauses(context)
-        pause_key = key or str(pause_counter)
-    else:
-        # Since we're suspending another flow run we need to generate a pause
-        # key that won't conflict with whatever suspends/pauses that flow may
-        # have. Since this method won't be called during that flow run it's
-        # okay that this is non-deterministic.
-        suspending_current_flow_run = False
-        pause_key = key or str(uuid4())
-
-    proposed_state = Suspended(timeout_seconds=timeout, pause_key=pause_key)
-
-    if wait_for_input:
-        wait_for_input = run_input_subclass_from_type(wait_for_input)
-        run_input_keyset = keyset_from_paused_state(proposed_state)
-        proposed_state.state_details.run_input_keyset = run_input_keyset
-
-    with get_client(sync_client=True) as client:
-        try:
-            state = propose_state_sync(
-                client=client,
-                state=proposed_state,
-                flow_run_id=flow_run_id,
-            )
-        except Abort as exc:
-            # Aborted requests mean the suspension is not allowed
-            raise RuntimeError(f"Flow run cannot be suspended: {exc}")
-
-        if state.is_running():
-            # The orchestrator rejected the suspended state which means that this
-            # suspend has happened before and the flow run has been resumed.
-            if wait_for_input:
-                # The flow run wanted input, so we need to load it and return it
-                # to the user.
-                return wait_for_input.load(run_input_keyset)
-            return
-
-        if not state.is_paused():
-            # If we receive anything but a PAUSED state, we are unable to continue
-            raise RuntimeError(
-                f"Flow run cannot be suspended. Received unexpected state from API: {state}"
-            )
-
-        if wait_for_input:
-            wait_for_input.save(run_input_keyset)
-
-    if suspending_current_flow_run:
-        # Exit this process so the run can be resubmitted later
-        raise Pause(state=state)
+    pass
 
 
 async def aresume_flow_run(
@@ -727,19 +397,7 @@ async def aresume_flow_run(
         flow_run_id: the flow_run_id to resume
         run_input: a dictionary of inputs to provide to the flow run.
     """
-    async with get_client() as client:
-        flow_run = await client.read_flow_run(flow_run_id)
-
-        if not flow_run.state or not flow_run.state.is_paused():
-            raise NotPausedError("Cannot resume a run that isn't paused!")
-
-        response = await client.resume_flow_run(flow_run_id, run_input=run_input)
-
-    if response.status == SetStateStatus.REJECT:
-        if response.state and response.state.type == StateType.FAILED:
-            raise FlowPauseTimeout("Flow run can no longer be resumed.")
-        else:
-            raise RuntimeError(f"Cannot resume this run: {response.details.reason}")
+    pass
 
 
 @async_dispatch(aresume_flow_run)
@@ -751,24 +409,8 @@ def resume_flow_run(flow_run_id: UUID, run_input: dict[str, Any] | None = None) 
         flow_run_id: the flow_run_id to resume
         run_input: a dictionary of inputs to provide to the flow run.
     """
-    with get_client(sync_client=True) as client:
-        flow_run = client.read_flow_run(flow_run_id)
-
-        if not flow_run.state or not flow_run.state.is_paused():
-            raise NotPausedError("Cannot resume a run that isn't paused!")
-
-        response = client.resume_flow_run(flow_run_id, run_input=run_input)
-
-    if response.status == SetStateStatus.REJECT:
-        if response.state and response.state.type == StateType.FAILED:
-            raise FlowPauseTimeout("Flow run can no longer be resumed.")
-        else:
-            raise RuntimeError(f"Cannot resume this run: {response.details.reason}")
+    pass
 
 
 def _observed_flow_pauses(context: FlowRunContext) -> int:
-    if "counter" not in context.observed_flow_pauses:
-        context.observed_flow_pauses["counter"] = 1
-    else:
-        context.observed_flow_pauses["counter"] += 1
-    return context.observed_flow_pauses["counter"]
+    pass

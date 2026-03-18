@@ -72,4 +72,4 @@ class MigratableResource(Generic[T], abc.ABC):
     async def migrate(self) -> None: ...
 
     def __str__(self) -> str:
-        return f"{type(self).__name__}(source_id={self.source_id})"
+        pass

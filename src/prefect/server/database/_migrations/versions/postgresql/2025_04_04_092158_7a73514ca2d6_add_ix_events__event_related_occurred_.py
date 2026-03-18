@@ -16,52 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.drop_index("ix_events__event_related_occurred", table_name="events")
-    op.drop_index("ix_events__related_resource_ids", table_name="events")
-    op.create_index(
-        "ix_events__related_gin",
-        "events",
-        ["related"],
-        unique=False,
-        postgresql_using="gin",
-    )
-    op.create_index(
-        "ix_events__event_occurred",
-        "events",
-        ["event", "occurred"],
-        unique=False,
-    )
-    op.create_index(
-        "ix_events__related_resource_ids_gin",
-        "events",
-        ["related_resource_ids"],
-        unique=False,
-        postgresql_using="gin",
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index(
-        "ix_events__related_gin",
-        table_name="events",
-    )
-    op.drop_index(
-        "ix_events__event_occurred",
-        table_name="events",
-    )
-    op.drop_index(
-        "ix_events__related_resource_ids_gin",
-        table_name="events",
-    )
-    op.create_index(
-        "ix_events__event_related_occurred",
-        "events",
-        ["event", "related", "occurred"],
-        unique=False,
-    )
-    op.create_index(
-        "ix_events__related_resource_ids",
-        "events",
-        ["related_resource_ids"],
-        unique=False,
-    )
+    pass

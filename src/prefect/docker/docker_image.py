@@ -39,48 +39,14 @@ class DockerImage:
         dockerfile: str = "auto",
         **build_kwargs: Any,
     ):
-        image_name, image_tag = parse_image_tag(name)
-        if tag and image_tag:
-            raise ValueError(
-                f"Only one tag can be provided - both {image_tag!r} and {tag!r} were"
-                " provided as tags."
-            )
-        namespace, repository = split_repository_path(image_name)
-        # if the provided image name does not include a namespace (registry URL or user/org name),
-        # use the default namespace
-        if not namespace:
-            namespace = PREFECT_DEFAULT_DOCKER_BUILD_NAMESPACE.value()
-        # join the namespace and repository to create the full image name
-        # ignore namespace if it is None
-        self.name: str = "/".join(filter(None, [namespace, repository]))
-        self.tag: str = tag or image_tag or slugify(now("UTC").isoformat())
-        self.dockerfile: str = dockerfile
-        self.build_kwargs: dict[str, Any] = build_kwargs
+        pass
 
     @property
     def reference(self) -> str:
-        return f"{self.name}:{self.tag}"
+        pass
 
     def build(self) -> None:
-        full_image_name = self.reference
-        build_kwargs = self.build_kwargs.copy()
-        if "context" not in build_kwargs:
-            build_kwargs["context"] = Path.cwd()
-        build_kwargs["tag"] = full_image_name
-        build_kwargs["pull"] = build_kwargs.get("pull", True)
-
-        if self.dockerfile == "auto":
-            with generate_default_dockerfile():
-                build_image(**build_kwargs)
-        else:
-            build_kwargs["dockerfile"] = self.dockerfile
-            build_image(**build_kwargs)
+        pass
 
     def push(self) -> None:
-        with docker_client() as client:
-            events = client.api.push(
-                repository=self.name, tag=self.tag, stream=True, decode=True
-            )
-            for event in events:
-                if "error" in event:
-                    raise PushError(event["error"])
+        pass

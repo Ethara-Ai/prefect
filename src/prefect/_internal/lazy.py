@@ -30,18 +30,16 @@ class LazyDict(Generic[K, V]):
 
     def _ensure_loaded(self) -> dict[K, V]:
         """Load the dictionary contents if not already loaded."""
-        if self._cache is None:
-            self._cache = self._loader()
-        return self._cache
+        pass
 
     def get(self, key: K, default: V | None = None) -> V | None:
         """Get an item from the lazy dict, loading if necessary."""
-        return self._ensure_loaded().get(key, default)
+        pass
 
     def __contains__(self, key: K) -> bool:
         """Check if key is in the lazy dict, loading if necessary."""
-        return key in self._ensure_loaded()
+        pass
 
     def __getitem__(self, key: K) -> V:
         """Get an item from the lazy dict, loading if necessary."""
-        return self._ensure_loaded()[key]
+        pass

@@ -33,36 +33,7 @@ def load_logging_config(path: Path) -> dict[str, Any]:
     """
     Loads logging configuration from a path allowing override from the environment
     """
-    current_settings = get_current_settings()
-    template = string.Template(path.read_text())
-
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", category=DeprecationWarning)
-        config = yaml.safe_load(
-            # Substitute settings into the template in format $SETTING / ${SETTING}
-            template.substitute(
-                current_settings.to_environment_variables(include_aliases=True)
-            )
-        )
-
-    # Load overrides from the environment
-    flat_config = dict_to_flatdict(config)
-
-    for key_tup, val in flat_config.items():
-        env_val = os.environ.get(
-            # Generate a valid environment variable with nesting indicated with '_'
-            to_envvar("PREFECT_LOGGING_" + "_".join(key_tup)).upper()
-        )
-        if env_val:
-            if isinstance(val, list):
-                val = env_val.split(",")
-            else:
-                val = env_val
-
-        # reassign the updated value
-        flat_config[key_tup] = val
-
-    return flatdict_to_dict(flat_config)
+    pass
 
 
 def setup_logging(incremental: bool | None = None) -> dict[str, Any]:
@@ -71,55 +42,4 @@ def setup_logging(incremental: bool | None = None) -> dict[str, Any]:
 
     Returns the config used.
     """
-    global PROCESS_LOGGING_CONFIG
-
-    # If the user has specified a logging path and it exists we will ignore the
-    # default entirely rather than dealing with complex merging
-    config = load_logging_config(
-        (
-            PREFECT_LOGGING_SETTINGS_PATH.value()
-            if PREFECT_LOGGING_SETTINGS_PATH.value().exists()
-            else DEFAULT_LOGGING_SETTINGS_PATH
-        )
-    )
-
-    incremental = (
-        incremental if incremental is not None else bool(PROCESS_LOGGING_CONFIG)
-    )
-
-    # Perform an incremental update if setup has already been run
-    config.setdefault("incremental", incremental)
-
-    root_logger = logging.getLogger()
-    if root_logger.handlers and not incremental:
-        from prefect.logging.handlers import PrefectConsoleHandler
-
-        has_user_handlers = any(
-            hasattr(handler, "formatter")
-            and handler.formatter is not None
-            and not isinstance(handler, PrefectConsoleHandler)
-            and not handler.__class__.__name__.startswith("_")
-            and not handler.__class__.__name__ == "LogCaptureHandler"
-            for handler in root_logger.handlers
-        )
-        if has_user_handlers:
-            config.pop("root", None)
-
-    try:
-        logging.config.dictConfig(config)
-    except ValueError:
-        if incremental:
-            setup_logging(incremental=False)
-
-    # Copy configuration of the 'prefect.extra' logger to the extra loggers
-    extra_config = logging.getLogger("prefect.extra")
-
-    for logger_name in PREFECT_LOGGING_EXTRA_LOGGERS.value():
-        logger = logging.getLogger(logger_name)
-        if not config["incremental"]:
-            for handler in extra_config.handlers:
-                logger.addHandler(handler)
-
-    PROCESS_LOGGING_CONFIG.update(config)
-
-    return config
+    pass

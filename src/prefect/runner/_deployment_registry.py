@@ -34,42 +34,42 @@ class DeploymentRegistry:
 
     def register_deployment(self, deployment_id: UUID) -> None:
         """Register a deployment ID."""
-        self._deployment_ids.add(deployment_id)
+        pass
 
     def get_deployment_ids(self) -> set[UUID]:
         """Return a copy of the registered deployment IDs."""
-        return set(self._deployment_ids)
+        pass
 
     def register_flow(self, deployment_id: UUID, flow: Flow[Any, Any]) -> None:
         """Associate a flow with a deployment ID."""
-        self._deployment_flow_map[deployment_id] = flow
+        pass
 
     def get_flow(self, deployment_id: UUID) -> Flow[Any, Any] | None:
         """Return the flow for a deployment ID, or `None` if not found."""
-        return self._deployment_flow_map.get(deployment_id)
+        pass
 
     def register_storage(self, deployment_id: UUID, storage: RunnerStorage) -> None:
         """Associate storage with a deployment ID."""
-        self._deployment_storage_map[deployment_id] = storage
+        pass
 
     def get_storage(self, deployment_id: UUID) -> RunnerStorage | None:
         """Return the storage for a deployment ID, or `None` if not found."""
-        return self._deployment_storage_map.get(deployment_id)
+        pass
 
     def cache_deployment(
         self, deployment_id: UUID, deployment: DeploymentResponse
     ) -> None:
         """Cache a deployment response by deployment ID."""
-        self._deployment_cache[deployment_id] = deployment
+        pass
 
     def get_cached_deployment(self, deployment_id: UUID) -> DeploymentResponse | None:
         """Return a cached deployment response, or `None` if not cached."""
-        return self._deployment_cache.get(deployment_id)
+        pass
 
     def cache_flow(self, flow_id: UUID, flow: APIFlow) -> None:
         """Cache an API flow object by flow ID."""
-        self._flow_cache[flow_id] = flow
+        pass
 
     def get_cached_flow(self, flow_id: UUID) -> APIFlow | None:
         """Return a cached API flow object, or `None` if not cached."""
-        return self._flow_cache.get(flow_id)
+        pass

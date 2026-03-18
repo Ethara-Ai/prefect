@@ -17,9 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("deployment", sa.Column("description", sa.TEXT(), nullable=True))
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("description")
+    pass

@@ -72,71 +72,7 @@ def provide_database_interface() -> PrefectDBInterface:
     If components of the interface are not set, defaults will be inferred
     based on the dialect of the connection URL.
     """
-    from prefect.server.database.interface import PrefectDBInterface
-    from prefect.server.database.orm_models import (
-        AioSqliteORMConfiguration,
-        AsyncPostgresORMConfiguration,
-    )
-    from prefect.server.database.query_components import (
-        AioSqliteQueryComponents,
-        AsyncPostgresQueryComponents,
-    )
-
-    connection_url = PREFECT_API_DATABASE_CONNECTION_URL.value()
-
-    database_config = MODELS_DEPENDENCIES.get("database_config")
-    query_components = MODELS_DEPENDENCIES.get("query_components")
-    orm = MODELS_DEPENDENCIES.get("orm")
-    interface_class = MODELS_DEPENDENCIES.get("interface_class")
-    dialect = get_dialect(connection_url)
-
-    if database_config is None:
-        if dialect.name == "postgresql":
-            database_config = AsyncPostgresConfiguration(connection_url=connection_url)
-        elif dialect.name == "sqlite":
-            database_config = AioSqliteConfiguration(connection_url=connection_url)
-        else:
-            raise ValueError(
-                "Unable to infer database configuration from provided dialect. Got"
-                f" dialect name {dialect.name!r}"
-            )
-
-        MODELS_DEPENDENCIES["database_config"] = database_config
-
-    if query_components is None:
-        if dialect.name == "postgresql":
-            query_components = AsyncPostgresQueryComponents()
-        elif dialect.name == "sqlite":
-            query_components = AioSqliteQueryComponents()
-        else:
-            raise ValueError(
-                "Unable to infer query components from provided dialect. Got dialect"
-                f" name {dialect.name!r}"
-            )
-
-        MODELS_DEPENDENCIES["query_components"] = query_components
-
-    if orm is None:
-        if dialect.name == "postgresql":
-            orm = AsyncPostgresORMConfiguration()
-        elif dialect.name == "sqlite":
-            orm = AioSqliteORMConfiguration()
-        else:
-            raise ValueError(
-                "Unable to infer orm configuration from provided dialect. Got dialect"
-                f" name {dialect.name!r}"
-            )
-
-        MODELS_DEPENDENCIES["orm"] = orm
-
-    if interface_class is None:
-        interface_class = PrefectDBInterface
-
-    return interface_class(
-        database_config=database_config,
-        query_components=query_components,
-        orm=orm,
-    )
+    pass
 
 
 def inject_db(fn: Callable[P, R]) -> Callable[P, R]:
@@ -147,23 +83,7 @@ def inject_db(fn: Callable[P, R]) -> Callable[P, R]:
     when called it will be used instead of creating a new one.
 
     """
-
-    # NOTE: this wrapper will not pass a iscoroutinefunction()
-    # check unless the caller first uses inspect.unwrap()
-    # or we start using inspect.markcoroutinefunction() (Python 3.12)
-    # In the past this has only been an issue when @inject_db
-    # was being used in tests.
-    #
-    # If this becomes an issue again in future, use the @db_injector decorator
-    # instead.
-
-    @wraps(fn)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        if "db" not in kwargs or kwargs["db"] is None:
-            kwargs["db"] = provide_database_interface()
-        return fn(*args, **kwargs)
-
-    return wrapper
+    pass
 
 
 @overload
@@ -198,7 +118,7 @@ def db_injector(
         binding transparently.
 
     """
-    return DBInjector(func)
+    pass
 
 
 class _FuncWrapper(Generic[P, R]):
@@ -212,25 +132,25 @@ class _FuncWrapper(Generic[P, R]):
     __slots__ = "_func"
 
     def __init__(self, func: Callable[P, R]) -> None:
-        object.__setattr__(self, "_func", func)
+        pass
 
     @property
     def __wrapped__(self) -> Callable[P, R]:
         """Access the underlying wrapped function"""
-        return self._func
+        pass
 
     if not TYPE_CHECKING:
         # Attribute hooks are guarded against typecheckers which then tend to
         # mark the class as 'anything goes' otherwise.
 
         def __getattr__(self, name: str) -> Any:
-            return getattr(self._func, name)
+            pass
 
         def __setattr__(self, name: str, value: Any) -> None:
-            setattr(self._func, name, value)
+            pass
 
         def __delattr__(self, name: str) -> None:
-            delattr(self._func, name)
+            pass
 
 
 # Descriptor object responsible for injecting the PrefectDBInterface instance.
@@ -261,12 +181,10 @@ class DBInjector(
         super().__init__(cast(Callable[P, R], func))
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
-        db = provide_database_interface()
-        func = cast(_DBFunction[P, R], self._func)
-        return func(db, *args, **kwargs)
+        pass
 
     def __set_name__(self, owner: type[T], name: str) -> None:
-        object.__setattr__(self, "__name__", name)
+        pass
 
     @overload
     def __get__(self, instance: None, owner: type[T]) -> Self: ...
@@ -282,28 +200,24 @@ class DBInjector(
     def __get__(
         self, instance: Optional[T], owner: Optional[type[T]] = None
     ) -> Union[Self, "_DBInjectorMethod[T, P, R]"]:
-        if instance is None:
-            if owner is None:
-                raise TypeError("__get__(None, None) is invalid")
-            return self
-        return _DBInjectorMethod(instance, self._func.__get__(instance))
+        pass
 
     def __repr__(self) -> str:
-        return f"<DBInjector({self._func.__qualname__} at {id(self):#x}>"
+        pass
 
     # The __doc__ property can't be defined in a mix-in.
 
     @property
     def __doc__(self) -> Optional[str]:
-        return getattr(self._func, "__doc__", None)
+        pass
 
     @__doc__.setter
     def __doc__(self, doc: Optional[str]) -> None:
-        self._func.__doc__ = doc
+        pass
 
     @__doc__.deleter
     def __doc__(self) -> None:  # type: ignore  # pyright doesn't like the override but it is fine
-        self._func.__doc__ = None
+        pass
 
 
 # Proxy object to handle db interface injecting for bound methods.
@@ -312,34 +226,31 @@ class _DBInjectorMethod(_FuncWrapper[P, R], Generic[T, P, R]):
     _owner: T
 
     def __init__(self, owner: T, func: _DBFunction[P, R]) -> None:
-        super().__init__(cast(Callable[P, R], func))
-        object.__setattr__(self, "_owner", owner)
+        pass
 
     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
-        db = provide_database_interface()
-        func = cast(_DBFunction[P, R], self._func)
-        return func(db, *args, **kwargs)
+        pass
 
     @property
     def __self__(self) -> T:
-        return self._owner
+        pass
 
     def __repr__(self) -> str:
-        return f"<bound _DBInjectorMethod({self._func.__qualname__} at {id(self):#x}>"
+        pass
 
     # The __doc__ property can't be defined in a mix-in.
 
     @property
     def __doc__(self) -> Optional[str]:
-        return getattr(self._func, "__doc__", None)
+        pass
 
     @__doc__.setter
     def __doc__(self, doc: Optional[str]) -> None:
-        self._func.__doc__ = doc
+        pass
 
     @__doc__.deleter
     def __doc__(self) -> None:  # type: ignore  # pyright doesn't like the override but it is fine
-        self._func.__doc__ = None
+        pass
 
 
 @contextmanager
@@ -355,12 +266,7 @@ def temporary_database_config(
         tmp_database_config: Prefect REST API database configuration to inject.
 
     """
-    starting_config = MODELS_DEPENDENCIES["database_config"]
-    try:
-        MODELS_DEPENDENCIES["database_config"] = tmp_database_config
-        yield
-    finally:
-        MODELS_DEPENDENCIES["database_config"] = starting_config
+    pass
 
 
 @contextmanager
@@ -376,12 +282,7 @@ def temporary_query_components(
         tmp_queries: Prefect REST API query components to inject.
 
     """
-    starting_queries = MODELS_DEPENDENCIES["query_components"]
-    try:
-        MODELS_DEPENDENCIES["query_components"] = tmp_queries
-        yield
-    finally:
-        MODELS_DEPENDENCIES["query_components"] = starting_queries
+    pass
 
 
 @contextmanager
@@ -397,12 +298,7 @@ def temporary_orm_config(
         tmp_orm_config: Prefect REST API ORM configuration to inject.
 
     """
-    starting_orm_config = MODELS_DEPENDENCIES["orm"]
-    try:
-        MODELS_DEPENDENCIES["orm"] = tmp_orm_config
-        yield
-    finally:
-        MODELS_DEPENDENCIES["orm"] = starting_orm_config
+    pass
 
 
 @contextmanager
@@ -417,12 +313,7 @@ def temporary_interface_class(
         tmp_interface_class: Prefect REST API interface class to inject.
 
     """
-    starting_interface_class = MODELS_DEPENDENCIES["interface_class"]
-    try:
-        MODELS_DEPENDENCIES["interface_class"] = tmp_interface_class
-        yield
-    finally:
-        MODELS_DEPENDENCIES["interface_class"] = starting_interface_class
+    pass
 
 
 @contextmanager
@@ -449,33 +340,24 @@ def temporary_database_interface(
         tmp_interface_class: Optional database interface class to inject
 
     """
-    with ExitStack() as stack:
-        stack.enter_context(
-            temporary_database_config(tmp_database_config=tmp_database_config)
-        )
-        stack.enter_context(temporary_query_components(tmp_queries=tmp_queries))
-        stack.enter_context(temporary_orm_config(tmp_orm_config=tmp_orm_config))
-        stack.enter_context(
-            temporary_interface_class(tmp_interface_class=tmp_interface_class)
-        )
-        yield
+    pass
 
 
 def set_database_config(database_config: Optional[BaseDatabaseConfiguration]) -> None:
     """Set Prefect REST API database configuration."""
-    MODELS_DEPENDENCIES["database_config"] = database_config
+    pass
 
 
 def set_query_components(query_components: Optional["BaseQueryComponents"]) -> None:
     """Set Prefect REST API query components."""
-    MODELS_DEPENDENCIES["query_components"] = query_components
+    pass
 
 
 def set_orm_config(orm_config: Optional["BaseORMConfiguration"]) -> None:
     """Set Prefect REST API orm configuration."""
-    MODELS_DEPENDENCIES["orm"] = orm_config
+    pass
 
 
 def set_interface_class(interface_class: Optional[type["PrefectDBInterface"]]) -> None:
     """Set Prefect REST API interface class."""
-    MODELS_DEPENDENCIES["interface_class"] = interface_class
+    pass

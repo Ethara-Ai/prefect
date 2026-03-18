@@ -40,25 +40,7 @@ class ConcurrencyLimitClient(BaseClient):
         Returns:
             the ID of the concurrency limit in the backend
         """
-        from prefect.client.schemas.actions import ConcurrencyLimitCreate
-
-        concurrency_limit_create = ConcurrencyLimitCreate(
-            tag=tag,
-            concurrency_limit=concurrency_limit,
-        )
-        response = self.request(
-            "POST",
-            "/concurrency_limits/",
-            json=concurrency_limit_create.model_dump(mode="json"),
-        )
-
-        concurrency_limit_id = response.json().get("id")
-
-        if not concurrency_limit_id:
-            raise RequestError(f"Malformed response: {response}")
-        from uuid import UUID
-
-        return UUID(concurrency_limit_id)
+        pass
 
     def read_concurrency_limit_by_tag(
         self,
@@ -77,25 +59,7 @@ class ConcurrencyLimitClient(BaseClient):
         Returns:
             the concurrency limit set on a specific tag
         """
-        try:
-            response = self.request(
-                "GET",
-                "/concurrency_limits/tag/{tag}",
-                path_params={"tag": tag},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-
-        concurrency_limit_id = response.json().get("id")
-
-        if not concurrency_limit_id:
-            raise RequestError(f"Malformed response: {response}")
-        from prefect.client.schemas.objects import ConcurrencyLimit
-
-        return ConcurrencyLimit.model_validate(response.json())
+        pass
 
     def read_concurrency_limits(
         self,
@@ -112,16 +76,7 @@ class ConcurrencyLimitClient(BaseClient):
         Returns:
             a list of concurrency limits
         """
-
-        body = {
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = self.request("POST", "/concurrency_limits/filter", json=body)
-        from prefect.client.schemas.objects import ConcurrencyLimit
-
-        return ConcurrencyLimit.model_validate_list(response.json())
+        pass
 
     def reset_concurrency_limit_by_tag(
         self,
@@ -143,21 +98,7 @@ class ConcurrencyLimitClient(BaseClient):
             httpx.RequestError: If request fails
 
         """
-        if slot_override is not None:
-            slot_override = [str(slot) for slot in slot_override]
-
-        try:
-            self.request(
-                "POST",
-                "/concurrency_limits/tag/{tag}/reset",
-                path_params={"tag": tag},
-                json=dict(slot_override=slot_override),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def delete_concurrency_limit_by_tag(
         self,
@@ -174,17 +115,7 @@ class ConcurrencyLimitClient(BaseClient):
             httpx.RequestError: If request fails
 
         """
-        try:
-            self.request(
-                "DELETE",
-                "/concurrency_limits/tag/{tag}",
-                path_params={"tag": tag},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def increment_v1_concurrency_slots(
         self,
@@ -198,16 +129,7 @@ class ConcurrencyLimitClient(BaseClient):
             names (List[str]): A list of limit names for which to increment limits.
             task_run_id (UUID): The task run ID incrementing the limits.
         """
-        data: dict[str, Any] = {
-            "names": names,
-            "task_run_id": str(task_run_id),
-        }
-
-        return self.request(
-            "POST",
-            "/concurrency_limits/increment",
-            json=data,
-        )
+        pass
 
     def decrement_v1_concurrency_slots(
         self,
@@ -227,17 +149,7 @@ class ConcurrencyLimitClient(BaseClient):
         Returns:
             "Response": The HTTP response from the server.
         """
-        data: dict[str, Any] = {
-            "names": names,
-            "task_run_id": str(task_run_id),
-            "occupancy_seconds": occupancy_seconds,
-        }
-
-        return self.request(
-            "POST",
-            "/concurrency_limits/decrement",
-            json=data,
-        )
+        pass
 
     def increment_concurrency_slots(
         self,
@@ -253,15 +165,7 @@ class ConcurrencyLimitClient(BaseClient):
             slots: The number of concurrency slots to occupy.
             mode: The mode of the concurrency limits.
         """
-        return self.request(
-            "POST",
-            "/v2/concurrency_limits/increment",
-            json={
-                "names": names,
-                "slots": slots,
-                "mode": mode,
-            },
-        )
+        pass
 
     def increment_concurrency_slots_with_lease(
         self,
@@ -281,20 +185,7 @@ class ConcurrencyLimitClient(BaseClient):
             lease_duration: The duration of the lease in seconds.
             holder: Optional holder information for tracking who holds the slots.
         """
-        body: dict[str, Any] = {
-            "names": names,
-            "slots": slots,
-            "mode": mode,
-            "lease_duration": lease_duration,
-        }
-        if holder is not None:
-            body["holder"] = holder.model_dump(mode="json")
-
-        return self.request(
-            "POST",
-            "/v2/concurrency_limits/increment-with-lease",
-            json=body,
-        )
+        pass
 
     def renew_concurrency_lease(
         self,
@@ -308,12 +199,7 @@ class ConcurrencyLimitClient(BaseClient):
             lease_id: The ID of the lease to renew.
             lease_duration: The new lease duration in seconds.
         """
-        return self.request(
-            "POST",
-            "/v2/concurrency_limits/leases/{lease_id}/renew",
-            path_params={"lease_id": lease_id},
-            json={"lease_duration": lease_duration},
-        )
+        pass
 
     def release_concurrency_slots(
         self, names: list[str], slots: int, occupancy_seconds: float
@@ -330,16 +216,7 @@ class ConcurrencyLimitClient(BaseClient):
         Returns:
             "Response": The HTTP response from the server.
         """
-
-        return self.request(
-            "POST",
-            "/v2/concurrency_limits/decrement",
-            json={
-                "names": names,
-                "slots": slots,
-                "occupancy_seconds": occupancy_seconds,
-            },
-        )
+        pass
 
     def release_concurrency_slots_with_lease(
         self,
@@ -351,80 +228,25 @@ class ConcurrencyLimitClient(BaseClient):
         Args:
             lease_id: The ID of the lease corresponding to the concurrency limits to release.
         """
-        return self.request(
-            "POST",
-            "/v2/concurrency_limits/decrement-with-lease",
-            json={
-                "lease_id": str(lease_id),
-            },
-        )
+        pass
 
     def create_global_concurrency_limit(
         self, concurrency_limit: "GlobalConcurrencyLimitCreate"
     ) -> "UUID":
-        try:
-            response = self.request(
-                "POST",
-                "/v2/concurrency_limits/",
-                json=concurrency_limit.model_dump(mode="json", exclude_unset=True),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-        from uuid import UUID
-
-        return UUID(response.json()["id"])
+        pass
 
     def update_global_concurrency_limit(
         self, name: str, concurrency_limit: "GlobalConcurrencyLimitUpdate"
     ) -> "Response":
-        try:
-            response = self.request(
-                "PATCH",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-                json=concurrency_limit.model_dump(mode="json", exclude_unset=True),
-            )
-            return response
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def delete_global_concurrency_limit_by_name(self, name: str) -> "Response":
-        try:
-            response = self.request(
-                "DELETE",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-            )
-            return response
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_global_concurrency_limit_by_name(
         self, name: str
     ) -> "GlobalConcurrencyLimitResponse":
-        try:
-            response = self.request(
-                "GET",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-            )
-            from prefect.client.schemas.responses import GlobalConcurrencyLimitResponse
-
-            return GlobalConcurrencyLimitResponse.model_validate(response.json())
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def upsert_global_concurrency_limit_by_name(
         self, name: str, limit: int, slot_decay_per_second: float | None = None
@@ -435,50 +257,12 @@ class ConcurrencyLimitClient(BaseClient):
 
         Note: This is not done atomically.
         """
-        from prefect.client.schemas.actions import (
-            GlobalConcurrencyLimitCreate,
-            GlobalConcurrencyLimitUpdate,
-        )
-
-        try:
-            existing_limit = self.read_global_concurrency_limit_by_name(name)
-        except ObjectNotFound:
-            existing_limit = None
-
-        if not existing_limit:
-            create_kwargs: dict[str, Any] = {"name": name, "limit": limit}
-            if slot_decay_per_second is not None:
-                create_kwargs["slot_decay_per_second"] = slot_decay_per_second
-            self.create_global_concurrency_limit(
-                GlobalConcurrencyLimitCreate(**create_kwargs)
-            )
-        elif existing_limit.limit != limit or (
-            slot_decay_per_second is not None
-            and existing_limit.slot_decay_per_second != slot_decay_per_second
-        ):
-            update_kwargs: dict[str, Any] = {"limit": limit}
-            if slot_decay_per_second is not None:
-                update_kwargs["slot_decay_per_second"] = slot_decay_per_second
-            self.update_global_concurrency_limit(
-                name,
-                GlobalConcurrencyLimitUpdate(**update_kwargs),
-            )
+        pass
 
     def read_global_concurrency_limits(
         self, limit: int = 10, offset: int = 0
     ) -> list["GlobalConcurrencyLimitResponse"]:
-        response = self.request(
-            "POST",
-            "/v2/concurrency_limits/filter",
-            json={
-                "limit": limit,
-                "offset": offset,
-            },
-        )
-
-        from prefect.client.schemas.responses import GlobalConcurrencyLimitResponse
-
-        return GlobalConcurrencyLimitResponse.model_validate_list(response.json())
+        pass
 
 
 class ConcurrencyLimitAsyncClient(BaseAsyncClient):
@@ -501,25 +285,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Returns:
             the ID of the concurrency limit in the backend
         """
-        from prefect.client.schemas.actions import ConcurrencyLimitCreate
-
-        concurrency_limit_create = ConcurrencyLimitCreate(
-            tag=tag,
-            concurrency_limit=concurrency_limit,
-        )
-        response = await self.request(
-            "POST",
-            "/concurrency_limits/",
-            json=concurrency_limit_create.model_dump(mode="json"),
-        )
-
-        concurrency_limit_id = response.json().get("id")
-
-        if not concurrency_limit_id:
-            raise RequestError(f"Malformed response: {response}")
-        from uuid import UUID
-
-        return UUID(concurrency_limit_id)
+        pass
 
     async def read_concurrency_limit_by_tag(
         self,
@@ -538,25 +304,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Returns:
             the concurrency limit set on a specific tag
         """
-        try:
-            response = await self.request(
-                "GET",
-                "/concurrency_limits/tag/{tag}",
-                path_params={"tag": tag},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-
-        concurrency_limit_id = response.json().get("id")
-
-        if not concurrency_limit_id:
-            raise RequestError(f"Malformed response: {response}")
-        from prefect.client.schemas.objects import ConcurrencyLimit
-
-        return ConcurrencyLimit.model_validate(response.json())
+        pass
 
     async def read_concurrency_limits(
         self,
@@ -573,16 +321,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Returns:
             a list of concurrency limits
         """
-
-        body = {
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = await self.request("POST", "/concurrency_limits/filter", json=body)
-        from prefect.client.schemas.objects import ConcurrencyLimit
-
-        return ConcurrencyLimit.model_validate_list(response.json())
+        pass
 
     async def reset_concurrency_limit_by_tag(
         self,
@@ -604,21 +343,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             httpx.RequestError: If request fails
 
         """
-        if slot_override is not None:
-            slot_override = [str(slot) for slot in slot_override]
-
-        try:
-            await self.request(
-                "POST",
-                "/concurrency_limits/tag/{tag}/reset",
-                path_params={"tag": tag},
-                json=dict(slot_override=slot_override),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def delete_concurrency_limit_by_tag(
         self,
@@ -635,17 +360,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             httpx.RequestError: If request fails
 
         """
-        try:
-            await self.request(
-                "DELETE",
-                "/concurrency_limits/tag/{tag}",
-                path_params={"tag": tag},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def increment_v1_concurrency_slots(
         self,
@@ -659,16 +374,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             names: A list of limit names for which to increment limits.
             task_run_id: The task run ID incrementing the limits.
         """
-        data: dict[str, Any] = {
-            "names": names,
-            "task_run_id": str(task_run_id),
-        }
-
-        return await self.request(
-            "POST",
-            "/concurrency_limits/increment",
-            json=data,
-        )
+        pass
 
     async def decrement_v1_concurrency_slots(
         self,
@@ -688,17 +394,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Returns:
             "Response": The HTTP response from the server.
         """
-        data: dict[str, Any] = {
-            "names": names,
-            "task_run_id": str(task_run_id),
-            "occupancy_seconds": occupancy_seconds,
-        }
-
-        return await self.request(
-            "POST",
-            "/concurrency_limits/decrement",
-            json=data,
-        )
+        pass
 
     async def increment_concurrency_slots(
         self,
@@ -714,15 +410,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             slots: The number of concurrency slots to occupy.
             mode: The mode of the concurrency limits.
         """
-        return await self.request(
-            "POST",
-            "/v2/concurrency_limits/increment",
-            json={
-                "names": names,
-                "slots": slots,
-                "mode": mode,
-            },
-        )
+        pass
 
     async def increment_concurrency_slots_with_lease(
         self,
@@ -742,20 +430,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             lease_duration: The duration of the lease in seconds.
             holder: Optional holder information for tracking who holds the slots.
         """
-        body: dict[str, Any] = {
-            "names": names,
-            "slots": slots,
-            "mode": mode,
-            "lease_duration": lease_duration,
-        }
-        if holder is not None:
-            body["holder"] = holder.model_dump(mode="json")
-
-        return await self.request(
-            "POST",
-            "/v2/concurrency_limits/increment-with-lease",
-            json=body,
-        )
+        pass
 
     async def renew_concurrency_lease(
         self,
@@ -769,12 +444,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
             lease_id: The ID of the lease to renew.
             lease_duration: The new lease duration in seconds.
         """
-        return await self.request(
-            "POST",
-            "/v2/concurrency_limits/leases/{lease_id}/renew",
-            path_params={"lease_id": lease_id},
-            json={"lease_duration": lease_duration},
-        )
+        pass
 
     async def release_concurrency_slots(
         self, names: list[str], slots: int, occupancy_seconds: float
@@ -791,16 +461,7 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Returns:
             "Response": The HTTP response from the server.
         """
-
-        return await self.request(
-            "POST",
-            "/v2/concurrency_limits/decrement",
-            json={
-                "names": names,
-                "slots": slots,
-                "occupancy_seconds": occupancy_seconds,
-            },
-        )
+        pass
 
     async def release_concurrency_slots_with_lease(
         self,
@@ -812,81 +473,25 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
         Args:
             lease_id: The ID of the lease corresponding to the concurrency limits to release.
         """
-        return await self.request(
-            "POST",
-            "/v2/concurrency_limits/decrement-with-lease",
-            json={
-                "lease_id": str(lease_id),
-            },
-        )
+        pass
 
     async def create_global_concurrency_limit(
         self, concurrency_limit: "GlobalConcurrencyLimitCreate"
     ) -> "UUID":
-        try:
-            response = await self.request(
-                "POST",
-                "/v2/concurrency_limits/",
-                json=concurrency_limit.model_dump(mode="json", exclude_unset=True),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-
-        from uuid import UUID
-
-        return UUID(response.json()["id"])
+        pass
 
     async def update_global_concurrency_limit(
         self, name: str, concurrency_limit: "GlobalConcurrencyLimitUpdate"
     ) -> "Response":
-        try:
-            response = await self.request(
-                "PATCH",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-                json=concurrency_limit.model_dump(mode="json", exclude_unset=True),
-            )
-            return response
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def delete_global_concurrency_limit_by_name(self, name: str) -> "Response":
-        try:
-            response = await self.request(
-                "DELETE",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-            )
-            return response
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def read_global_concurrency_limit_by_name(
         self, name: str
     ) -> "GlobalConcurrencyLimitResponse":
-        try:
-            response = await self.request(
-                "GET",
-                "/v2/concurrency_limits/{id_or_name}",
-                path_params={"id_or_name": name},
-            )
-            from prefect.client.schemas.responses import GlobalConcurrencyLimitResponse
-
-            return GlobalConcurrencyLimitResponse.model_validate(response.json())
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def upsert_global_concurrency_limit_by_name(
         self, name: str, limit: int, slot_decay_per_second: float | None = None
@@ -897,47 +502,9 @@ class ConcurrencyLimitAsyncClient(BaseAsyncClient):
 
         Note: This is not done atomically.
         """
-        from prefect.client.schemas.actions import (
-            GlobalConcurrencyLimitCreate,
-            GlobalConcurrencyLimitUpdate,
-        )
-
-        try:
-            existing_limit = await self.read_global_concurrency_limit_by_name(name)
-        except ObjectNotFound:
-            existing_limit = None
-
-        if not existing_limit:
-            create_kwargs: dict[str, Any] = {"name": name, "limit": limit}
-            if slot_decay_per_second is not None:
-                create_kwargs["slot_decay_per_second"] = slot_decay_per_second
-            await self.create_global_concurrency_limit(
-                GlobalConcurrencyLimitCreate(**create_kwargs)
-            )
-        elif existing_limit.limit != limit or (
-            slot_decay_per_second is not None
-            and existing_limit.slot_decay_per_second != slot_decay_per_second
-        ):
-            update_kwargs: dict[str, Any] = {"limit": limit}
-            if slot_decay_per_second is not None:
-                update_kwargs["slot_decay_per_second"] = slot_decay_per_second
-            await self.update_global_concurrency_limit(
-                name,
-                GlobalConcurrencyLimitUpdate(**update_kwargs),
-            )
+        pass
 
     async def read_global_concurrency_limits(
         self, limit: int = 10, offset: int = 0
     ) -> list["GlobalConcurrencyLimitResponse"]:
-        response = await self.request(
-            "POST",
-            "/v2/concurrency_limits/filter",
-            json={
-                "limit": limit,
-                "offset": offset,
-            },
-        )
-
-        from prefect.client.schemas.responses import GlobalConcurrencyLimitResponse
-
-        return GlobalConcurrencyLimitResponse.model_validate_list(response.json())
+        pass

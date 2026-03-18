@@ -14,21 +14,21 @@ class _PullStepStorage:
         self.pull_steps = pull_steps
 
     def set_base_path(self, path: Path):
-        self._base_path = path
+        pass
 
     @property
     def destination(self):
-        return self._base_path
+        pass
 
     @property
     def pull_interval(self):
-        return 60
+        pass
 
     async def pull_code(self):
         pass
 
     def to_pull_step(self):
-        return self.pull_steps
+        pass
 
     def __eq__(self, other: Any) -> bool:
-        return self.pull_steps == getattr(other, "pull_steps", None)
+        pass

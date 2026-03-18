@@ -78,37 +78,22 @@ class Trigger(PrefectBaseModel, abc.ABC):
 
     @property
     def automation(self) -> "Automation":
-        assert self._automation is not None, "Trigger._automation has not been set"
-        value = self._automation()
-        assert value is not None, "Trigger._automation has been garbage collected"
-        return value
+        pass
 
     @property
     def parent(self) -> "Union[Trigger, Automation]":
-        assert self._parent is not None, "Trigger._parent has not been set"
-        value = self._parent()
-        assert value is not None, "Trigger._parent has been garbage collected"
-        return value
+        pass
 
     def _set_parent(self, value: "Union[Trigger, Automation]"):
-        if isinstance(value, Automation):
-            self._automation = weakref.ref(value)
-            self._parent = self._automation
-        elif isinstance(value, Trigger):
-            self._parent = weakref.ref(value)
-            self._automation = value._automation
-        else:  # pragma: no cover
-            raise ValueError("parent must be an Automation or a Trigger")
+        pass
 
     def reset_ids(self) -> None:
         """Resets the ID of this trigger and all of its children"""
-        self.id = uuid4()
-        for trigger in self.all_triggers():
-            trigger.id = uuid4()
+        pass
 
     def all_triggers(self) -> Sequence[Trigger]:
         """Returns all triggers within this trigger"""
-        return [self]
+        pass
 
     @abc.abstractmethod
     def create_automation_state_change_event(
@@ -130,51 +115,21 @@ class CompositeTrigger(Trigger, abc.ABC):
     ) -> ReceivedEvent:
         """Returns a ReceivedEvent for an automation state change
         into a triggered or resolved state."""
-        automation = firing.trigger.automation
-        triggering_event = firing.triggering_event
-        return ReceivedEvent(
-            occurred=firing.triggered,
-            event=f"prefect.automation.{trigger_state.value.lower()}",
-            resource={
-                "prefect.resource.id": f"prefect.automation.{automation.id}",
-                "prefect.resource.name": automation.name,
-            },
-            related=(
-                [
-                    {
-                        "prefect.resource.id": f"prefect.event.{triggering_event.id}",
-                        "prefect.resource.role": "triggering-event",
-                    }
-                ]
-                if triggering_event
-                else []
-            ),
-            payload={
-                "triggering_labels": firing.triggering_labels,
-                "triggering_event": (
-                    triggering_event.model_dump(mode="json")
-                    if triggering_event
-                    else None
-                ),
-            },
-            id=uuid7(),
-        )
+        pass
 
     def _set_parent(self, value: "Union[Trigger , Automation]"):
-        super()._set_parent(value)
-        for trigger in self.triggers:
-            trigger._set_parent(self)
+        pass
 
     def all_triggers(self) -> Sequence[Trigger]:
-        return [self] + [t for child in self.triggers for t in child.all_triggers()]
+        pass
 
     @property
     def child_trigger_ids(self) -> List[UUID]:
-        return [trigger.id for trigger in self.triggers]
+        pass
 
     @property
     def num_expected_firings(self) -> int:
-        return len(self.triggers)
+        pass
 
     @abc.abstractmethod
     def ready_to_fire(self, firings: Sequence["Firing"]) -> bool: ...
@@ -189,27 +144,14 @@ class CompoundTrigger(CompositeTrigger):
 
     @property
     def num_expected_firings(self) -> int:
-        if self.require == "any":
-            return 1
-        elif self.require == "all":
-            return len(self.triggers)
-        else:
-            return int(self.require)
+        pass
 
     def ready_to_fire(self, firings: Sequence["Firing"]) -> bool:
-        return len(firings) >= self.num_expected_firings
+        pass
 
     @model_validator(mode="after")
     def validate_require(self) -> Self:
-        if isinstance(self.require, int):
-            if self.require < 1:
-                raise ValueError("require must be at least 1")
-            if self.require > len(self.triggers):
-                raise ValueError(
-                    "require must be less than or equal to the number of triggers"
-                )
-
-        return self
+        pass
 
 
 class SequenceTrigger(CompositeTrigger):
@@ -220,13 +162,10 @@ class SequenceTrigger(CompositeTrigger):
 
     @property
     def expected_firing_order(self) -> List[UUID]:
-        return [trigger.id for trigger in self.triggers]
+        pass
 
     def ready_to_fire(self, firings: Sequence["Firing"]) -> bool:
-        actual_firing_order = [
-            f.trigger.id for f in sorted(firings, key=lambda f: f.triggered)
-        ]
-        return actual_firing_order == self.expected_firing_order
+        pass
 
 
 class ResourceTrigger(Trigger, abc.ABC):
@@ -252,38 +191,17 @@ class ResourceTrigger(Trigger, abc.ABC):
     @field_validator("match", mode="before")
     @classmethod
     def coerce_match(cls, v: Any) -> Any:
-        if isinstance(v, dict):
-            return ResourceSpecification.model_validate(v)
-        return v
+        pass
 
     @field_validator("match_related", mode="before")
     @classmethod
     def coerce_match_related(cls, v: Any) -> Any:
-        if isinstance(v, dict):
-            return ResourceSpecification.model_validate(v)
-        if isinstance(v, list):
-            return [
-                ResourceSpecification.model_validate(item)
-                if isinstance(item, dict)
-                else item
-                for item in v
-            ]
-        return v
+        pass
 
     def covers_resources(
         self, resource: Resource, related: Sequence[RelatedResource]
     ) -> bool:
-        if not self.match.includes([resource]):
-            return False
-
-        match_related = self.match_related
-        if not isinstance(match_related, list):
-            match_related = [match_related]
-
-        if not all(match.includes(related) for match in match_related):
-            return False
-
-        return True
+        pass
 
 
 class EventTrigger(ResourceTrigger):
@@ -354,42 +272,15 @@ class EventTrigger(ResourceTrigger):
     def enforce_minimum_within_for_proactive_triggers(
         cls, data: Dict[str, Any] | Any
     ) -> Dict[str, Any]:
-        if not isinstance(data, dict):
-            return data
-
-        if "within" in data and data["within"] is None:
-            raise ValueError("`within` should be a valid timedelta")
-
-        posture: Optional[Posture] = data.get("posture")
-        within: Optional[timedelta] = data.get("within")
-
-        if isinstance(within, (int, float)):
-            data["within"] = within = timedelta(seconds=within)
-
-        if posture == Posture.Proactive:
-            if not within or within == timedelta(0):
-                data["within"] = timedelta(seconds=10.0)
-            elif within < timedelta(seconds=10.0):
-                raise ValueError(
-                    "`within` for Proactive triggers must be greater than or equal to "
-                    "10 seconds"
-                )
-
-        return data
+        pass
 
     def covers(self, event: ReceivedEvent) -> bool:
-        if not self.covers_resources(event.resource, event.related):
-            return False
-
-        if not self.event_pattern.match(event.event):
-            return False
-
-        return True
+        pass
 
     @property
     def immediate(self) -> bool:
         """Does this reactive trigger fire immediately for all events?"""
-        return self.posture == Posture.Reactive and self.within == timedelta(0)
+        pass
 
     _event_pattern: Optional[re.Pattern[str]] = PrivateAttr(None)
 
@@ -397,102 +288,29 @@ class EventTrigger(ResourceTrigger):
     def event_pattern(self) -> re.Pattern[str]:
         """A regular expression which may be evaluated against any event string to
         determine if this trigger would be interested in the event"""
-        if self._event_pattern:
-            return self._event_pattern
-
-        if not self.expect:
-            # This preserves the trivial match for `expect`, and matches the behavior
-            # of expects() below
-            self._event_pattern = re.compile(".+")
-        else:
-            patterns = [
-                # escape each pattern, then translate wildcards ('*' -> r'.+')
-                re.escape(e).replace("\\*", ".+")
-                for e in self.expect | self.after
-            ]
-            self._event_pattern = re.compile("|".join(patterns))
-
-        return self._event_pattern
+        pass
 
     def starts_after(self, event: str) -> bool:
         # Warning: Previously we returned 'True' if there was trivial 'after' criteria.
         # Although this is not wrong, it led to automations processing more events
         # than they should have.
-        if not self.after:
-            return False
-
-        for candidate in self.after:
-            if matches(candidate, event):
-                return True
-        return False
+        pass
 
     def expects(self, event: str) -> bool:
-        if not self.expect:
-            return True
-
-        for candidate in self.expect:
-            if matches(candidate, event):
-                return True
-        return False
+        pass
 
     def bucketing_key(self, event: ReceivedEvent) -> Tuple[str, ...]:
-        return tuple(
-            event.find_resource_label(label) or "" for label in sorted(self.for_each)
-        )
+        pass
 
     def meets_threshold(self, event_count: int) -> bool:
-        if self.posture == Posture.Reactive and event_count >= self.threshold:
-            return True
-
-        if self.posture == Posture.Proactive and event_count < self.threshold:
-            return True
-
-        return False
+        pass
 
     def create_automation_state_change_event(
         self, firing: Firing, trigger_state: TriggerState
     ) -> ReceivedEvent:
         """Returns a ReceivedEvent for an automation state change
         into a triggered or resolved state."""
-        automation = firing.trigger.automation
-        triggering_event = firing.triggering_event
-
-        resource_data = Resource(
-            {
-                "prefect.resource.id": f"prefect.automation.{automation.id}",
-                "prefect.resource.name": automation.name,
-            }
-        )
-
-        if self.posture.value:
-            resource_data["prefect.posture"] = self.posture.value
-
-        return ReceivedEvent(
-            occurred=firing.triggered,
-            event=f"prefect.automation.{trigger_state.value.lower()}",
-            resource=resource_data,
-            related=(
-                [
-                    RelatedResource(
-                        {
-                            "prefect.resource.id": f"prefect.event.{triggering_event.id}",
-                            "prefect.resource.role": "triggering-event",
-                        }
-                    )
-                ]
-                if triggering_event
-                else []
-            ),
-            payload={
-                "triggering_labels": firing.triggering_labels,
-                "triggering_event": (
-                    triggering_event.model_dump(mode="json")
-                    if triggering_event
-                    else None
-                ),
-            },
-            id=uuid7(),
-        )
+        pass
 
 
 ServerTriggerTypes: TypeAlias = Union[EventTrigger, CompoundTrigger, SequenceTrigger]
@@ -543,97 +361,25 @@ class AutomationCore(PrefectBaseModel, extra="ignore"):
 
     def triggers(self) -> Sequence[Trigger]:
         """Returns all triggers within this automation"""
-        return self.trigger.all_triggers()
+        pass
 
     def triggers_of_type(self, trigger_type: Type[T]) -> Sequence[T]:
         """Returns all triggers of the specified type within this automation"""
-        return [t for t in self.triggers() if isinstance(t, trigger_type)]
+        pass
 
     def trigger_by_id(self, trigger_id: UUID) -> Optional[Trigger]:
         """Returns the trigger with the given ID, or None if no such trigger exists"""
-        for trigger in self.triggers():
-            if trigger.id == trigger_id:
-                return trigger
-        return None
+        pass
 
     @model_validator(mode="after")
     def prevent_run_deployment_loops(self) -> Self:
         """Detects potential infinite loops in automations with RunDeployment actions"""
-        from prefect.server.events.actions import RunDeployment
-
-        if not self.enabled:
-            # Disabled automations can't cause problems
-            return self
-
-        if (
-            not self.trigger
-            or not isinstance(self.trigger, EventTrigger)
-            or self.trigger.posture != Posture.Reactive
-        ):
-            # Only reactive automations can cause infinite amplification
-            return self
-
-        if not any(e.startswith("prefect.flow-run.") for e in self.trigger.expect):
-            # Only flow run events can cause infinite amplification
-            return self
-
-        # Every flow run created by a Deployment goes through these states
-        problematic_events = {
-            "prefect.flow-run.Scheduled",
-            "prefect.flow-run.Pending",
-            "prefect.flow-run.Running",
-            "prefect.flow-run.*",
-        }
-        if not problematic_events.intersection(self.trigger.expect):
-            return self
-
-        actions = [a for a in self.actions if isinstance(a, RunDeployment)]
-        for action in actions:
-            if action.source == "inferred":
-                # Inferred deployments for flow run state change events will always
-                # cause infinite loops, because no matter what filters we place on the
-                # flow run, we're inferring the deployment from it, so we'll always
-                # produce a new flow run that matches those filters.
-                raise ValueError(
-                    "Running an inferred deployment from a flow run state change event "
-                    "will lead to an infinite loop of flow runs.  Please choose a "
-                    "specific deployment and add additional filtering labels to the "
-                    "match or match_related for this automation's trigger."
-                )
-
-            if action.source == "selected":
-                # Selected deployments for flow run state changes can cause infinite
-                # loops if there aren't enough filtering labels on the trigger's match
-                # or match_related.  While it's still possible to have infinite loops
-                # with additional filters, it's less likely.
-                if self.trigger.match.matches_every_resource_of_kind(
-                    "prefect.flow-run"
-                ):
-                    relateds = (
-                        self.trigger.match_related
-                        if isinstance(self.trigger.match_related, list)
-                        else [self.trigger.match_related]
-                    )
-                    if any(
-                        related.matches_every_resource_of_kind("prefect.flow-run")
-                        for related in relateds
-                    ):
-                        raise ValueError(
-                            "Running a selected deployment from a flow run state "
-                            "change event may lead to an infinite loop of flow runs.  "
-                            "Please include additional filtering labels on either "
-                            "match or match_related to narrow down which flow runs "
-                            "will trigger this automation to exclude flow runs from "
-                            "the deployment you've selected."
-                        )
-
-        return self
+        pass
 
 
 class Automation(ORMBaseModel, AutomationCore, extra="ignore"):
     def __init__(self, *args: Any, **kwargs: Any):
-        super().__init__(*args, **kwargs)
-        self.trigger._set_parent(self)
+        pass
 
     @classmethod
     def model_validate(
@@ -644,11 +390,7 @@ class Automation(ORMBaseModel, AutomationCore, extra="ignore"):
         from_attributes: bool | None = None,
         context: dict[str, Any] | None = None,
     ) -> Self:
-        automation = super().model_validate(
-            obj, strict=strict, from_attributes=from_attributes, context=context
-        )
-        automation.trigger._set_parent(automation)
-        return automation
+        pass
 
 
 class AutomationCreate(AutomationCore, ActionBaseModel, extra="forbid"):
@@ -730,20 +472,13 @@ class Firing(PrefectBaseModel):
     @field_validator("trigger_states")
     @classmethod
     def validate_trigger_states(cls, value: set[TriggerState]) -> set[TriggerState]:
-        if not value:
-            raise ValueError("At least one trigger state must be provided")
-        return value
+        pass
 
     def all_firings(self) -> Sequence[Firing]:
-        return [self] + [
-            f for child in self.triggering_firings for f in child.all_firings()
-        ]
+        pass
 
     def all_events(self) -> Sequence[ReceivedEvent]:
-        events = [self.triggering_event] if self.triggering_event else []
-        return events + [
-            e for child in self.triggering_firings for e in child.all_events()
-        ]
+        pass
 
 
 class TriggeredAction(PrefectBaseModel):
@@ -799,19 +534,13 @@ class TriggeredAction(PrefectBaseModel):
 
     def idempotency_key(self) -> str:
         """Produce a human-friendly idempotency key for this action"""
-        return ", ".join(
-            [
-                f"automation {self.automation.id}",
-                f"action {self.action_index}",
-                f"invocation {self.id}",
-            ]
-        )
+        pass
 
     def all_firings(self) -> Sequence[Firing]:
-        return self.firing.all_firings() if self.firing else []
+        pass
 
     def all_events(self) -> Sequence[ReceivedEvent]:
-        return self.firing.all_events() if self.firing else []
+        pass
 
 
 CompoundTrigger.model_rebuild()

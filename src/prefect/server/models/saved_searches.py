@@ -32,29 +32,7 @@ async def create_saved_search(
     Returns:
         orm_models.SavedSearch: the newly-created or updated SavedSearch
     """
-
-    insert_stmt = (
-        db.queries.insert(db.SavedSearch)
-        .values(**saved_search.model_dump_for_orm(exclude_unset=True))
-        .on_conflict_do_update(
-            index_elements=db.orm.saved_search_unique_upsert_columns,
-            set_=saved_search.model_dump_for_orm(include={"filters"}),
-        )
-    )
-
-    await session.execute(insert_stmt)
-
-    query = (
-        sa.select(db.SavedSearch)
-        .where(
-            db.SavedSearch.name == saved_search.name,
-        )
-        .execution_options(populate_existing=True)
-    )
-    result = await session.execute(query)
-    model = result.scalar_one()
-
-    return model
+    pass
 
 
 @db_injector
@@ -71,8 +49,7 @@ async def read_saved_search(
     Returns:
         orm_models.SavedSearch: the SavedSearch
     """
-
-    return await session.get(db.SavedSearch, saved_search_id)
+    pass
 
 
 @db_injector
@@ -89,10 +66,7 @@ async def read_saved_search_by_name(
     Returns:
         orm_models.SavedSearch: the SavedSearch
     """
-    result = await session.execute(
-        select(db.SavedSearch).where(db.SavedSearch.name == name).limit(1)
-    )
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -113,16 +87,7 @@ async def read_saved_searches(
     Returns:
         List[orm_models.SavedSearch]: SavedSearches
     """
-
-    query = select(db.SavedSearch).order_by(db.SavedSearch.name)
-
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 @db_injector
@@ -139,8 +104,4 @@ async def delete_saved_search(
     Returns:
         bool: whether or not the SavedSearch was deleted
     """
-
-    result = await session.execute(
-        delete(db.SavedSearch).where(db.SavedSearch.id == saved_search_id)
-    )
-    return result.rowcount > 0
+    pass

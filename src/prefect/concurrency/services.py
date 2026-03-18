@@ -53,9 +53,7 @@ class ConcurrencySlotAcquisitionService(
 
     @asynccontextmanager
     async def _lifespan(self) -> AsyncGenerator[None, None]:
-        async with get_client() as client:
-            self._client = client
-            yield
+        pass
 
     async def acquire(
         self,
@@ -64,27 +62,7 @@ class ConcurrencySlotAcquisitionService(
         timeout_seconds: Optional[float] = None,
         max_retries: Optional[int] = None,
     ) -> httpx.Response:
-        with timeout_async(seconds=timeout_seconds):
-            while True:
-                try:
-                    return await self._client.increment_concurrency_slots(
-                        names=self.concurrency_limit_names,
-                        slots=slots,
-                        mode=mode,
-                    )
-                except httpx.HTTPStatusError as exc:
-                    if not exc.response.status_code == status.HTTP_423_LOCKED:
-                        raise
-
-                    if max_retries is not None and max_retries <= 0:
-                        raise exc
-                    retry_after = float(exc.response.headers["Retry-After"])
-                    logger.debug(
-                        f"Unable to acquire concurrency slot. Retrying in {retry_after} second(s)."
-                    )
-                    await asyncio.sleep(retry_after)
-                    if max_retries is not None:
-                        max_retries -= 1
+        pass
 
 
 class ConcurrencySlotAcquisitionWithLeaseService(
@@ -107,9 +85,7 @@ class ConcurrencySlotAcquisitionWithLeaseService(
 
     @asynccontextmanager
     async def _lifespan(self) -> AsyncGenerator[None, None]:
-        async with get_client() as client:
-            self._client = client
-            yield
+        pass
 
     async def acquire(
         self,
@@ -139,51 +115,7 @@ class ConcurrencySlotAcquisitionWithLeaseService(
             httpx.HTTPStatusError: If the server returns an error other than 423 LOCKED
             TimeoutError: If acquisition times out
         """
-        use_cache = _should_use_cache(self.concurrency_limit_names, holder)
-        cache_key = frozenset(self.concurrency_limit_names)
-
-        with timeout_async(seconds=timeout_seconds):
-            while True:
-                try:
-                    if use_cache:
-                        with _cache_lock:
-                            if _no_limits_cache.get(cache_key, False):
-                                return _create_empty_limits_response()
-
-                    response = (
-                        await self._client.increment_concurrency_slots_with_lease(
-                            names=self.concurrency_limit_names,
-                            slots=slots,
-                            mode=mode,
-                            lease_duration=lease_duration,
-                            holder=holder,
-                        )
-                    )
-
-                    if use_cache:
-                        try:
-                            response_data = response.json()
-                            if not response_data.get("limits"):
-                                with _cache_lock:
-                                    _no_limits_cache[cache_key] = True
-                        except Exception:
-                            pass
-
-                    return response
-                except httpx.HTTPStatusError as exc:
-                    if exc.response.status_code != status.HTTP_423_LOCKED:
-                        raise
-
-                    if max_retries is not None and max_retries <= 0:
-                        raise exc
-
-                    retry_after = float(exc.response.headers["Retry-After"])
-                    logger.debug(
-                        f"Unable to acquire concurrency slot with lease for {self.concurrency_limit_names}. Retrying in {retry_after} second(s)."
-                    )
-                    await asyncio.sleep(retry_after)
-                    if max_retries is not None:
-                        max_retries -= 1
+        pass
 
 
 def _should_use_cache(
@@ -195,13 +127,7 @@ def _should_use_cache(
     unnecessary API calls when no limits exist for those tags. This specifically
     targets the task engine path that uses names like "tag:..." with a task_run holder.
     """
-    if holder is None:
-        return False
-    if getattr(holder, "type", None) != "task_run":
-        return False
-    if not names:
-        return False
-    return all(name.startswith("tag:") for name in names)
+    pass
 
 
 def _create_empty_limits_response() -> httpx.Response:
@@ -210,9 +136,4 @@ def _create_empty_limits_response() -> httpx.Response:
     This is used when we've cached that a set of tags has no limits,
     allowing us to skip the API call entirely.
     """
-    response_data = {"lease_id": str(uuid4()), "limits": []}
-    return httpx.Response(
-        status_code=200,
-        content=json.dumps(response_data).encode(),
-        headers={"content-type": "application/json"},
-    )
+    pass

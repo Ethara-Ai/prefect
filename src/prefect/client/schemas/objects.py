@@ -117,7 +117,7 @@ class WorkPoolStatus(AutoEnum):
 
     @property
     def display_name(self) -> str:
-        return self.name.replace("_", " ").capitalize()
+        pass
 
 
 class WorkerStatus(AutoEnum):
@@ -214,12 +214,7 @@ class StateDetails(PrefectBaseModel):
     def to_run_result(
         self, run_type: RunType
     ) -> Optional[Union[FlowRunResult, TaskRunResult]]:
-        if run_type == run_type.FLOW_RUN and self.flow_run_id:
-            return FlowRunResult(id=self.flow_run_id)
-        elif run_type == run_type.TASK_RUN and self.task_run_id:
-            return TaskRunResult(id=self.task_run_id)
-        else:
-            return None
+        pass
 
 
 # Force model rebuild to prevent MockValSer errors when serializing with
@@ -229,9 +224,7 @@ StateDetails.model_rebuild()
 
 
 def data_discriminator(x: Any) -> str:
-    if isinstance(x, dict) and "storage_key" in x:
-        return "ResultRecordMetadata"
-    return "Any"
+    pass
 
 
 class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
@@ -281,13 +274,7 @@ class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
         """
         Retrieve the result attached to this state.
         """
-        from prefect.states import get_state_result
-
-        return await get_state_result(
-            self,
-            raise_on_failure=raise_on_failure,
-            retry_result_failure=retry_result_failure,
-        )
+        pass
 
     @overload
     def result(
@@ -389,68 +376,50 @@ class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
             await flow_run.state.result(raise_on_failure=True) # Raises `ValueError("oh no!")`
             ```
         """
-        from prefect.states import get_state_result
-
-        return run_coro_as_sync(
-            get_state_result(
-                self,
-                raise_on_failure=raise_on_failure,
-                retry_result_failure=retry_result_failure,
-            )
-        )
+        pass
 
     @model_validator(mode="after")
     def default_name_from_type(self) -> Self:
         """If a name is not provided, use the type"""
-        # if `type` is not in `values` it means the `type` didn't pass its own
-        # validation check and an error will be raised after this function is called
-        name = self.name
-        if name is None and self.type:
-            self.name = " ".join([v.capitalize() for v in self.type.split("_")])
-        return self
+        pass
 
     @model_validator(mode="after")
     def default_scheduled_start_time(self) -> Self:
-        if self.type == StateType.SCHEDULED:
-            if not self.state_details.scheduled_time:
-                self.state_details.scheduled_time = now("UTC")  # pyright: ignore[reportAttributeAccessIssue] DateTime is split into two types depending on Python version
-        return self
+        pass
 
     @model_validator(mode="after")
     def set_unpersisted_results_to_none(self) -> Self:
-        if isinstance(self.data, dict) and self.data.get("type") == "unpersisted":  # pyright: ignore[reportUnknownMemberType] unable to narrow dict type
-            self.data = None
-        return self
+        pass
 
     def is_scheduled(self) -> bool:
-        return self.type == StateType.SCHEDULED
+        pass
 
     def is_pending(self) -> bool:
-        return self.type == StateType.PENDING
+        pass
 
     def is_running(self) -> bool:
-        return self.type == StateType.RUNNING
+        pass
 
     def is_completed(self) -> bool:
-        return self.type == StateType.COMPLETED
+        pass
 
     def is_failed(self) -> bool:
-        return self.type == StateType.FAILED
+        pass
 
     def is_crashed(self) -> bool:
-        return self.type == StateType.CRASHED
+        pass
 
     def is_cancelled(self) -> bool:
-        return self.type == StateType.CANCELLED
+        pass
 
     def is_cancelling(self) -> bool:
-        return self.type == StateType.CANCELLING
+        pass
 
     def is_final(self) -> bool:
-        return self.type in TERMINAL_STATES
+        pass
 
     def is_paused(self) -> bool:
-        return self.type == StateType.PAUSED
+        pass
 
     def model_copy(
         self, *, update: Optional[Mapping[str, Any]] = None, deep: bool = False
@@ -459,25 +428,13 @@ class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
         Copying API models should return an object that could be inserted into the
         database again. The 'timestamp' is reset using the default factory.
         """
-        update = {
-            "timestamp": type(self).model_fields["timestamp"].get_default(),
-            **(update or {}),
-        }
-        return super().model_copy(update=update, deep=deep)
+        pass
 
     def fresh_copy(self, **kwargs: Any) -> Self:
         """
         Return a fresh copy of the state with a new ID.
         """
-        return self.model_copy(
-            update={
-                "id": uuid7(),
-                "created": now("UTC"),
-                "updated": now("UTC"),
-                "timestamp": now("UTC"),
-            },
-            **kwargs,
-        )
+        pass
 
     def __repr__(self) -> str:
         """
@@ -486,15 +443,7 @@ class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
 
         `MyCompletedState(message="my message", type=COMPLETED, result=...)`
         """
-        result = self.data
-
-        display = dict(
-            message=repr(self.message),
-            type=str(self.type.value),
-            result=repr(result),
-        )
-
-        return f"{self.name}({', '.join(f'{k}={v}' for k, v in display.items())})"
+        pass
 
     def __str__(self) -> str:
         """
@@ -502,28 +451,10 @@ class State(TimeSeriesBaseModel, ObjectBaseModel, Generic[R]):
 
         `MyCompletedState("my message", type=COMPLETED)`
         """
-
-        display: list[str] = []
-
-        if self.message:
-            display.append(repr(self.message))
-
-        if TYPE_CHECKING:
-            assert self.name is not None
-        if self.type.lower() != self.name.lower():
-            display.append(f"type={self.type.value}")
-
-        return f"{self.name}({', '.join(display)})"
+        pass
 
     def __hash__(self) -> int:
-        return hash(
-            (
-                getattr(self.state_details, "flow_run_id", None),
-                getattr(self.state_details, "task_run_id", None),
-                self.timestamp,
-                self.type,
-            )
-        )
+        pass
 
 
 class FlowRunPolicy(PrefectBaseModel):
@@ -562,9 +493,7 @@ class FlowRunPolicy(PrefectBaseModel):
     @model_validator(mode="before")
     @classmethod
     def populate_deprecated_fields(cls, values: Any) -> Any:
-        if isinstance(values, dict):
-            return set_run_policy_deprecated_fields(values)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType] unable to narrow dict type
-        return values
+        pass
 
 
 class FlowRun(TimeSeriesBaseModel, ObjectBaseModel):
@@ -716,17 +645,12 @@ class FlowRun(TimeSeriesBaseModel, ObjectBaseModel):
         Estimates times are rolling and will always change with repeated queries for
         a flow run so we ignore them during equality checks.
         """
-        if isinstance(other, FlowRun):
-            exclude_fields = {"estimated_run_time", "estimated_start_time_delta"}
-            return self.model_dump(exclude=exclude_fields) == other.model_dump(
-                exclude=exclude_fields
-            )
-        return super().__eq__(other)
+        pass
 
     @field_validator("name", mode="before")
     @classmethod
     def set_default_name(cls, name: Optional[str]) -> str:
-        return get_or_create_run_name(name)
+        pass
 
 
 class TaskRunPolicy(PrefectBaseModel):
@@ -763,30 +687,19 @@ class TaskRunPolicy(PrefectBaseModel):
         If deprecated fields are provided, populate the corresponding new fields
         to preserve orchestration behavior.
         """
-        # We have marked these fields as deprecated, so we need to filter out the
-        # deprecation warnings _we're_ generating here
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-
-            if not self.retries and self.max_retries != 0:
-                self.retries = self.max_retries
-
-            if not self.retry_delay and self.retry_delay_seconds != 0:
-                self.retry_delay = int(self.retry_delay_seconds)
-
-        return self
+        pass
 
     @field_validator("retry_delay")
     @classmethod
     def validate_configured_retry_delays(
         cls, v: Optional[int | float | list[int] | list[float]]
     ) -> Optional[int | float | list[int] | list[float]]:
-        return list_length_50_or_less(v)
+        pass
 
     @field_validator("retry_jitter_factor")
     @classmethod
     def validate_jitter_factor(cls, v: Optional[float]) -> Optional[float]:
-        return validate_not_negative(v)
+        pass
 
 
 class RunInput(PrefectBaseModel):
@@ -939,7 +852,7 @@ class TaskRun(TimeSeriesBaseModel, ObjectBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_default_name(cls, name: Optional[str]) -> Name:
-        return get_or_create_run_name(name)
+        pass
 
 
 class Workspace(PrefectBaseModel):
@@ -963,30 +876,22 @@ class Workspace(PrefectBaseModel):
         """
         The full handle of the workspace as `account_handle` / `workspace_handle`
         """
-        return self.account_handle + "/" + self.workspace_handle
+        pass
 
     def api_url(self) -> str:
         """
         Generate the API URL for accessing this workspace
         """
-        return (
-            f"{PREFECT_CLOUD_API_URL.value()}"
-            f"/accounts/{self.account_id}"
-            f"/workspaces/{self.workspace_id}"
-        )
+        pass
 
     def ui_url(self) -> str:
         """
         Generate the UI URL for accessing this workspace
         """
-        return (
-            f"{PREFECT_CLOUD_UI_URL.value()}"
-            f"/account/{self.account_id}"
-            f"/workspace/{self.workspace_id}"
-        )
+        pass
 
     def __hash__(self) -> int:
-        return hash(self.handle)
+        pass
 
 
 class IPAllowlistEntry(PrefectBaseModel):
@@ -1100,18 +1005,13 @@ class BlockDocument(ObjectBaseModel):
     def validate_name_is_present_if_not_anonymous(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_name_present_on_nonanonymous_blocks(values)
+        pass
 
     @model_serializer(mode="wrap")
     def serialize_data(
         self, handler: SerializerFunctionWrapHandler, info: SerializationInfo
     ) -> Any:
-        self.data = visit_collection(
-            self.data,
-            visit_fn=partial(handle_secret_render, context=info.context or {}),
-            return_data=True,
-        )
-        return handler(self)
+        pass
 
 
 class Flow(ObjectBaseModel):
@@ -1331,9 +1231,7 @@ class BlockDocumentReference(ObjectBaseModel):
     @model_validator(mode="before")
     @classmethod
     def validate_parent_and_ref_are_different(cls, values: Any) -> Any:
-        if isinstance(values, dict):
-            return validate_parent_and_ref_diff(values)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType] unable to narrow dict type
-        return values
+        pass
 
 
 class Configuration(ObjectBaseModel):
@@ -1471,22 +1369,7 @@ class WorkQueueHealthPolicy(PrefectBaseModel):
         Returns:
             bool: whether or not the work queue is healthy.
         """
-        healthy = True
-        if (
-            self.maximum_late_runs is not None
-            and late_runs_count > self.maximum_late_runs
-        ):
-            healthy = False
-
-        if self.maximum_seconds_since_last_polled is not None:
-            if (
-                last_polled is None
-                or (now("UTC") - last_polled).total_seconds()
-                > self.maximum_seconds_since_last_polled
-            ):
-                healthy = False
-
-        return healthy
+        pass
 
 
 class WorkQueueStatusDetail(PrefectBaseModel):
@@ -1584,16 +1467,16 @@ class WorkPool(ObjectBaseModel):
 
     @property
     def is_push_pool(self) -> bool:
-        return self.type.endswith(":push")
+        pass
 
     @property
     def is_managed_pool(self) -> bool:
-        return self.type.endswith(":managed")
+        pass
 
     @field_validator("default_queue_id")
     @classmethod
     def helpful_error_for_missing_default_queue_id(cls, v: Optional[UUID]) -> UUID:
-        return validate_default_queue_id_not_none(v)
+        pass
 
 
 class Worker(ObjectBaseModel):
@@ -1663,7 +1546,7 @@ class Artifact(ObjectBaseModel):
     def validate_metadata_length(
         cls, v: Optional[dict[str, str]]
     ) -> Optional[dict[str, str]]:
-        return validate_max_metadata_length(v)
+        pass
 
 
 class ArtifactCollection(ObjectBaseModel):
@@ -1738,7 +1621,7 @@ class FlowRunInput(ObjectBaseModel):
         Returns:
             Any: the decoded value
         """
-        return orjson.loads(self.value)
+        pass
 
 
 class GlobalConcurrencyLimit(ObjectBaseModel):

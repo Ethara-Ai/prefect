@@ -23,11 +23,7 @@ async def create_variable(
     Returns:
         orm_models.Variable
     """
-    model = db.Variable(**variable.model_dump())
-    session.add(model)
-    await session.flush()
-
-    return model
+    pass
 
 
 @db_injector
@@ -37,11 +33,7 @@ async def read_variable(
     """
     Reads a variable by id.
     """
-
-    query = sa.select(db.Variable).where(db.Variable.id == variable_id)
-
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -51,11 +43,7 @@ async def read_variable_by_name(
     """
     Reads a variable by name.
     """
-
-    query = sa.select(db.Variable).where(db.Variable.name == name)
-
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -70,18 +58,7 @@ async def read_variables(
     """
     Read variables, applying filers.
     """
-    query = sa.select(db.Variable).order_by(*sort.as_sql_sort())
-
-    if variable_filter:
-        query = query.where(variable_filter.as_sql_filter())
-
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 @db_injector
@@ -93,14 +70,7 @@ async def count_variables(
     """
     Count variables, applying filters.
     """
-
-    query = sa.select(sa.func.count()).select_from(db.Variable)
-
-    if variable_filter:
-        query = query.where(variable_filter.as_sql_filter())
-
-    result = await session.execute(query)
-    return result.scalar_one()
+    pass
 
 
 @db_injector
@@ -113,14 +83,7 @@ async def update_variable(
     """
     Updates a variable by id.
     """
-    query = (
-        sa.update(db.Variable)
-        .where(db.Variable.id == variable_id)
-        .values(**variable.model_dump_for_orm(exclude_unset=True))
-    )
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -130,14 +93,7 @@ async def update_variable_by_name(
     """
     Updates a variable by name.
     """
-    query = (
-        sa.update(db.Variable)
-        .where(db.Variable.name == name)
-        .values(**variable.model_dump_for_orm(exclude_unset=True))
-    )
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -147,11 +103,7 @@ async def delete_variable(
     """
     Delete a variable by id.
     """
-
-    query = sa.delete(db.Variable).where(db.Variable.id == variable_id)
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -161,8 +113,4 @@ async def delete_variable_by_name(
     """
     Delete a variable by name.
     """
-
-    query = sa.delete(db.Variable).where(db.Variable.name == name)
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass

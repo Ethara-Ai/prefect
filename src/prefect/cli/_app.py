@@ -35,7 +35,7 @@ def is_interactive() -> bool:
     both the --prompt/--no-prompt flag and the PREFECT_CLI_PROMPT setting
     (via Console's force_interactive parameter).
     """
-    return console.is_interactive
+    pass
 
 
 @_app.meta.default
@@ -51,7 +51,7 @@ def _root_callback(
     ] = None,
 ):
     """Prefect CLI for workflow orchestration."""
-    _setup_and_run(tokens, profile=profile, prompt=prompt)
+    pass
 
 
 def _setup_and_run(
@@ -61,48 +61,7 @@ def _setup_and_run(
     prompt: Optional[bool] = None,
 ) -> None:
     """Environment setup and command dispatch."""
-    global console
-    import prefect.context
-    from prefect.logging.configuration import setup_logging
-    from prefect.settings import get_current_settings
-
-    def _run_with_settings() -> None:
-        global console
-
-        settings = get_current_settings()
-        prompt_value = prompt if prompt is not None else settings.cli.prompt
-
-        console = Console(
-            highlight=False,
-            color_system="auto" if settings.cli.colors else None,
-            theme=_THEME,
-            soft_wrap=not settings.cli.wrap_lines,
-            force_interactive=prompt_value,
-        )
-
-        if not settings.testing.test_mode:
-            setup_logging()
-
-        if sys.platform == "win32":
-            asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
-
-        if tokens == ("--help",):
-            _app(())
-            return
-
-        _app(tokens)
-
-    if profile and prefect.context.get_settings_context().profile.name != profile:
-        try:
-            with prefect.context.use_profile(
-                profile, override_environment_variables=True
-            ):
-                _run_with_settings()
-        except KeyError:
-            print(f"Unknown profile {profile!r}.", file=sys.stderr)
-            sys.exit(1)
-    else:
-        _run_with_settings()
+    pass
 
 
 # Short flags that need rewriting before cyclopts meta parses them.
@@ -128,37 +87,12 @@ def _normalize_top_level_flags(args: list[str]) -> list[str]:
     command name).  After the command, all tokens pass through unchanged
     so subcommand flags like ``worker start -p pool`` are not affected.
     """
-    result = []
-    seen_command = False
-    for token in args:
-        if seen_command:
-            result.append(_MULTICHAR_SHORT_FLAGS.get(token, token))
-        elif token in _TOP_LEVEL_SHORT_FLAGS:
-            result.append(_TOP_LEVEL_SHORT_FLAGS[token])
-        elif not token.startswith("-"):
-            seen_command = True
-            result.append(token)
-        else:
-            result.append(token)
-    return result
+    pass
 
 
 def app() -> None:
     """Entry point that invokes the meta app for global option handling."""
-    args = sys.argv[1:]
-    if args == ["--help"]:
-        args = []
-
-    # Fast path: --version / -v prints just the version string and exits
-    # without loading settings, logging, or heavy imports.  We can't use
-    # cyclopts' version_flags because subcommands like `deploy` and
-    # `flow serve` also accept --version as a parameter.
-    if args and args[0] in ("--version", "-v"):
-        import prefect
-
-        print(prefect.__version__)
-        raise SystemExit(0)
-    _app.meta(_normalize_top_level_flags(args))
+    pass
 
 
 # =============================================================================

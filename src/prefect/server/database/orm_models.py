@@ -102,7 +102,7 @@ class Base(DeclarativeBase):
     __mapper_args__: dict[str, Any] = {"eager_defaults": True}
 
     def __repr__(self) -> str:
-        return f"{self.__class__.__name__}(id={self.id})"
+        pass
 
     @declared_attr.directive
     def __tablename__(cls) -> str:
@@ -111,7 +111,7 @@ class Base(DeclarativeBase):
         into a snake-case table name. Override by providing
         an explicit `__tablename__` class property.
         """
-        return CAMEL_TO_SNAKE.sub("_", cls.__name__).lower()
+        pass
 
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True,
@@ -193,32 +193,17 @@ class FlowRunState(Base):
 
     @hybrid_property
     def data(self) -> Optional[Any]:
-        if self._data:
-            # ensures backwards compatibility for results stored on state objects
-            return self._data
-        if not self.result_artifact_id:
-            # do not try to load the relationship if there's no artifact id
-            return None
-        if TYPE_CHECKING:
-            assert self._result_artifact is not None
-        return self._result_artifact.data
+        pass
 
     flow_run: Mapped["FlowRun"] = relationship(lazy="raise", foreign_keys=[flow_run_id])
 
     def as_state(self) -> schemas.states.State:
-        return schemas.states.State.model_validate(self, from_attributes=True)
+        pass
 
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "uq_flow_run_state__flow_run_id_timestamp_desc",
-                cls.flow_run_id,
-                cls.timestamp.desc(),
-                unique=True,
-            ),
-        )
+        pass
 
 
 class TaskRunState(Base):
@@ -257,32 +242,17 @@ class TaskRunState(Base):
 
     @hybrid_property
     def data(self) -> Optional[Any]:
-        if self._data:
-            # ensures backwards compatibility for results stored on state objects
-            return self._data
-        if not self.result_artifact_id:
-            # do not try to load the relationship if there's no artifact id
-            return None
-        if TYPE_CHECKING:
-            assert self._result_artifact is not None
-        return self._result_artifact.data
+        pass
 
     task_run: Mapped["TaskRun"] = relationship(lazy="raise", foreign_keys=[task_run_id])
 
     def as_state(self) -> schemas.states.State:
-        return schemas.states.State.model_validate(self, from_attributes=True)
+        pass
 
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "uq_task_run_state__task_run_id_timestamp_desc",
-                cls.task_run_id,
-                cls.timestamp.desc(),
-                unique=True,
-            ),
-        )
+        pass
 
 
 class Artifact(Base):
@@ -306,24 +276,7 @@ class Artifact(Base):
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "ix_artifact__key",
-                cls.key,
-            ),
-            sa.Index(
-                "ix_artifact__key_created_desc",
-                cls.key,
-                cls.created.desc(),
-                postgresql_include=[
-                    "id",
-                    "updated",
-                    "type",
-                    "task_run_id",
-                    "flow_run_id",
-                ],
-            ),
-        )
+        pass
 
 
 class ArtifactCollection(Base):
@@ -362,13 +315,7 @@ class TaskRunStateCache(Base):
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "ix_task_run_state_cache__cache_key_created_desc",
-                cls.cache_key,
-                cls.created.desc(),
-            ),
-        )
+        pass
 
 
 class Run(Base):
@@ -398,34 +345,12 @@ class Run(Base):
         """Total run time is incremented in the database whenever a RUNNING
         state is exited. To give up-to-date estimates, we estimate incremental
         run time for any runs currently in a RUNNING state."""
-        if self.state_type and self.state_type == schemas.states.StateType.RUNNING:
-            if TYPE_CHECKING:
-                assert self.state_timestamp is not None
-            return self.total_run_time + (now("UTC") - self.state_timestamp)
-        else:
-            return self.total_run_time
+        pass
 
     @estimated_run_time.inplace.expression
     @classmethod
     def _estimated_run_time_expression(cls) -> sa.Label[datetime.timedelta]:
-        return (
-            sa.select(
-                sa.case(
-                    (
-                        cls.state_type == schemas.states.StateType.RUNNING,
-                        sa.func.interval_add(
-                            cls.total_run_time,
-                            sa.func.date_diff(sa.func.now(), cls.state_timestamp),
-                        ),
-                    ),
-                    else_=cls.total_run_time,
-                )
-            )
-            # add a correlate statement so this can reuse the `FROM` clause
-            # of any parent query
-            .correlate(cls)
-            .label("estimated_run_time")
-        )
+        pass
 
     @hybrid_property
     def estimated_start_time_delta(self) -> datetime.timedelta:
@@ -434,42 +359,14 @@ class Run(Base):
         give up-to-date estimates, we estimate lateness for any runs that don't
         have a start time and are not in a final state and were expected to
         start already."""
-        if (
-            self.start_time
-            and self.expected_start_time is not None
-            and self.start_time > (self.expected_start_time)
-        ):
-            return self.start_time - self.expected_start_time
-        elif (
-            self.start_time is None
-            and self.expected_start_time
-            and self.expected_start_time < now("UTC")
-            and self.state_type not in schemas.states.TERMINAL_STATES
-        ):
-            return now("UTC") - self.expected_start_time
-        else:
-            return datetime.timedelta(0)
+        pass
 
     @estimated_start_time_delta.inplace.expression
     @classmethod
     def _estimated_start_time_delta_expression(
         cls,
     ) -> sa.SQLColumnExpression[datetime.timedelta]:
-        return sa.case(
-            (
-                cls.start_time > cls.expected_start_time,
-                sa.func.date_diff(cls.start_time, cls.expected_start_time),
-            ),
-            (
-                sa.and_(
-                    cls.start_time.is_(None),
-                    cls.state_type.not_in(schemas.states.TERMINAL_STATES),
-                    cls.expected_start_time < sa.func.now(),
-                ),
-                sa.func.date_diff(sa.func.now(), cls.expected_start_time),
-            ),
-            else_=datetime.timedelta(0),
-        )
+        pass
 
 
 class FlowRun(Run):
@@ -538,7 +435,7 @@ class FlowRun(Run):
 
     @hybrid_property
     def state(self) -> Optional[FlowRunState]:
-        return self._state
+        pass
 
     @state.inplace.setter
     def _set_state(self, value: Optional[FlowRunState]) -> None:
@@ -548,7 +445,7 @@ class FlowRun(Run):
         # met, namely that an unrelated (from SQLAlchemy's perspective) field of
         # the provided state is also modified. However, property assignment
         # still works because the ORM model's __init__ depends on it.
-        return self.set_state(value)
+        pass
 
     def set_state(self, state: Optional[FlowRunState]) -> None:
         """
@@ -558,9 +455,7 @@ class FlowRun(Run):
         relationship, but because this is a one-to-one pointer to a
         one-to-many relationship, SQLAlchemy can't figure it out.
         """
-        if state is not None:
-            state.flow_run_id = self.id
-        self._state = state
+        pass
 
     flow: Mapped["Flow"] = relationship(back_populates="flow_runs", lazy="raise")
 
@@ -584,62 +479,7 @@ class FlowRun(Run):
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "uq_flow_run__flow_id_idempotency_key",
-                cls.flow_id,
-                cls.idempotency_key,
-                unique=True,
-            ),
-            sa.Index(
-                "ix_flow_run__coalesce_start_time_expected_start_time_desc",
-                coalesce(cls.start_time, cls.expected_start_time).desc(),
-            ),
-            sa.Index(
-                "ix_flow_run__coalesce_start_time_expected_start_time_asc",
-                coalesce(cls.start_time, cls.expected_start_time).asc(),
-            ),
-            sa.Index(
-                "ix_flow_run__expected_start_time_desc",
-                cls.expected_start_time.desc(),
-            ),
-            sa.Index(
-                "ix_flow_run__next_scheduled_start_time_asc",
-                cls.next_scheduled_start_time.asc(),
-            ),
-            sa.Index(
-                "ix_flow_run__end_time_desc",
-                cls.end_time.desc(),
-            ),
-            sa.Index(
-                "ix_flow_run__start_time",
-                cls.start_time,
-            ),
-            sa.Index(
-                "ix_flow_run__state_type",
-                cls.state_type,
-            ),
-            sa.Index(
-                "ix_flow_run__state_name",
-                cls.state_name,
-            ),
-            sa.Index(
-                "ix_flow_run__state_timestamp",
-                cls.state_timestamp,
-            ),
-            sa.Index("trgm_ix_flow_run_name", cls.name, postgresql_using="gin").ddl_if(
-                dialect="postgresql"
-            ),
-            sa.Index(
-                # index names are at most 63 characters long.
-                "ix_flow_run__scheduler_deployment_id_auto_scheduled_next_schedu",
-                cls.deployment_id,
-                cls.auto_scheduled,
-                cls.next_scheduled_start_time,
-                postgresql_where=cls.state_type == schemas.states.StateType.SCHEDULED,
-                sqlite_where=cls.state_type == schemas.states.StateType.SCHEDULED,
-            ),
-        )
+        pass
 
 
 _TaskInput = Union[
@@ -691,7 +531,7 @@ class TaskRun(Run):
 
     @hybrid_property
     def state(self) -> Optional[TaskRunState]:
-        return self._state
+        pass
 
     @state.inplace.setter
     def _set_state(self, value: Optional[TaskRunState]) -> None:
@@ -701,7 +541,7 @@ class TaskRun(Run):
         # met, namely that an unrelated (from SQLAlchemy's perspective) field of
         # the provided state is also modified. However, property assignment
         # still works because the ORM model's __init__ depends on it.
-        return self.set_state(value)
+        pass
 
     def set_state(self, state: Optional[TaskRunState]) -> None:
         """
@@ -711,9 +551,7 @@ class TaskRun(Run):
         relationship, but because this is a one-to-one pointer to a
         one-to-many relationship, SQLAlchemy can't figure it out.
         """
-        if state is not None:
-            state.task_run_id = self.id
-        self._state = state
+        pass
 
     flow_run: Mapped[Optional["FlowRun"]] = relationship(
         back_populates="task_runs",
@@ -732,51 +570,7 @@ class TaskRun(Run):
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "uq_task_run__flow_run_id_task_key_dynamic_key",
-                cls.flow_run_id,
-                cls.task_key,
-                cls.dynamic_key,
-                unique=True,
-            ),
-            sa.Index(
-                "ix_task_run__expected_start_time_desc",
-                cls.expected_start_time.desc(),
-            ),
-            sa.Index(
-                "ix_task_run__next_scheduled_start_time_asc",
-                cls.next_scheduled_start_time.asc(),
-            ),
-            sa.Index(
-                "ix_task_run__end_time_desc",
-                cls.end_time.desc(),
-            ),
-            sa.Index(
-                "ix_task_run__start_time",
-                cls.start_time,
-            ),
-            sa.Index(
-                "ix_task_run__state_type",
-                cls.state_type,
-            ),
-            sa.Index(
-                "ix_task_run__state_type_start_time",
-                cls.state_type,
-                cls.start_time,
-            ),
-            sa.Index(
-                "ix_task_run__state_name",
-                cls.state_name,
-            ),
-            sa.Index(
-                "ix_task_run__state_timestamp",
-                cls.state_timestamp,
-            ),
-            sa.Index("trgm_ix_task_run_name", cls.name, postgresql_using="gin").ddl_if(
-                dialect="postgresql"
-            ),
-        )
+        pass
 
 
 class DeploymentSchedule(Base):
@@ -797,19 +591,7 @@ class DeploymentSchedule(Base):
     @declared_attr.directive
     @classmethod
     def __table_args__(cls) -> Iterable[sa.Index]:
-        return (
-            sa.Index(
-                "ix_deployment_schedule__deployment_id__slug",
-                cls.deployment_id,
-                cls.slug,
-                unique=True,
-            ),
-            sa.Index(
-                "ix_deployment_schedule__slug",
-                cls.slug,
-                unique=False,
-            ),
-        )
+        pass
 
 
 class Deployment(Base):
@@ -834,7 +616,7 @@ class Deployment(Base):
 
     @declared_attr
     def job_variables(self) -> Mapped[dict[str, Any]]:
-        return synonym("infra_overrides")
+        pass
 
     flow_id: Mapped[uuid.UUID] = mapped_column(
         sa.ForeignKey("flow.id", ondelete="CASCADE"), index=True
@@ -1070,7 +852,7 @@ class BlockDocument(Base):
 
         Note: will only succeed if the caller has sufficient permission.
         """
-        self.data = await encrypt_fernet(session, data)
+        pass
 
     async def decrypt_data(self, session: AsyncSession) -> dict[str, Any]:
         """
@@ -1078,7 +860,7 @@ class BlockDocument(Base):
 
         Note: will only succeed if the caller has sufficient permission.
         """
-        return await decrypt_fernet(session, self.data)
+        pass
 
 
 class BlockDocumentReference(Base):
@@ -1282,13 +1064,7 @@ class Automation(Base):
     @classmethod
     def sort_expression(cls, value: AutomationSort) -> sa.ColumnExpressionArgument[Any]:
         """Return an expression used to sort Automations"""
-        sort_mapping: dict[AutomationSort, sa.ColumnExpressionArgument[Any]] = {
-            AutomationSort.CREATED_DESC: cls.created.desc(),
-            AutomationSort.UPDATED_DESC: cls.updated.desc(),
-            AutomationSort.NAME_ASC: cls.name.asc(),
-            AutomationSort.NAME_DESC: cls.name.desc(),
-        }
-        return sort_mapping[value]
+        pass
 
 
 class AutomationBucket(Base):
@@ -1401,7 +1177,7 @@ class AutomationEventFollower(Base):
 class Event(Base):
     @declared_attr.directive
     def __tablename__(cls) -> str:
-        return "events"
+        pass
 
     __table_args__: Any = (
         sa.Index(
@@ -1450,7 +1226,7 @@ class Event(Base):
 class EventResource(Base):
     @declared_attr.directive
     def __tablename__(cls) -> str:
-        return "event_resources"
+        pass
 
     __table_args__: Any = (
         sa.Index(
@@ -1522,7 +1298,7 @@ class BaseORMConfiguration(ABC):
         """
         Returns a key used to determine whether to instantiate a new DB interface.
         """
-        return (self.__class__, Base.metadata)
+        pass
 
     @property
     @abstractmethod
@@ -1533,56 +1309,52 @@ class BaseORMConfiguration(ABC):
     @property
     def deployment_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a Deployment"""
-        return [Deployment.flow_id, Deployment.name]
+        pass
 
     @property
     def concurrency_limit_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a ConcurrencyLimit"""
-        return [ConcurrencyLimit.tag]
+        pass
 
     @property
     def flow_run_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a FlowRun"""
-        return [FlowRun.flow_id, FlowRun.idempotency_key]
+        pass
 
     @property
     def block_type_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a BlockType"""
-        return [BlockType.slug]
+        pass
 
     @property
     def artifact_collection_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting an ArtifactCollection"""
-        return [ArtifactCollection.key]
+        pass
 
     @property
     def block_schema_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a BlockSchema"""
-        return [BlockSchema.checksum, BlockSchema.version]
+        pass
 
     @property
     def flow_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a Flow"""
-        return [Flow.name]
+        pass
 
     @property
     def saved_search_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a SavedSearch"""
-        return [SavedSearch.name]
+        pass
 
     @property
     def task_run_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a TaskRun"""
-        return [
-            TaskRun.flow_run_id,
-            TaskRun.task_key,
-            TaskRun.dynamic_key,
-        ]
+        pass
 
     @property
     def block_document_unique_upsert_columns(self) -> _UpsertColumns:
         """Unique columns for upserting a BlockDocument"""
-        return [BlockDocument.block_type_id, BlockDocument.name]
+        pass
 
 
 class AsyncPostgresORMConfiguration(BaseORMConfiguration):
@@ -1591,14 +1363,7 @@ class AsyncPostgresORMConfiguration(BaseORMConfiguration):
     @property
     def versions_dir(self) -> Path:
         """Directory containing migrations"""
-        import prefect.server.database
-
-        return (
-            Path(prefect.server.database.__file__).parent
-            / "_migrations"
-            / "versions"
-            / "postgresql"
-        )
+        pass
 
 
 class AioSqliteORMConfiguration(BaseORMConfiguration):
@@ -1607,11 +1372,4 @@ class AioSqliteORMConfiguration(BaseORMConfiguration):
     @property
     def versions_dir(self) -> Path:
         """Directory containing migrations"""
-        import prefect.server.database
-
-        return (
-            Path(prefect.server.database.__file__).parent
-            / "_migrations"
-            / "versions"
-            / "sqlite"
-        )
+        pass

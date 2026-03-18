@@ -17,9 +17,4 @@ class ConcurrencyContext(ContextModel):
     cleanup_lease_ids: list[UUID] = Field(default_factory=lambda: [])
 
     def __exit__(self, *exc_info: Any) -> None:
-        if self.cleanup_lease_ids:
-            with get_client(sync_client=True) as client:
-                for lease_id in self.cleanup_lease_ids:
-                    client.release_concurrency_slots_with_lease(lease_id=lease_id)
-
-        return super().__exit__(*exc_info)
+        pass

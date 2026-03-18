@@ -44,7 +44,7 @@ def emit_integration_event(
         ...     extra_properties={"bucket_region": "us-east-1"}
         ... )
     """
-    return _emit_integration_event(integration, event_name, extra_properties)
+    pass
 
 
 def is_telemetry_enabled() -> bool:
@@ -61,7 +61,7 @@ def is_telemetry_enabled() -> bool:
     Returns:
         True if local telemetry checks pass, False otherwise
     """
-    return _is_telemetry_enabled()
+    pass
 
 
 __all__ = ["emit_integration_event", "is_telemetry_enabled"]

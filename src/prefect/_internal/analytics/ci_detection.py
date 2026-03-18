@@ -36,4 +36,4 @@ def is_ci_environment() -> bool:
     Returns:
         True if any known CI environment variable is set
     """
-    return any(os.environ.get(var) for var in CI_ENV_VARS)
+    pass

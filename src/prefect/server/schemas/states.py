@@ -65,9 +65,7 @@ class CountByState(PrefectBaseModel):
     @field_validator("*")
     @classmethod
     def check_key(cls, value: Optional[Any], info: ValidationInfo) -> Optional[Any]:
-        if info.field_name not in StateType.__members__:
-            raise ValueError(f"{info.field_name} is not a valid StateType")
-        return value
+        pass
 
 
 TERMINAL_STATES = {
@@ -112,11 +110,7 @@ class StateBaseModel(TimeSeriesBaseModel):
         omits the `data` field entirely for the purposes of constructing an ORM model.
         If state data is required, an artifact must be created separately.
         """
-
-        schema_dict = self.model_dump(*args, **kwargs)
-        # remove the data field in order to construct a state ORM model
-        schema_dict.pop("data", None)
-        return schema_dict
+        pass
 
 
 class State(StateBaseModel):
@@ -153,80 +147,52 @@ class State(StateBaseModel):
         artifact and attach data passed using the `with_data` argument to the `data`
         field.
         """
-
-        field_keys = cls.model_fields.keys()
-        state_data: dict[str, Any] = {
-            field: getattr(orm_state, field, None)
-            for field in field_keys
-            if field != "data"
-        }
-        state_data["data"] = with_data
-        return cls(**state_data)
+        pass
 
     @model_validator(mode="after")
     def default_name_from_type(self) -> Self:
         """If a name is not provided, use the type"""
-        # if `type` is not in `values` it means the `type` didn't pass its own
-        # validation check and an error will be raised after this function is called
-        name = self.name
-        if name is None and self.type:
-            self.name = " ".join([v.capitalize() for v in self.type.value.split("_")])
-        return self
+        pass
 
     @model_validator(mode="after")
     def default_scheduled_start_time(self) -> Self:
-        from prefect.server.schemas.states import StateType
-
-        if self.type == StateType.SCHEDULED:
-            if not self.state_details.scheduled_time:
-                self.state_details.scheduled_time = now("UTC")
-
-        return self
+        pass
 
     def is_scheduled(self) -> bool:
-        return self.type == StateType.SCHEDULED
+        pass
 
     def is_pending(self) -> bool:
-        return self.type == StateType.PENDING
+        pass
 
     def is_running(self) -> bool:
-        return self.type == StateType.RUNNING
+        pass
 
     def is_completed(self) -> bool:
-        return self.type == StateType.COMPLETED
+        pass
 
     def is_failed(self) -> bool:
-        return self.type == StateType.FAILED
+        pass
 
     def is_crashed(self) -> bool:
-        return self.type == StateType.CRASHED
+        pass
 
     def is_cancelled(self) -> bool:
-        return self.type == StateType.CANCELLED
+        pass
 
     def is_cancelling(self) -> bool:
-        return self.type == StateType.CANCELLING
+        pass
 
     def is_final(self) -> bool:
-        return self.type in TERMINAL_STATES
+        pass
 
     def is_paused(self) -> bool:
-        return self.type == StateType.PAUSED
+        pass
 
     def fresh_copy(self, **kwargs: Any) -> Self:
         """
         Return a fresh copy of the state with a new ID.
         """
-        return self.model_copy(
-            update={
-                "id": uuid7(),
-                "created": now("UTC"),
-                "updated": now("UTC"),
-                "timestamp": now("UTC"),
-            },
-            deep=True,
-            **kwargs,
-        )
+        pass
 
     @overload
     def result(self, raise_on_failure: Literal[True] = ...) -> Any: ...
@@ -241,31 +207,10 @@ class State(StateBaseModel):
 
     def result(self, raise_on_failure: bool = True) -> Union[Any, Exception]:
         # Backwards compatible `result` handling on the server-side schema
-        from prefect.states import State
-
-        warnings.warn(
-            (
-                "`result` is no longer supported by"
-                " `prefect.server.schemas.states.State` and will be removed in a future"
-                " release. When result retrieval is needed, use `prefect.states.State`."
-            ),
-            DeprecationWarning,
-            stacklevel=2,
-        )
-
-        state: State[Any] = objects.State.model_validate(self)
-        return state.result(raise_on_failure=raise_on_failure)
+        pass
 
     def to_state_create(self) -> "StateCreate":
-        from prefect.server.schemas.actions import StateCreate
-
-        return StateCreate(
-            type=self.type,
-            name=self.name,
-            message=self.message,
-            data=self.data,
-            state_details=self.state_details,
-        )
+        pass
 
     def __repr__(self) -> str:
         """
@@ -274,15 +219,7 @@ class State(StateBaseModel):
 
         `MyCompletedState(message="my message", type=COMPLETED, result=...)`
         """
-        result = self.data
-
-        display = dict(
-            message=repr(self.message),
-            type=str(self.type.value),
-            result=repr(result),
-        )
-
-        return f"{self.name}({', '.join(f'{k}={v}' for k, v in display.items())})"
+        pass
 
     def __str__(self) -> str:
         """
@@ -290,26 +227,10 @@ class State(StateBaseModel):
 
         `MyCompletedState("my message", type=COMPLETED)`
         """
-
-        display: list[str] = []
-
-        if self.message:
-            display.append(repr(self.message))
-
-        if self.type.value.lower() != (self.name or "").lower():
-            display.append(f"type={self.type.value}")
-
-        return f"{self.name}({', '.join(display)})"
+        pass
 
     def __hash__(self) -> int:
-        return hash(
-            (
-                getattr(self.state_details, "flow_run_id", None),
-                getattr(self.state_details, "task_run_id", None),
-                self.timestamp,
-                self.type,
-            )
-        )
+        pass
 
 
 def Scheduled(
@@ -322,16 +243,7 @@ def Scheduled(
     Returns:
         State: a Scheduled state
     """
-    # NOTE: `scheduled_time` must come first for backwards compatibility
-
-    state_details = StateDetails.model_validate(kwargs.pop("state_details", {}))
-    if scheduled_time is None:
-        scheduled_time = now("UTC")
-    elif state_details.scheduled_time:
-        raise ValueError("An extra scheduled_time was provided in state_details")
-    state_details.scheduled_time = scheduled_time
-
-    return cls(type=StateType.SCHEDULED, state_details=state_details, **kwargs)
+    pass
 
 
 def Completed(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -340,7 +252,7 @@ def Completed(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Completed state
     """
-    return cls(type=StateType.COMPLETED, **kwargs)
+    pass
 
 
 def Running(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -349,7 +261,7 @@ def Running(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Running state
     """
-    return cls(type=StateType.RUNNING, **kwargs)
+    pass
 
 
 def Failed(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -358,7 +270,7 @@ def Failed(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Failed state
     """
-    return cls(type=StateType.FAILED, **kwargs)
+    pass
 
 
 def Crashed(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -367,7 +279,7 @@ def Crashed(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Crashed state
     """
-    return cls(type=StateType.CRASHED, **kwargs)
+    pass
 
 
 def Cancelling(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -376,7 +288,7 @@ def Cancelling(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Cancelling state
     """
-    return cls(type=StateType.CANCELLING, **kwargs)
+    pass
 
 
 def Cancelled(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -385,7 +297,7 @@ def Cancelled(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Cancelled state
     """
-    return cls(type=StateType.CANCELLED, **kwargs)
+    pass
 
 
 def Pending(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -394,7 +306,7 @@ def Pending(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Pending state
     """
-    return cls(type=StateType.PENDING, **kwargs)
+    pass
 
 
 def Paused(
@@ -410,25 +322,7 @@ def Paused(
     Returns:
         State: a Paused state
     """
-    state_details = StateDetails.model_validate(kwargs.pop("state_details", {}))
-
-    if state_details.pause_timeout:
-        raise ValueError("An extra pause timeout was provided in state_details")
-
-    if pause_expiration_time is not None and timeout_seconds is not None:
-        raise ValueError(
-            "Cannot supply both a pause_expiration_time and timeout_seconds"
-        )
-
-    if pause_expiration_time:
-        state_details.pause_timeout = pause_expiration_time
-    elif timeout_seconds is not None:
-        state_details.pause_timeout = now("UTC") + timedelta(seconds=timeout_seconds)
-
-    state_details.pause_reschedule = reschedule
-    state_details.pause_key = pause_key
-
-    return cls(type=StateType.PAUSED, state_details=state_details, **kwargs)
+    pass
 
 
 def Suspended(
@@ -443,15 +337,7 @@ def Suspended(
     Returns:
         State: a Suspended state
     """
-    return Paused(
-        cls=cls,
-        name="Suspended",
-        reschedule=True,
-        timeout_seconds=timeout_seconds,
-        pause_expiration_time=pause_expiration_time,
-        pause_key=pause_key,
-        **kwargs,
-    )
+    pass
 
 
 def AwaitingRetry(
@@ -464,9 +350,7 @@ def AwaitingRetry(
     Returns:
         State: an AwaitingRetry state
     """
-    return Scheduled(
-        cls=cls, scheduled_time=scheduled_time, name="AwaitingRetry", **kwargs
-    )
+    pass
 
 
 def AwaitingConcurrencySlot(
@@ -479,12 +363,7 @@ def AwaitingConcurrencySlot(
     Returns:
         State: an AwaitingConcurrencySlot state
     """
-    return Scheduled(
-        cls=cls,
-        scheduled_time=scheduled_time,
-        name="AwaitingConcurrencySlot",
-        **kwargs,
-    )
+    pass
 
 
 def Submitting(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -493,7 +372,7 @@ def Submitting(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Submitting state
     """
-    return Pending(cls=cls, name="Submitting", **kwargs)
+    pass
 
 
 def InfrastructurePending(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -502,7 +381,7 @@ def InfrastructurePending(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: an InfrastructurePending state
     """
-    return Pending(cls=cls, name="InfrastructurePending", **kwargs)
+    pass
 
 
 def Retrying(cls: type[_State] = State, **kwargs: Any) -> _State:
@@ -511,7 +390,7 @@ def Retrying(cls: type[_State] = State, **kwargs: Any) -> _State:
     Returns:
         State: a Retrying state
     """
-    return cls(type=StateType.RUNNING, name="Retrying", **kwargs)
+    pass
 
 
 def Late(
@@ -524,4 +403,4 @@ def Late(
     Returns:
         State: a Late state
     """
-    return Scheduled(cls=cls, scheduled_time=scheduled_time, name="Late", **kwargs)
+    pass

@@ -19,36 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("artifact_collection", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "task_run_id", prefect.server.utilities.database.UUID(), nullable=True
-            )
-        )
-        batch_op.add_column(
-            sa.Column(
-                "flow_run_id", prefect.server.utilities.database.UUID(), nullable=True
-            )
-        )
-        batch_op.add_column(sa.Column("type", sa.String(), nullable=True))
-        batch_op.add_column(sa.Column("data", sa.JSON(), nullable=True))
-        batch_op.add_column(sa.Column("description", sa.String(), nullable=True))
-        batch_op.add_column(sa.Column("metadata_", sa.JSON(), nullable=True))
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("artifact_collection", schema=None) as batch_op:
-        batch_op.drop_column("metadata_")
-        batch_op.drop_column("description")
-        batch_op.drop_column("data")
-        batch_op.drop_column("type")
-        batch_op.drop_column("flow_run_id")
-        batch_op.drop_column("task_run_id")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

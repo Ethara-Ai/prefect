@@ -96,36 +96,11 @@ class LocalFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
     @field_validator("basepath", mode="before")
     def cast_pathlib(cls, value: str | Path | None) -> str | None:
-        if value is None:
-            return value
-        return stringify_path(value)
+        pass
 
     def _resolve_path(self, path: str, validate: bool = False) -> Path:
         # Only resolve the base path at runtime, default to the current directory
-        basepath = (
-            Path(self.basepath).expanduser().resolve()
-            if self.basepath
-            else Path(".").resolve()
-        )
-
-        # Determine the path to access relative to the base path, ensuring that paths
-        # outside of the base path are off limits
-        if path is None:
-            return basepath
-
-        resolved_path: Path = Path(path).expanduser()
-
-        if not resolved_path.is_absolute():
-            resolved_path = basepath / resolved_path
-        else:
-            resolved_path = resolved_path.resolve()
-
-        if validate:
-            if basepath not in resolved_path.parents and (basepath != resolved_path):
-                raise ValueError(
-                    f"Provided path {resolved_path} is outside of the base path {basepath}."
-                )
-        return resolved_path
+        pass
 
     async def aget_directory(
         self, from_path: Optional[str] = None, local_path: Optional[str] = None
@@ -135,33 +110,7 @@ class LocalFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to copying the entire contents of the block's basepath to the current working directory.
         """
-        if not from_path:
-            from_path = Path(self.basepath or ".").expanduser().resolve()
-        else:
-            from_path = self._resolve_path(from_path)
-
-        if not local_path:
-            local_path = Path(".").resolve()
-        else:
-            local_path = Path(local_path).resolve()
-
-        if from_path == local_path:
-            # If the paths are the same there is no need to copy
-            # and we avoid shutil.copytree raising an error
-            return
-
-        # .prefectignore exists in the original location, not the current location which
-        # is most likely temporary
-        if (from_path / Path(".prefectignore")).exists():
-            ignore_func = await self._get_ignore_func(
-                local_path=from_path, ignore_file=from_path / Path(".prefectignore")
-            )
-        else:
-            ignore_func = None
-
-        copytree(
-            from_path, local_path, dirs_exist_ok=True, ignore=ignore_func, symlinks=True
-        )
+        pass
 
     @async_dispatch(aget_directory)
     def get_directory(
@@ -172,57 +121,10 @@ class LocalFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to copying the entire contents of the block's basepath to the current working directory.
         """
-        if not from_path:
-            from_path = Path(self.basepath or ".").expanduser().resolve()
-        else:
-            from_path = self._resolve_path(from_path)
-
-        if not local_path:
-            local_path = Path(".").resolve()
-        else:
-            local_path = Path(local_path).resolve()
-
-        if from_path == local_path:
-            # If the paths are the same there is no need to copy
-            # and we avoid shutil.copytree raising an error
-            return
-
-        # .prefectignore exists in the original location, not the current location which
-        # is most likely temporary
-        if (from_path / Path(".prefectignore")).exists():
-            with open(from_path / Path(".prefectignore")) as f:
-                ignore_patterns = f.readlines()
-            included_files = filter_files(
-                root=from_path, ignore_patterns=ignore_patterns
-            )
-
-            def ignore_func(directory, files):
-                relative_path = Path(directory).relative_to(from_path)
-                files_to_ignore = [
-                    f for f in files if str(relative_path / f) not in included_files
-                ]
-                return files_to_ignore
-        else:
-            ignore_func = None
-
-        copytree(
-            from_path, local_path, dirs_exist_ok=True, ignore=ignore_func, symlinks=True
-        )
+        pass
 
     async def _get_ignore_func(self, local_path: str, ignore_file: str):
-        with open(ignore_file) as f:
-            ignore_patterns = f.readlines()
-        included_files = filter_files(root=local_path, ignore_patterns=ignore_patterns)
-
-        def ignore_func(directory, files):
-            relative_path = Path(directory).relative_to(local_path)
-
-            files_to_ignore = [
-                f for f in files if str(relative_path / f) not in included_files
-            ]
-            return files_to_ignore
-
-        return ignore_func
+        pass
 
     async def aput_directory(
         self,
@@ -236,27 +138,7 @@ class LocalFileSystem(WritableFileSystem, WritableDeploymentStorage):
         Defaults to copying the entire contents of the current working directory to the block's basepath.
         An `ignore_file` path may be provided that can include gitignore style expressions for filepaths to ignore.
         """
-        destination_path = self._resolve_path(to_path, validate=True)
-
-        if not local_path:
-            local_path = Path(".").absolute()
-
-        if ignore_file:
-            ignore_func = await self._get_ignore_func(
-                local_path=local_path, ignore_file=ignore_file
-            )
-        else:
-            ignore_func = None
-
-        if local_path == destination_path:
-            pass
-        else:
-            copytree(
-                src=local_path,
-                dst=destination_path,
-                ignore=ignore_func,
-                dirs_exist_ok=True,
-            )
+        pass
 
     @async_dispatch(aput_directory)
     def put_directory(
@@ -271,100 +153,21 @@ class LocalFileSystem(WritableFileSystem, WritableDeploymentStorage):
         Defaults to copying the entire contents of the current working directory to the block's basepath.
         An `ignore_file` path may be provided that can include gitignore style expressions for filepaths to ignore.
         """
-        destination_path = self._resolve_path(to_path, validate=True)
-
-        if not local_path:
-            local_path = Path(".")
-
-        if ignore_file:
-            with open(ignore_file) as f:
-                ignore_patterns = f.readlines()
-            included_files = filter_files(
-                root=local_path, ignore_patterns=ignore_patterns
-            )
-
-            def ignore_func(directory, files):
-                relative_path = Path(directory).relative_to(local_path)
-                files_to_ignore = [
-                    f for f in files if str(relative_path / f) not in included_files
-                ]
-                return files_to_ignore
-        else:
-            ignore_func = None
-
-        if local_path == destination_path:
-            pass
-        else:
-            copytree(
-                src=local_path,
-                dst=destination_path,
-                ignore=ignore_func,
-                dirs_exist_ok=True,
-            )
+        pass
 
     async def aread_path(self, path: str) -> bytes:
-        path: Path = self._resolve_path(path)
-
-        # Check if the path exists
-        if not path.exists():
-            raise ValueError(f"Path {path} does not exist.")
-
-        # Validate that its a file
-        if not path.is_file():
-            raise ValueError(f"Path {path} is not a file.")
-
-        async with await anyio.open_file(str(path), mode="rb") as f:
-            content = await f.read()
-
-        return content
+        pass
 
     @async_dispatch(aread_path)
     def read_path(self, path: str) -> bytes:
-        path: Path = self._resolve_path(path)
-
-        # Check if the path exists
-        if not path.exists():
-            raise ValueError(f"Path {path} does not exist.")
-
-        # Validate that its a file
-        if not path.is_file():
-            raise ValueError(f"Path {path} is not a file.")
-
-        with open(str(path), mode="rb") as f:
-            content = f.read()
-
-        return content
+        pass
 
     async def awrite_path(self, path: str, content: bytes) -> str:
-        path: Path = self._resolve_path(path)
-
-        # Construct the path if it does not exist
-        path.parent.mkdir(exist_ok=True, parents=True)
-
-        # Check if the file already exists
-        if path.exists() and not path.is_file():
-            raise ValueError(f"Path {path} already exists and is not a file.")
-
-        async with await anyio.open_file(path, mode="wb") as f:
-            await f.write(content)
-        # Leave path stringify to the OS
-        return str(path)
+        pass
 
     @async_dispatch(awrite_path)
     def write_path(self, path: str, content: bytes) -> str:
-        path: Path = self._resolve_path(path)
-
-        # Construct the path if it does not exist
-        path.parent.mkdir(exist_ok=True, parents=True)
-
-        # Check if the file already exists
-        if path.exists() and not path.is_file():
-            raise ValueError(f"Path {path} already exists and is not a file.")
-
-        with open(path, mode="wb") as f:
-            f.write(content)
-        # Leave path stringify to the OS
-        return str(path)
+        pass
 
 
 class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
@@ -404,29 +207,10 @@ class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
     @field_validator("basepath")
     def check_basepath(cls, value: str) -> str:
-        return validate_basepath(value)
+        pass
 
     def _resolve_path(self, path: str) -> str:
-        base_scheme, base_netloc, base_urlpath, _, _ = urllib.parse.urlsplit(
-            self.basepath
-        )
-        scheme, netloc, urlpath, _, _ = urllib.parse.urlsplit(path)
-
-        # Confirm that absolute paths are valid
-        if scheme:
-            if scheme != base_scheme:
-                raise ValueError(
-                    f"Path {path!r} with scheme {scheme!r} must use the same scheme as"
-                    f" the base path {base_scheme!r}."
-                )
-
-        if netloc:
-            if (netloc != base_netloc) or not urlpath.startswith(base_urlpath):
-                raise ValueError(
-                    f"Path {path!r} is outside of the base path {self.basepath!r}."
-                )
-
-        return f"{self.basepath.rstrip('/')}/{urlpath.lstrip('/')}"
+        pass
 
     async def aget_directory(
         self, from_path: Optional[str] = None, local_path: Optional[str] = None
@@ -436,21 +220,7 @@ class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to downloading the entire contents of the block's basepath to the current working directory.
         """
-        if from_path is None:
-            from_path = str(self.basepath)
-        else:
-            from_path = self._resolve_path(from_path)
-
-        if local_path is None:
-            local_path = Path(".").absolute()
-
-        # validate that from_path has a trailing slash for proper fsspec behavior across versions
-        if not from_path.endswith("/"):
-            from_path += "/"
-
-        return await run_sync_in_worker_thread(
-            self.filesystem.get, from_path, local_path, recursive=True
-        )
+        pass
 
     @async_dispatch(aget_directory)
     def get_directory(
@@ -461,19 +231,7 @@ class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to downloading the entire contents of the block's basepath to the current working directory.
         """
-        if from_path is None:
-            from_path = str(self.basepath)
-        else:
-            from_path = self._resolve_path(from_path)
-
-        if local_path is None:
-            local_path = Path(".").absolute()
-
-        # validate that from_path has a trailing slash for proper fsspec behavior across versions
-        if not from_path.endswith("/"):
-            from_path += "/"
-
-        return self.filesystem.get(from_path, local_path, recursive=True)
+        pass
 
     async def aput_directory(
         self,
@@ -487,48 +245,7 @@ class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to uploading the entire contents of the current working directory to the block's basepath.
         """
-        if to_path is None:
-            to_path = str(self.basepath)
-        else:
-            to_path = self._resolve_path(to_path)
-
-        if local_path is None:
-            local_path = "."
-
-        included_files = None
-        if ignore_file:
-            with open(ignore_file) as f:
-                ignore_patterns = f.readlines()
-
-            included_files = filter_files(
-                local_path, ignore_patterns, include_dirs=True
-            )
-
-        counter = 0
-        for f in Path(local_path).rglob("*"):
-            relative_path = f.relative_to(local_path)
-            if included_files and str(relative_path) not in included_files:
-                continue
-
-            if to_path.endswith("/"):
-                fpath = to_path + relative_path.as_posix()
-            else:
-                fpath = to_path + "/" + relative_path.as_posix()
-
-            if f.is_dir():
-                pass
-            else:
-                f = f.as_posix()
-                if overwrite:
-                    await run_sync_in_worker_thread(
-                        self.filesystem.put_file, f, fpath, overwrite=True
-                    )
-                else:
-                    await run_sync_in_worker_thread(self.filesystem.put_file, f, fpath)
-
-                counter += 1
-
-        return counter
+        pass
 
     @async_dispatch(aput_directory)
     def put_directory(
@@ -543,110 +260,25 @@ class RemoteFileSystem(WritableFileSystem, WritableDeploymentStorage):
 
         Defaults to uploading the entire contents of the current working directory to the block's basepath.
         """
-        if to_path is None:
-            to_path = str(self.basepath)
-        else:
-            to_path = self._resolve_path(to_path)
-
-        if local_path is None:
-            local_path = "."
-
-        included_files = None
-        if ignore_file:
-            with open(ignore_file) as f:
-                ignore_patterns = f.readlines()
-
-            included_files = filter_files(
-                local_path, ignore_patterns, include_dirs=True
-            )
-
-        counter = 0
-        for f in Path(local_path).rglob("*"):
-            relative_path = f.relative_to(local_path)
-            if included_files and str(relative_path) not in included_files:
-                continue
-
-            if to_path.endswith("/"):
-                fpath = to_path + relative_path.as_posix()
-            else:
-                fpath = to_path + "/" + relative_path.as_posix()
-
-            if f.is_dir():
-                pass
-            else:
-                f = f.as_posix()
-                if overwrite:
-                    self.filesystem.put_file(f, fpath, overwrite=True)
-                else:
-                    self.filesystem.put_file(f, fpath)
-
-                counter += 1
-
-        return counter
+        pass
 
     async def aread_path(self, path: str) -> bytes:
-        path = self._resolve_path(path)
-
-        with self.filesystem.open(path, "rb") as file:
-            content = await run_sync_in_worker_thread(file.read)
-
-        return content
+        pass
 
     @async_dispatch(aread_path)
     def read_path(self, path: str) -> bytes:
-        path = self._resolve_path(path)
-
-        with self.filesystem.open(path, "rb") as file:
-            content = file.read()
-
-        return content
+        pass
 
     async def awrite_path(self, path: str, content: bytes) -> str:
-        path = self._resolve_path(path)
-        dirpath = path[: path.rindex("/")]
-
-        if self.basepath.startswith("smb://"):
-            parsed = urllib.parse.urlparse(dirpath)
-            dirpath = parsed.path
-
-        self.filesystem.makedirs(dirpath, exist_ok=True)
-
-        with self.filesystem.open(path, "wb") as file:
-            await run_sync_in_worker_thread(file.write, content)
-        return path
+        pass
 
     @async_dispatch(awrite_path)
     def write_path(self, path: str, content: bytes) -> str:
-        path = self._resolve_path(path)
-        dirpath = path[: path.rindex("/")]
-
-        if self.basepath.startswith("smb://"):
-            parsed = urllib.parse.urlparse(dirpath)
-            dirpath = parsed.path
-
-        self.filesystem.makedirs(dirpath, exist_ok=True)
-
-        with self.filesystem.open(path, "wb") as file:
-            file.write(content)
-        return path
+        pass
 
     @property
     def filesystem(self) -> fsspec.AbstractFileSystem:
-        if not self._filesystem:
-            scheme, _, _, _, _ = urllib.parse.urlsplit(self.basepath)
-
-            try:
-                self._filesystem = fsspec.filesystem(scheme, **self.settings)
-            except ImportError as exc:
-                # The path is a remote file system that uses a lib that is not installed
-                raise RuntimeError(
-                    f"File system created with scheme {scheme!r} from base path "
-                    f"{self.basepath!r} could not be created. "
-                    "You are likely missing a Python module required to use the given "
-                    "storage protocol."
-                ) from exc
-
-        return self._filesystem
+        pass
 
 
 class SMB(WritableFileSystem, WritableDeploymentStorage):
@@ -692,24 +324,11 @@ class SMB(WritableFileSystem, WritableDeploymentStorage):
 
     @property
     def basepath(self) -> str:
-        return f"smb://{self.smb_host.rstrip('/')}/{self.share_path.lstrip('/')}"
+        pass
 
     @property
     def filesystem(self) -> RemoteFileSystem:
-        settings = {}
-        if self.smb_username:
-            settings["username"] = self.smb_username.get_secret_value()
-        if self.smb_password:
-            settings["password"] = self.smb_password.get_secret_value()
-        if self.smb_host:
-            settings["host"] = self.smb_host
-        if self.smb_port:
-            settings["port"] = self.smb_port
-        self._remote_file_system = RemoteFileSystem(
-            basepath=f"smb://{self.smb_host.rstrip('/')}/{self.share_path.lstrip('/')}",
-            settings=settings,
-        )
-        return self._remote_file_system
+        pass
 
     async def aget_directory(
         self, from_path: Optional[str] = None, local_path: Optional[str] = None
@@ -718,9 +337,7 @@ class SMB(WritableFileSystem, WritableDeploymentStorage):
         Downloads a directory from a given remote path to a local directory.
         Defaults to downloading the entire contents of the block's basepath to the current working directory.
         """
-        return await self.filesystem.aget_directory(
-            from_path=from_path, local_path=local_path
-        )
+        pass
 
     @async_dispatch(aget_directory)
     def get_directory(
@@ -730,7 +347,7 @@ class SMB(WritableFileSystem, WritableDeploymentStorage):
         Downloads a directory from a given remote path to a local directory.
         Defaults to downloading the entire contents of the block's basepath to the current working directory.
         """
-        return self.filesystem.get_directory(from_path=from_path, local_path=local_path)
+        pass
 
     async def aput_directory(
         self,
@@ -742,12 +359,7 @@ class SMB(WritableFileSystem, WritableDeploymentStorage):
         Uploads a directory from a given local path to a remote directory.
         Defaults to uploading the entire contents of the current working directory to the block's basepath.
         """
-        return await self.filesystem.aput_directory(
-            local_path=local_path,
-            to_path=to_path,
-            ignore_file=ignore_file,
-            overwrite=False,
-        )
+        pass
 
     @async_dispatch(aput_directory)
     def put_directory(
@@ -760,26 +372,21 @@ class SMB(WritableFileSystem, WritableDeploymentStorage):
         Uploads a directory from a given local path to a remote directory.
         Defaults to uploading the entire contents of the current working directory to the block's basepath.
         """
-        return self.filesystem.put_directory(
-            local_path=local_path,
-            to_path=to_path,
-            ignore_file=ignore_file,
-            overwrite=False,
-        )
+        pass
 
     async def aread_path(self, path: str) -> bytes:
-        return await self.filesystem.aread_path(path)
+        pass
 
     @async_dispatch(aread_path)
     def read_path(self, path: str) -> bytes:
-        return self.filesystem.read_path(path)
+        pass
 
     async def awrite_path(self, path: str, content: bytes) -> str:
-        return await self.filesystem.awrite_path(path=path, content=content)
+        pass
 
     @async_dispatch(awrite_path)
     def write_path(self, path: str, content: bytes) -> str:
-        return self.filesystem.write_path(path=path, content=content)
+        pass
 
 
 class NullFileSystem(BaseModel):

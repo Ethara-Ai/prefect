@@ -24,14 +24,10 @@ class LimitManager:
         self._started = False
 
     async def __aenter__(self) -> "LimitManager":
-        if self._limit is not None:
-            self._limiter = anyio.CapacityLimiter(self._limit)
-        self._started = True
-        return self
+        pass
 
     async def __aexit__(self, *_: Any) -> None:
-        self._limiter = None
-        self._started = False
+        pass
 
     def acquire(self) -> UUID:
         """Acquire a concurrency slot and return a release token.
@@ -39,35 +35,14 @@ class LimitManager:
         Returns a UUID token on success. Raises `anyio.WouldBlock` if at capacity.
         When limit=None, returns a sentinel UUID (no limiter interaction).
         """
-        if not self._started and self._limit is not None:
-            raise RuntimeError(
-                "LimitManager must be entered as an async context manager"
-                " before calling acquire()"
-            )
-        token = uuid4()
-        if self._limiter is None:
-            self._logger.debug(
-                "No concurrency limit configured, returning sentinel token"
-            )
-            return token
-        self._limiter.acquire_on_behalf_of_nowait(token)
-        self._logger.debug(
-            "Limit slot acquired (token=%s, borrowed=%s/%s)",
-            token,
-            self._limiter.borrowed_tokens,
-            self._limiter.total_tokens,
-        )
-        return token
+        pass
 
     def release(self, token: UUID) -> None:
         """Release a previously acquired slot.
 
         When limit=None (sentinel token), this is a no-op.
         """
-        if self._limiter is None:
-            return
-        self._limiter.release_on_behalf_of(token)
-        self._logger.debug("Limit slot released (token=%s)", token)
+        pass
 
     def acquire_for_flow_run(self, flow_run_id: UUID) -> bool:
         """Acquire a slot using flow_run_id as borrower identity.
@@ -76,28 +51,15 @@ class LimitManager:
         borrowers (same flow_run_id already holding a slot) and
         anyio.WouldBlock (no capacity).
         """
-        if self._limiter is None:
-            return True
-        try:
-            self._limiter.acquire_on_behalf_of_nowait(flow_run_id)
-            return True
-        except RuntimeError as exc:
-            if "already holding" in str(exc):
-                return False
-            raise
-        except anyio.WouldBlock:
-            return False
+        pass
 
     def release_for_flow_run(self, flow_run_id: UUID) -> None:
         """Release a slot held by flow_run_id."""
-        if self._limiter is not None:
-            self._limiter.release_on_behalf_of(flow_run_id)
+        pass
 
     def has_slots_available(self) -> bool:
         """Return True if concurrency slots are available.
 
         Returns True when limit=None (unlimited capacity).
         """
-        if not self._limiter:
-            return True
-        return self._limiter.available_tokens > 0
+        pass

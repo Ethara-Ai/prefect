@@ -42,11 +42,4 @@ class BundleExecutionStarter:
         flow_run: FlowRun,
         task_status: anyio.abc.TaskStatus[ProcessHandle] = anyio.TASK_STATUS_IGNORED,
     ) -> None:
-        process = execute_bundle_in_subprocess(
-            self._bundle,
-            cwd=self._cwd,
-            env=self._env or None,
-        )
-        handle = ProcessHandle(process)
-        task_status.started(handle)  # signal BEFORE blocking join
-        await anyio.to_thread.run_sync(process.join)  # SpawnProcess.join is sync
+        pass

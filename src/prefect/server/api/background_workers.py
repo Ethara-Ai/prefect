@@ -60,26 +60,4 @@ async def background_worker(
     ephemeral: bool = False,
     webserver_only: bool = False,
 ) -> AsyncGenerator[None, None]:
-    worker_task: asyncio.Task[None] | None = None
-    async with Worker(docket) as worker:
-        # Register background task functions
-        docket.register_collection(
-            "prefect.server.api.background_workers:task_functions"
-        )
-
-        # Register and schedule enabled perpetual services
-        await register_and_schedule_perpetual_services(
-            docket, ephemeral=ephemeral, webserver_only=webserver_only
-        )
-
-        try:
-            worker_task = asyncio.create_task(worker.run_forever())
-            yield
-
-        finally:
-            if worker_task:
-                worker_task.cancel()
-                try:
-                    await worker_task
-                except asyncio.CancelledError:
-                    pass
+    pass

@@ -16,46 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        CREATE INDEX ix_flow_name_case_insensitive on flow (name COLLATE NOCASE);
-        """
-    )
-    op.execute(
-        """
-        CREATE INDEX ix_flow_run_name_case_insensitive on flow_run (name COLLATE NOCASE);
-        """
-    )
-    op.execute(
-        """
-        CREATE INDEX ix_task_run_name_case_insensitive on task_run (name COLLATE NOCASE);
-        """
-    )
-    op.execute(
-        """
-        CREATE INDEX ix_deployment_name_case_insensitive on deployment (name COLLATE NOCASE);
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        """
-        DROP INDEX ix_flow_name_case_insensitive;
-        """
-    )
-    op.execute(
-        """
-        DROP INDEX ix_flow_run_name_case_insensitive;
-        """
-    )
-    op.execute(
-        """
-        DROP INDEX ix_task_run_name_case_insensitive;
-        """
-    )
-    op.execute(
-        """
-        DROP INDEX ix_deployment_name_case_insensitive;
-        """
-    )
+    pass

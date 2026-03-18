@@ -30,41 +30,13 @@ class ReactiveTriggers(RunInEphemeralServers, Service):
 
     @classmethod
     def service_settings(cls) -> ServicesBaseSetting:
-        return get_current_settings().server.services.triggers
+        pass
 
     async def start(self) -> NoReturn:
-        assert self.consumer_task is None, "Reactive triggers already started"
-        consumer_name = generate_unique_consumer_name("reactive-triggers")
-        logger.info(
-            f"ReactiveTriggers starting with unique consumer name: {consumer_name}"
-        )
-        self.consumer: Consumer = create_consumer(
-            "events",
-            group="reactive-triggers",
-            name=consumer_name,
-            read_batch_size=self.service_settings().read_batch_size,
-        )
-
-        async with triggers.consumer() as handler:
-            self.consumer_task = asyncio.create_task(self.consumer.run(handler))
-            logger.debug("Reactive triggers started")
-
-            try:
-                await self.consumer_task
-            except asyncio.CancelledError:
-                pass
+        pass
 
     async def stop(self) -> None:
-        assert self.consumer_task is not None, "Reactive triggers not started"
-        self.consumer_task.cancel()
-        try:
-            await self.consumer_task
-        except asyncio.CancelledError:
-            pass
-        finally:
-            await self.consumer.cleanup()
-            self.consumer_task = None
-        logger.debug("Reactive triggers stopped")
+        pass
 
 
 @perpetual_service(
@@ -78,4 +50,4 @@ async def evaluate_proactive_triggers_periodic(
     ),
 ) -> None:
     """Evaluate proactive automation triggers on a periodic schedule."""
-    await triggers.evaluate_proactive_triggers()
+    pass

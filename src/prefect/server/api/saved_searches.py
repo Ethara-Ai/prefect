@@ -28,21 +28,7 @@ async def create_saved_search(
     If a saved search with the same name already exists, the saved search's fields are
     replaced.
     """
-
-    # hydrate the input model into a full model
-    saved_search = schemas.core.SavedSearch(**saved_search.model_dump())
-
-    right_now = now("UTC")
-
-    async with db.session_context(begin_transaction=True) as session:
-        model = await models.saved_searches.create_saved_search(
-            session=session, saved_search=saved_search
-        )
-
-    if model.created >= right_now:
-        response.status_code = status.HTTP_201_CREATED
-
-    return model
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -53,15 +39,7 @@ async def read_saved_search(
     """
     Get a saved search by id.
     """
-    async with db.session_context() as session:
-        saved_search = await models.saved_searches.read_saved_search(
-            session=session, saved_search_id=saved_search_id
-        )
-    if not saved_search:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Saved search not found"
-        )
-    return saved_search
+    pass
 
 
 @router.post("/filter")
@@ -73,12 +51,7 @@ async def read_saved_searches(
     """
     Query for saved searches.
     """
-    async with db.session_context() as session:
-        return await models.saved_searches.read_saved_searches(
-            session=session,
-            offset=offset,
-            limit=limit,
-        )
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -89,11 +62,4 @@ async def delete_saved_search(
     """
     Delete a saved search by id.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.saved_searches.delete_saved_search(
-            session=session, saved_search_id=saved_search_id
-        )
-    if not result:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Saved search not found"
-        )
+    pass

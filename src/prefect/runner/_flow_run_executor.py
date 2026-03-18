@@ -97,67 +97,7 @@ class FlowRunExecutor:
         AND capture it locally for exit-code inspection after the process
         exits.
         """
-        handle: ProcessHandle | None = None
-        try:
-            # Step 1: propose pending — abort if server rejects
-            if not await self._state_proposer.propose_pending(self._flow_run):
-                return
-
-            # Step 2: already-cancelled precheck
-            if self._flow_run.state and self._flow_run.state.is_cancelled():
-                self._logger.info(
-                    "Flow run '%s' is already in Cancelled state, skipping.",
-                    self._flow_run.id,
-                )
-                return
-
-            # Steps 3-5: start process, signal handle early, block until exit.
-            #
-            # The starter calls task_status.started(handle) BEFORE blocking on
-            # process exit (see ProcessStarter contract).  We wrap task_status
-            # so that:
-            #   a) the handle is forwarded to *our* caller immediately, and
-            #   b) we capture it locally for exit-code inspection afterwards.
-            #
-            # starter.start() blocks until the process exits, so everything
-            # after this await runs only once the process is done.
-            handle = await self._start_process(task_status)
-
-        except Exception as exc:
-            self._logger.exception(
-                "Flow run '%s' could not start: %s",
-                self._flow_run.id,
-                exc,
-            )
-            await self._state_proposer.propose_crashed(
-                self._flow_run,
-                message=f"Flow run could not start: {exc}",
-            )
-            return
-        finally:
-            # Step 6: remove handle from process_manager
-            if handle is not None:
-                await self._process_manager.remove(self._flow_run.id)
-
-        # Step 7: interpret exit code and propose terminal state
-        exit_code = handle.returncode if handle else None
-        if exit_code is not None and exit_code != 0:
-            info = get_infrastructure_exit_info(exit_code)
-            msg = f"Process exited with status code: {exit_code}. {info.explanation}"
-            self._logger.log(
-                info.log_level, msg, extra={"flow_run_id": self._flow_run.id}
-            )
-            if info.resolution:
-                self._logger.info(
-                    info.resolution,
-                    extra={"flow_run_id": self._flow_run.id},
-                )
-            crashed_state = await self._state_proposer.propose_crashed(
-                self._flow_run, message=msg
-            )
-            # Step 8: run crashed hooks
-            if crashed_state is not None:
-                await self._hook_runner.run_crashed_hooks(self._flow_run, crashed_state)
+        pass
 
     async def _start_process(
         self,
@@ -174,24 +114,4 @@ class FlowRunExecutor:
 
         Returns the `ProcessHandle` after the process has exited.
         """
-        captured_handle: ProcessHandle | None = None
-
-        async def _run_starter(
-            *, task_status: anyio.abc.TaskStatus[ProcessHandle]
-        ) -> None:
-            await self._starter.start(self._flow_run, task_status=task_status)
-
-        async with anyio.create_task_group() as inner_tg:
-            # inner_tg.start() returns when starter calls task_status.started(handle)
-            captured_handle = await inner_tg.start(_run_starter)
-
-            # Handle is now available; process is still running
-            await self._process_manager.add(self._flow_run.id, captured_handle)
-            outer_task_status.started(captured_handle)
-
-            # inner_tg waits for _run_starter to complete (process exits)
-
-        assert captured_handle is not None, (
-            "Starter did not call task_status.started() -- violates ProcessStarter contract"
-        )
-        return captured_handle
+        pass

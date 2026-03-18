@@ -90,87 +90,16 @@ class TaskRunWaiter:
         """
         Start the TaskRunWaiter service.
         """
-        if self._started:
-            return
-        self.logger.debug("Starting TaskRunWaiter")
-        loop_thread = get_global_loop()
-
-        if not asyncio.get_running_loop() == loop_thread.loop:
-            raise RuntimeError("TaskRunWaiter must run on the global loop thread.")
-
-        self._loop = loop_thread.loop
-        if TYPE_CHECKING:
-            assert self._loop is not None
-
-        consumer_started = asyncio.Event()
-        self._consumer_task = self._loop.create_task(
-            self._consume_events(consumer_started)
-        )
-        asyncio.run_coroutine_threadsafe(consumer_started.wait(), self._loop)
-
-        loop_thread.add_shutdown_call(create_call(self.stop))
-        atexit.register(self.stop)
-        self._started = True
+        pass
 
     async def _consume_events(self, consumer_started: asyncio.Event):
-        async with get_events_subscriber(
-            filter=EventFilter(
-                event=EventNameFilter(
-                    name=[
-                        f"prefect.task-run.{state.name.title()}"
-                        for state in TERMINAL_STATES
-                    ],
-                )
-            )
-        ) as subscriber:
-            consumer_started.set()
-            async for event in subscriber:
-                try:
-                    self.logger.debug(
-                        f"Received event: {event.resource['prefect.resource.id']}"
-                    )
-                    task_run_id = uuid.UUID(
-                        event.resource["prefect.resource.id"].replace(
-                            "prefect.task-run.", ""
-                        )
-                    )
-
-                    # Extract the state from the event
-                    # All events should have validated_state since we don't support
-                    # new clients with old servers
-                    state_data = State.model_validate(
-                        {
-                            "id": event.id,
-                            "timestamp": event.occurred,
-                            **event.payload["validated_state"],
-                        }
-                    )
-                    state_data.state_details.task_run_id = task_run_id
-
-                    with self._observed_completed_task_runs_lock:
-                        # Cache the state for a short period of time to avoid
-                        # unnecessary waits
-                        self._observed_completed_task_runs[task_run_id] = state_data
-                    with self._completion_events_lock:
-                        # Set the event for the task run ID if it is in the cache
-                        # so the waiter can wake up the waiting coroutine
-                        if task_run_id in self._completion_events:
-                            self._completion_events[task_run_id].set()
-                        if task_run_id in self._completion_callbacks:
-                            self._completion_callbacks[task_run_id]()
-                except Exception as exc:
-                    self.logger.error(f"Error processing event: {exc}")
+        pass
 
     def stop(self) -> None:
         """
         Stop the TaskRunWaiter service.
         """
-        self.logger.debug("Stopping TaskRunWaiter")
-        if self._consumer_task:
-            self._consumer_task.cancel()
-            self._consumer_task = None
-        self.__class__._instance = None
-        self._started = False
+        pass
 
     @classmethod
     async def wait_for_task_run(
@@ -190,40 +119,7 @@ class TaskRunWaiter:
         Returns:
             The final state of the task run if available, None otherwise.
         """
-        instance = cls.instance()
-        with instance._observed_completed_task_runs_lock:
-            if task_run_id in instance._observed_completed_task_runs:
-                return instance._observed_completed_task_runs[task_run_id]
-
-        # Need to create event in loop thread to ensure it can be set
-        # from the loop thread
-        finished_event = await from_async.wait_for_call_in_loop_thread(
-            create_call(asyncio.Event)
-        )
-        with instance._completion_events_lock:
-            # Cache the event for the task run ID so the consumer can set it
-            # when the event is received
-            instance._completion_events[task_run_id] = finished_event
-
-        try:
-            # Now check one more time whether the task run arrived before we start to
-            # wait on it, in case it came in while we were setting up the event above.
-            with instance._observed_completed_task_runs_lock:
-                if task_run_id in instance._observed_completed_task_runs:
-                    return instance._observed_completed_task_runs[task_run_id]
-
-            with anyio.move_on_after(delay=timeout):
-                await from_async.wait_for_call_in_loop_thread(
-                    create_call(finished_event.wait)
-                )
-
-            # After waiting, retrieve the state from the cache
-            with instance._observed_completed_task_runs_lock:
-                return instance._observed_completed_task_runs.get(task_run_id)
-        finally:
-            with instance._completion_events_lock:
-                # Remove the event from the cache after it has been waited on
-                instance._completion_events.pop(task_run_id, None)
+        pass
 
     @classmethod
     def add_done_callback(
@@ -236,34 +132,15 @@ class TaskRunWaiter:
             task_run_id: The ID of the task run to wait for.
             callback: The callback to call when the task run finishes.
         """
-        instance = cls.instance()
-        with instance._observed_completed_task_runs_lock:
-            if task_run_id in instance._observed_completed_task_runs:
-                callback()
-                return
-
-        with instance._completion_events_lock:
-            # Cache the event for the task run ID so the consumer can set it
-            # when the event is received
-            instance._completion_callbacks[task_run_id] = callback
+        pass
 
     @classmethod
     def instance(cls) -> Self:
         """
         Get the singleton instance of TaskRunWaiter.
         """
-        with cls._instance_lock:
-            if cls._instance is None:
-                cls._instance = cls._new_instance()
-            return cls._instance
+        pass
 
     @classmethod
     def _new_instance(cls):
-        instance = cls()
-
-        if threading.get_ident() == get_global_loop().thread.ident:
-            instance.start()
-        else:
-            from_sync.call_soon_in_loop_thread(create_call(instance.start)).result()
-
-        return instance
+        pass

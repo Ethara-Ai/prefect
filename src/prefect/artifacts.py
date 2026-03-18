@@ -57,29 +57,7 @@ class Artifact(ArtifactRequest):
         Returns:
             The created artifact.
         """
-
-        local_client_context = asyncnullcontext(client) if client else get_client()
-        async with local_client_context as client:
-            task_run_id, flow_run_id = get_task_and_flow_run_ids()
-
-            try:
-                get_run_context()
-            except MissingContextError:
-                warnings.warn(
-                    "Artifact creation outside of a flow or task run is deprecated and will be removed in a later version.",
-                    FutureWarning,
-                )
-
-            return await client.create_artifact(
-                artifact=ArtifactRequest(
-                    type=self.type,
-                    key=self.key,
-                    description=self.description,
-                    task_run_id=self.task_run_id or task_run_id,
-                    flow_run_id=self.flow_run_id or flow_run_id,
-                    data=await self.aformat(),
-                )
-            )
+        pass
 
     @async_dispatch(acreate)
     def create(
@@ -95,29 +73,7 @@ class Artifact(ArtifactRequest):
         Returns:
             The created artifact.
         """
-
-        # Create sync client since this is a sync method.
-        sync_client = get_client(sync_client=True)
-        task_run_id, flow_run_id = get_task_and_flow_run_ids()
-
-        try:
-            get_run_context()
-        except MissingContextError:
-            warnings.warn(
-                "Artifact creation outside of a flow or task run is deprecated and will be removed in a later version.",
-                FutureWarning,
-            )
-
-        return sync_client.create_artifact(
-            artifact=ArtifactRequest(
-                type=self.type,
-                key=self.key,
-                description=self.description,
-                task_run_id=self.task_run_id or task_run_id,
-                flow_run_id=self.flow_run_id or flow_run_id,
-                data=cast(str, self.format(_sync=True)),  # pyright: ignore[reportCallIssue] _sync is valid because .format is wrapped in async_dispatch
-            )
-        )
+        pass
 
     @classmethod
     async def aget(
@@ -135,18 +91,7 @@ class Artifact(ArtifactRequest):
         Returns:
             The artifact (if found).
         """
-
-        local_client_context = asyncnullcontext(client) if client else get_client()
-        async with local_client_context as client:
-            filter_key_value = None if key is None else [key]
-            artifacts = await client.read_artifacts(
-                limit=1,
-                sort=ArtifactSort.UPDATED_DESC,
-                artifact_filter=ArtifactFilter(
-                    key=ArtifactFilterKey(any_=filter_key_value)
-                ),
-            )
-            return None if not artifacts else artifacts[0]
+        pass
 
     @classmethod
     @async_dispatch(aget)
@@ -163,19 +108,7 @@ class Artifact(ArtifactRequest):
         Returns:
             The artifact (if found).
         """
-
-        # Create sync client since this is a sync method.
-        sync_client = get_client(sync_client=True)
-
-        filter_key_value = None if key is None else [key]
-        artifacts = sync_client.read_artifacts(
-            limit=1,
-            sort=ArtifactSort.UPDATED_DESC,
-            artifact_filter=ArtifactFilter(
-                key=ArtifactFilterKey(any_=filter_key_value)
-            ),
-        )
-        return None if not artifacts else artifacts[0]
+        pass
 
     @classmethod
     async def aget_or_create(
@@ -199,13 +132,7 @@ class Artifact(ArtifactRequest):
         Returns:
             The artifact, either retrieved or created.
         """
-        artifact = await cls.aget(key, client)
-        if artifact:
-            return artifact, False
-
-        new_artifact = cls(key=key, description=description, data=data, **kwargs)
-        created_artifact = await new_artifact.acreate(client)
-        return created_artifact, True
+        pass
 
     @classmethod
     @async_dispatch(aget_or_create)
@@ -230,24 +157,15 @@ class Artifact(ArtifactRequest):
         Returns:
             The artifact, either retrieved or created.
         """
-        artifact = cast(ArtifactResponse, cls.get(key, _sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .get is wrapped in async_dispatch
-        if artifact:
-            return artifact, False
-
-        new_artifact = cls(key=key, description=description, data=data, **kwargs)
-        created_artifact = cast(
-            ArtifactResponse,
-            new_artifact.create(_sync=True),  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-        )
-        return created_artifact, True
+        pass
 
     # TODO: Remove this when we remove async_dispatch because it doesn't need to be async
     async def aformat(self) -> str | float | int | dict[str, Any]:
-        return json.dumps(self.data)
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> str | float | int | dict[str, Any]:
-        return json.dumps(self.data)
+        pass
 
 
 class LinkArtifact(Artifact):
@@ -256,18 +174,14 @@ class LinkArtifact(Artifact):
     type: Optional[str] = "markdown"
 
     def _format(self) -> str:
-        return (
-            f"[{self.link_text}]({self.link})"
-            if self.link_text
-            else f"[{self.link}]({self.link})"
-        )
+        pass
 
     async def aformat(self) -> str:
-        return self._format()
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> str:
-        return self._format()
+        pass
 
 
 class MarkdownArtifact(Artifact):
@@ -275,11 +189,11 @@ class MarkdownArtifact(Artifact):
     type: Optional[str] = "markdown"
 
     async def aformat(self) -> str:
-        return self.markdown
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> str:
-        return self.markdown
+        pass
 
 
 class TableArtifact(Artifact):
@@ -294,21 +208,14 @@ class TableArtifact(Artifact):
         Sanitize NaN values in a given item.
         The item can be a dict, list or float.
         """
-        if isinstance(item, list):
-            return [cls._sanitize(sub_item) for sub_item in item]
-        elif isinstance(item, dict):
-            return {k: cls._sanitize(v) for k, v in item.items()}
-        elif isinstance(item, float) and math.isnan(item):
-            return None
-        else:
-            return item
+        pass
 
     async def aformat(self) -> str:
-        return json.dumps(self._sanitize(self.table))
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> str:
-        return json.dumps(self._sanitize(self.table))
+        pass
 
 
 class ProgressArtifact(Artifact):
@@ -317,23 +224,14 @@ class ProgressArtifact(Artifact):
 
     def _format(self) -> float:
         # Ensure progress is between 0 and 100
-        min_progress = 0.0
-        max_progress = 100.0
-        if self.progress < min_progress or self.progress > max_progress:
-            logger.warning(
-                f"ProgressArtifact received an invalid value, Progress: {self.progress}%"
-            )
-            self.progress = max(min_progress, min(self.progress, max_progress))
-            logger.warning(f"Interpreting as {self.progress}% progress")
-
-        return self.progress
+        pass
 
     async def aformat(self) -> float:
-        return self._format()
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> float:
-        return self._format()
+        pass
 
 
 class ImageArtifact(Artifact):
@@ -348,7 +246,7 @@ class ImageArtifact(Artifact):
     type: Optional[str] = "image"
 
     async def aformat(self) -> str:
-        return self.image_url
+        pass
 
     @async_dispatch(aformat)
     def format(self) -> str:
@@ -359,7 +257,7 @@ class ImageArtifact(Artifact):
         Returns:
             str: The image URL.
         """
-        return self.image_url
+        pass
 
 
 async def acreate_link_artifact(
@@ -384,15 +282,7 @@ async def acreate_link_artifact(
     Returns:
         The table artifact ID.
     """
-    new_artifact = LinkArtifact(
-        key=key,
-        description=description,
-        link=link,
-        link_text=link_text,
-    )
-    artifact = await new_artifact.acreate(client)
-
-    return artifact.id
+    pass
 
 
 @async_dispatch(acreate_link_artifact)
@@ -435,15 +325,7 @@ def create_link_artifact(
         my_flow()
         ```
     """
-    new_artifact = LinkArtifact(
-        key=key,
-        description=description,
-        link=link,
-        link_text=link_text,
-    )
-    artifact = cast(ArtifactResponse, new_artifact.create(_sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-
-    return artifact.id
+    pass
 
 
 async def acreate_markdown_artifact(
@@ -464,14 +346,7 @@ async def acreate_markdown_artifact(
     Returns:
         The table artifact ID.
     """
-    new_artifact = MarkdownArtifact(
-        key=key,
-        description=description,
-        markdown=markdown,
-    )
-    artifact = await new_artifact.acreate()
-
-    return artifact.id
+    pass
 
 
 @async_dispatch(acreate_markdown_artifact)
@@ -509,14 +384,7 @@ def create_markdown_artifact(
         my_flow()
         ```
     """
-    new_artifact = MarkdownArtifact(
-        key=key,
-        description=description,
-        markdown=markdown,
-    )
-    artifact = cast(ArtifactResponse, new_artifact.create(_sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-
-    return artifact.id
+    pass
 
 
 async def acreate_table_artifact(
@@ -537,15 +405,7 @@ async def acreate_table_artifact(
     Returns:
         The table artifact ID.
     """
-
-    new_artifact = TableArtifact(
-        key=key,
-        description=description,
-        table=table,
-    )
-    artifact = await new_artifact.acreate()
-
-    return artifact.id
+    pass
 
 
 @async_dispatch(acreate_table_artifact)
@@ -583,15 +443,7 @@ def create_table_artifact(
         my_flow()
         ```
     """
-
-    new_artifact = TableArtifact(
-        key=key,
-        description=description,
-        table=table,
-    )
-    artifact = cast(ArtifactResponse, new_artifact.create(_sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-
-    return artifact.id
+    pass
 
 
 async def acreate_progress_artifact(
@@ -612,15 +464,7 @@ async def acreate_progress_artifact(
     Returns:
         The progress artifact ID.
     """
-
-    new_artifact = ProgressArtifact(
-        key=key,
-        description=description,
-        progress=progress,
-    )
-    artifact = await new_artifact.acreate()
-
-    return artifact.id
+    pass
 
 
 @async_dispatch(acreate_progress_artifact)
@@ -642,15 +486,7 @@ def create_progress_artifact(
     Returns:
         The progress artifact ID.
     """
-
-    new_artifact = ProgressArtifact(
-        key=key,
-        description=description,
-        progress=progress,
-    )
-    artifact = cast(ArtifactResponse, new_artifact.create(_sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-
-    return artifact.id
+    pass
 
 
 async def aupdate_progress_artifact(
@@ -670,28 +506,7 @@ async def aupdate_progress_artifact(
     Returns:
         The progress artifact ID.
     """
-
-    local_client_context = nullcontext(client) if client else get_client()
-    async with local_client_context as client:
-        artifact = ProgressArtifact(
-            description=description,
-            progress=progress,
-        )
-        update = (
-            ArtifactUpdate(
-                description=artifact.description,
-                data=await artifact.aformat(),
-            )
-            if description
-            else ArtifactUpdate(data=await artifact.aformat())
-        )
-
-        await client.update_artifact(
-            artifact_id=artifact_id,
-            artifact=update,
-        )
-
-        return artifact_id
+    pass
 
 
 @async_dispatch(aupdate_progress_artifact)
@@ -712,28 +527,7 @@ def update_progress_artifact(
     Returns:
         The progress artifact ID.
     """
-
-    sync_client = get_client(sync_client=True)
-
-    artifact = ProgressArtifact(
-        description=description,
-        progress=progress,
-    )
-    update = (
-        ArtifactUpdate(
-            description=artifact.description,
-            data=cast(float, artifact.format(_sync=True)),  # pyright: ignore[reportCallIssue] _sync is valid because .format is wrapped in async_dispatch
-        )
-        if description
-        else ArtifactUpdate(data=cast(float, artifact.format(_sync=True)))  # pyright: ignore[reportCallIssue] _sync is valid because .format is wrapped in async_dispatch
-    )
-
-    sync_client.update_artifact(
-        artifact_id=artifact_id,
-        artifact=update,
-    )
-
-    return artifact_id
+    pass
 
 
 async def acreate_image_artifact(
@@ -754,15 +548,7 @@ async def acreate_image_artifact(
     Returns:
         The image artifact ID.
     """
-
-    new_artifact = ImageArtifact(
-        key=key,
-        description=description,
-        image_url=image_url,
-    )
-    artifact = await new_artifact.acreate()
-
-    return artifact.id
+    pass
 
 
 @async_dispatch(acreate_image_artifact)
@@ -784,12 +570,4 @@ def create_image_artifact(
     Returns:
         The image artifact ID.
     """
-
-    new_artifact = ImageArtifact(
-        key=key,
-        description=description,
-        image_url=image_url,
-    )
-    artifact = cast(ArtifactResponse, new_artifact.create(_sync=True))  # pyright: ignore[reportCallIssue] _sync is valid because .create is wrapped in async_dispatch
-
-    return artifact.id
+    pass

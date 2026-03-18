@@ -17,18 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment_schedule", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("max_active_runs", sa.Integer(), nullable=True))
-        batch_op.add_column(
-            sa.Column("max_scheduled_runs", sa.Integer(), nullable=True)
-        )
-        batch_op.add_column(
-            sa.Column("catchup", sa.Boolean(), server_default="0", nullable=False)
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment_schedule", schema=None) as batch_op:
-        batch_op.drop_column("catchup")
-        batch_op.drop_column("max_scheduled_runs")
-        batch_op.drop_column("max_active_runs")
+    pass

@@ -33,8 +33,7 @@ logger: "logging.Logger" = get_logger(__name__)
 def split_logs_into_batches(
     logs: Sequence[schemas.actions.LogCreate],
 ) -> Generator[Tuple[LogCreate, ...], None, None]:
-    for batch in batched_iterable(logs, LOG_BATCH_SIZE):
-        yield batch
+    pass
 
 
 def _sanitize_log_strings(log: LogCreate) -> LogCreate:
@@ -44,13 +43,7 @@ def _sanitize_log_strings(log: LogCreate) -> LogCreate:
     ``CharacterNotInRepertoireError``.  Rather than letting the INSERT
     fail, we replace them here so the rest of the log record is preserved.
     """
-    sanitized_message = log.message.replace("\x00", "")
-    sanitized_name = log.name.replace("\x00", "")
-    if sanitized_message != log.message or sanitized_name != log.name:
-        return log.model_copy(
-            update={"message": sanitized_message, "name": sanitized_name}
-        )
-    return log
+    pass
 
 
 @db_injector
@@ -67,24 +60,7 @@ async def create_logs(
     Returns:
         None
     """
-    try:
-        logs = [_sanitize_log_strings(log) for log in logs]
-        full_logs = [schemas.core.Log(**log.model_dump()) for log in logs]
-        await session.execute(
-            db.queries.insert(db.Log).values(
-                [log.model_dump(exclude={"created", "updated"}) for log in full_logs]
-            )
-        )
-        await messaging.publish_logs(full_logs)
-
-    except RuntimeError as exc:
-        if "can't create new thread at interpreter shutdown" in str(exc):
-            # Background logs sometimes fail to write when the interpreter is shutting down.
-            # This is a known issue in Python 3.12.2 that can be ignored and is fixed in Python 3.12.3.
-            # see e.g. https://github.com/python/cpython/issues/113964
-            logger.debug("Received event during interpreter shutdown, ignoring")
-        else:
-            raise
+    pass
 
 
 @db_injector
@@ -110,13 +86,7 @@ async def read_logs(
     Returns:
         List[orm_models.Log]: the matching logs
     """
-    query = select(db.Log).order_by(*sort.as_sql_sort()).offset(offset).limit(limit)
-
-    if log_filter:
-        query = query.where(log_filter.as_sql_filter())
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 @db_injector
@@ -125,6 +95,4 @@ async def delete_logs(
     session: AsyncSession,
     log_filter: schemas.filters.LogFilter,
 ) -> int:
-    query = delete(db.Log).where(log_filter.as_sql_filter())
-    result = await session.execute(query)
-    return result.rowcount
+    pass

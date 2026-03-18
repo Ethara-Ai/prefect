@@ -11,4 +11,4 @@ class GenerateEmptySchemaForUserClasses(GenerateJsonSchema):
     def is_instance_schema(
         self, schema: core_schema.IsInstanceSchema
     ) -> JsonSchemaValue:
-        return {}
+        pass

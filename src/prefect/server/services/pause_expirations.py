@@ -24,26 +24,7 @@ async def fail_expired_pause(
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
     """Mark a single expired paused flow run as failed (docket task)."""
-    async with db.session_context(begin_transaction=True) as session:
-        result = await session.execute(
-            sa.select(db.FlowRun).where(db.FlowRun.id == flow_run_id)
-        )
-        flow_run = result.scalar_one_or_none()
-
-        if not flow_run:
-            return
-
-        if (
-            flow_run.state is not None
-            and flow_run.state.state_details.pause_timeout is not None
-            and flow_run.state.state_details.pause_timeout < now("UTC")
-        ):
-            await models.flow_runs.set_flow_run_state(
-                session=session,
-                flow_run_id=flow_run.id,
-                state=states.Failed(message="The flow was paused and never resumed."),
-                force=True,
-            )
+    pass
 
 
 @perpetual_service(
@@ -62,24 +43,4 @@ async def monitor_expired_pauses(
     ),
 ) -> None:
     """Monitor for expired paused flow runs and schedule failure tasks."""
-    batch_size = 200
-
-    async with db.session_context() as session:
-        query = (
-            sa.select(db.FlowRun)
-            .where(db.FlowRun.state_type == states.StateType.PAUSED)
-            .limit(batch_size)
-        )
-
-        result = await session.execute(query)
-        runs = result.scalars().all()
-
-        for run in runs:
-            if (
-                run.state is not None
-                and run.state.state_details.pause_timeout is not None
-                and run.state.state_details.pause_timeout < now("UTC")
-            ):
-                await docket.add(fail_expired_pause)(
-                    run.id, str(run.state.state_details.pause_timeout)
-                )
+    pass

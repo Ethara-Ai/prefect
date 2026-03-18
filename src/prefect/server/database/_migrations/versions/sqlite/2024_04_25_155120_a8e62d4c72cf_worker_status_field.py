@@ -19,29 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "last_transitioned_status_at", Timestamp(timezone=True), nullable=True
-            ),
-        )
-        batch_op.add_column(sa.Column("last_status_event_id", UUID(), nullable=True))
-
-    with op.batch_alter_table("worker", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "status",
-                sa.Enum("ONLINE", "OFFLINE", name="worker_status"),
-                server_default="OFFLINE",
-                nullable=False,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("worker", schema=None) as batch_op:
-        batch_op.drop_column("status")
-
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.drop_column("last_transitioned_status_at")
-        batch_op.drop_column("last_status_event_id")
+    pass

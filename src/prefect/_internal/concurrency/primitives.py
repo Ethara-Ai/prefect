@@ -39,21 +39,10 @@ class Event:
         called; instead, notification will be placed on the owning loop of each waiter
         for thread safety.
         """
-        with self._lock:
-            if not self._value:
-                self._value = True
-
-                # We freeze the waiters queue during iteration so removal in `wait()`
-                # does not change the size during iteration. The lock ensures that no
-                # waiters are added until after we finish here.
-                for fut in tuple(self._waiters):
-                    if not fut.done():
-                        # The `asyncio.Future.set_result` method is not thread-safe
-                        # and must be run in the loop that owns the future
-                        call_soon_in_loop(fut._loop, fut.set_result, True)
+        pass
 
     def is_set(self):
-        return self._value
+        pass
 
     async def wait(self) -> Literal[True]:
         """
@@ -62,18 +51,4 @@ class Event:
         If the internal flag is true on entry, return True immediately.
         Otherwise, block until another `set()` is called, then return True.
         """
-        # Taking a sync lock in an async context is generally not recommended, but this
-        # lock should only ever be held very briefly and we need to prevent race
-        # conditions during between `set()` and `wait()`
-        with self._lock:
-            if self._value:
-                return True
-
-            fut: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
-            self._waiters.append(fut)
-
-        try:
-            await fut
-            return True
-        finally:
-            self._waiters.remove(fut)
+        pass

@@ -7,4 +7,4 @@ class TransferSkipped(Exception):
         self.reason = reason
 
     def __str__(self) -> str:
-        return self.reason
+        pass

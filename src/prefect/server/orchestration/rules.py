@@ -125,19 +125,17 @@ class OrchestrationContext(PrefectBaseModel, Generic[T, RP]):
     @property
     def initial_state_type(self) -> Optional[states.StateType]:
         """The state type of `self.initial_state` if it exists."""
-
-        return self.initial_state.type if self.initial_state else None
+        pass
 
     @property
     def proposed_state_type(self) -> Optional[states.StateType]:
         """The state type of `self.proposed_state` if it exists."""
-
-        return self.proposed_state.type if self.proposed_state else None
+        pass
 
     @property
     def validated_state_type(self) -> Optional[states.StateType]:
         """The state type of `self.validated_state` if it exists."""
-        return self.validated_state.type if self.validated_state else None
+        pass
 
     @property
     def run_settings(self) -> RP:
@@ -159,20 +157,7 @@ class OrchestrationContext(PrefectBaseModel, Generic[T, RP]):
         Returns:
             A mutation-safe copy of the `OrchestrationContext`
         """
-
-        safe_copy = self.model_copy()
-
-        safe_copy.initial_state = (
-            self.initial_state.model_copy() if self.initial_state else None
-        )
-        safe_copy.proposed_state = (
-            self.proposed_state.model_copy() if self.proposed_state else None
-        )
-        safe_copy.validated_state = (
-            self.validated_state.model_copy() if self.validated_state else None
-        )
-        safe_copy.parameters = self.parameters.copy()
-        return safe_copy
+        pass
 
     def entry_context(
         self,
@@ -185,9 +170,7 @@ class OrchestrationContext(PrefectBaseModel, Generic[T, RP]):
         to the database. These hooks have a consistent interface which can be generated
         with this method.
         """
-
-        safe_context = self.safe_copy()
-        return safe_context.initial_state, safe_context.proposed_state, safe_context
+        pass
 
     def exit_context(
         self,
@@ -200,9 +183,7 @@ class OrchestrationContext(PrefectBaseModel, Generic[T, RP]):
         to the database. These hooks have a consistent interface which can be generated
         with this method.
         """
-
-        safe_context = self.safe_copy()
-        return safe_context.initial_state, safe_context.validated_state, safe_context
+        pass
 
     async def flow_run(self) -> orm_models.FlowRun | None:
         raise NotImplementedError("Flow run is not supported for this context")
@@ -267,71 +248,14 @@ class FlowOrchestrationContext(
         Returns:
             None
         """
-        # (circular import)
-        from prefect.server.api.server import is_client_retryable_exception
-
-        try:
-            await self._validate_proposed_state()
-            return
-        except Exception as exc:
-            logger.exception("Encountered error during state validation")
-            self.proposed_state: states.State[Any] | None = None
-
-            if is_client_retryable_exception(exc):
-                # Do not capture retryable database exceptions, this exception will be
-                # raised as a 503 in the API layer
-                raise
-
-            reason = f"Error validating state: {exc!r}"
-            self.response_status = SetStateStatus.ABORT
-            self.response_details: StateResponseDetails = StateAbortDetails(
-                reason=reason
-            )
+        pass
 
     @db_injector
     async def _validate_proposed_state(
         self,
         db: PrefectDBInterface,
     ):
-        if self.proposed_state is None:
-            validated_orm_state = self.run.state
-            state_data = None
-            if (
-                self.run.state is not None
-                and self.run.state.result_artifact_id is not None
-            ):
-                # We cannot access `self.run.state.data` directly for unknown reasons
-                artifact = await artifacts.read_artifact(
-                    self.session, self.run.state.result_artifact_id
-                )
-                state_data = artifact.data if artifact else None
-        else:
-            state_payload = self.proposed_state.model_dump_for_orm()
-            state_data: dict[str, Any] | Any | None = state_payload.pop("data", None)
-
-            if state_data is not None and not (
-                isinstance(state_data, dict) and state_data.get("type") == "unpersisted"
-            ):
-                state_result_artifact = core.Artifact.from_result(state_data)
-                state_result_artifact.flow_run_id = self.run.id
-                await artifacts.create_artifact(self.session, state_result_artifact)
-                state_payload["result_artifact_id"] = state_result_artifact.id
-
-            validated_orm_state = db.FlowRunState(
-                flow_run_id=self.run.id,
-                **state_payload,
-            )
-
-        if validated_orm_state:
-            self.session.add(validated_orm_state)
-            self.run.set_state(validated_orm_state)
-
-            await self.session.flush()
-            self.validated_state = states.State.from_orm_without_result(
-                validated_orm_state, with_data=state_data
-            )
-        else:
-            self.validated_state = None
+        pass
 
     def safe_copy(self) -> Self:
         """
@@ -349,20 +273,18 @@ class FlowOrchestrationContext(
         Returns:
             A mutation-safe copy of `FlowOrchestrationContext`
         """
-
-        return super().safe_copy()
+        pass
 
     @property
     def run_settings(self) -> core.FlowRunPolicy:
         """Run-level settings used to orchestrate the state transition."""
-
-        return self.run.empirical_policy
+        pass
 
     async def task_run(self) -> None:
-        return None
+        pass
 
     async def flow_run(self) -> orm_models.FlowRun:
-        return self.run
+        pass
 
 
 class TaskOrchestrationContext(
@@ -424,75 +346,14 @@ class TaskOrchestrationContext(
         Returns:
             None
         """
-        # (circular import)
-        from prefect.server.api.server import is_client_retryable_exception
-
-        try:
-            await self._validate_proposed_state()
-            return
-        except Exception as exc:
-            logger.exception("Encountered error during state validation")
-            self.proposed_state: states.State | None = None
-
-            if is_client_retryable_exception(exc):
-                # Do not capture retryable database exceptions, this exception will be
-                # raised as a 503 in the API layer
-                raise
-
-            reason = f"Error validating state: {exc!r}"
-            self.response_status = SetStateStatus.ABORT
-            self.response_details: StateResponseDetails = StateAbortDetails(
-                reason=reason
-            )
+        pass
 
     @db_injector
     async def _validate_proposed_state(
         self,
         db: PrefectDBInterface,
     ):
-        if self.proposed_state is None:
-            validated_orm_state = self.run.state
-            state_data = None
-            if (
-                self.run.state is not None
-                and self.run.state.result_artifact_id is not None
-            ):
-                # We cannot access `self.run.state.data` directly for unknown reasons
-                artifact = await artifacts.read_artifact(
-                    self.session, self.run.state.result_artifact_id
-                )
-                state_data = artifact.data if artifact else None
-        else:
-            state_payload = self.proposed_state.model_dump_for_orm()
-            state_data: dict[str, Any] | Any | None = state_payload.pop("data", None)
-
-            if state_data is not None and not (
-                isinstance(state_data, dict) and state_data.get("type") == "unpersisted"
-            ):
-                state_result_artifact = core.Artifact.from_result(state_data)
-                state_result_artifact.task_run_id = self.run.id
-
-                if self.run.flow_run_id is not None:
-                    state_result_artifact.flow_run_id = self.run.flow_run_id
-
-                await artifacts.create_artifact(self.session, state_result_artifact)
-                state_payload["result_artifact_id"] = state_result_artifact.id
-
-            validated_orm_state = db.TaskRunState(
-                task_run_id=self.run.id,
-                **state_payload,
-            )
-
-        if validated_orm_state:
-            self.session.add(validated_orm_state)
-            self.run.set_state(validated_orm_state)
-
-            await self.session.flush()
-            self.validated_state = states.State.from_orm_without_result(
-                validated_orm_state, with_data=state_data
-            )
-        else:
-            self.validated_state = None
+        pass
 
     def safe_copy(self) -> Self:
         """
@@ -510,25 +371,18 @@ class TaskOrchestrationContext(
         Returns:
             A mutation-safe copy of `TaskOrchestrationContext`
         """
-
-        return super().safe_copy()
+        pass
 
     @property
     def run_settings(self) -> core.TaskRunPolicy:
         """Run-level settings used to orchestrate the state transition."""
-
-        return self.run.empirical_policy
+        pass
 
     async def task_run(self) -> orm_models.TaskRun:
-        return self.run
+        pass
 
     async def flow_run(self) -> orm_models.FlowRun | None:
-        if self.run.flow_run_id is None:
-            return None
-        return await flow_runs.read_flow_run(
-            session=self.session,
-            flow_run_id=self.run.flow_run_id,
-        )
+        pass
 
 
 class BaseOrchestrationRule(
@@ -643,29 +497,7 @@ class BaseOrchestrationRule(
         `OrchestrationContext` is considered invalid on entry, entering this context
         will do nothing. Otherwise, `self.before_transition` will fire.
         """
-        if await self.invalid():
-            pass
-        else:
-            try:
-                entry_context = self.context.entry_context()
-                await self.before_transition(*entry_context)
-                self.context.rule_signature.append(str(self.__class__))
-            except Exception as before_transition_error:
-                reason = (
-                    f"Aborting orchestration due to error in {self.__class__!r}:"
-                    f" !{before_transition_error!r}"
-                )
-                logger.exception(
-                    f"Error running before-transition hook in rule {self.__class__!r}:"
-                    f" !{before_transition_error!r}"
-                )
-
-                self.context.proposed_state = None
-                self.context.response_status = SetStateStatus.ABORT
-                self.context.response_details = StateAbortDetails(reason=reason)
-                self.context.orchestration_error = before_transition_error
-
-        return self.context
+        pass
 
     async def __aexit__(
         self,
@@ -683,15 +515,7 @@ class BaseOrchestrationRule(
         on exit, the rule will "fizzle" and `self.cleanup` will fire in order to revert
         any side-effects produced by `self.before_transition`.
         """
-
-        exit_context = self.context.exit_context()
-        if await self.invalid():
-            pass
-        elif await self.fizzled():
-            await self.cleanup(*exit_context)
-        else:
-            await self.after_transition(*exit_context)
-            self.context.finalization_signature.append(str(self.__class__))
+        pass
 
     async def before_transition(
         self,
@@ -781,16 +605,7 @@ class BaseOrchestrationRule(
         Returns:
             True if the rules in invalid, False otherwise.
         """
-        # invalid and fizzled states are mutually exclusive,
-        # `_invalid_on_entry` holds this statefulness
-        if self.from_state_type not in self.FROM_STATES:
-            self._invalid_on_entry = True
-        if self.to_state_type not in self.TO_STATES:
-            self._invalid_on_entry = True
-
-        if self._invalid_on_entry is None:
-            self._invalid_on_entry = await self.invalid_transition()
-        return self._invalid_on_entry
+        pass
 
     async def fizzled(self) -> bool:
         """
@@ -803,10 +618,7 @@ class BaseOrchestrationRule(
         Returns:
             True if the rule is fizzled, False otherwise.
         """
-
-        if self._invalid_on_entry:
-            return False
-        return await self.invalid_transition()
+        pass
 
     async def invalid_transition(self) -> bool:
         """
@@ -820,12 +632,7 @@ class BaseOrchestrationRule(
         Returns:
             True if the transition is invalid, False otherwise.
         """
-
-        initial_state_type = self.context.initial_state_type
-        proposed_state_type = self.context.proposed_state_type
-        return (self.from_state_type != initial_state_type) or (
-            self.to_state_type != proposed_state_type
-        )
+        pass
 
     async def reject_transition(
         self, state: Optional[states.State], reason: str
@@ -843,27 +650,7 @@ class BaseOrchestrationRule(
                 returned in the result instead.
             reason: The reason for rejecting the transition
         """
-
-        # don't run if the transition is already validated
-        if self.context.validated_state:
-            raise RuntimeError("The transition is already validated")
-
-        # the current state will be used if a new one is not provided
-        if state is None:
-            if self.from_state_type is None:
-                raise OrchestrationError(
-                    "The current run has no state; this transition cannot be "
-                    "rejected without providing a new state."
-                )
-            self.to_state_type = None
-            self.context.proposed_state = None
-        else:
-            # a rule that mutates state should not fizzle itself
-            self.to_state_type = state.type
-            self.context.proposed_state = state
-
-        self.context.response_status = SetStateStatus.REJECT
-        self.context.response_details = StateRejectDetails(reason=reason)
+        pass
 
     async def delay_transition(
         self,
@@ -884,18 +671,7 @@ class BaseOrchestrationRule(
             delay_seconds: The number of seconds the transition should be delayed
             reason: The reason for delaying the transition
         """
-
-        # don't run if the transition is already validated
-        if self.context.validated_state:
-            raise RuntimeError("The transition is already validated")
-
-        # a rule that mutates state should not fizzle itself
-        self.to_state_type = None
-        self.context.proposed_state = None
-        self.context.response_status = SetStateStatus.WAIT
-        self.context.response_details = StateWaitDetails(
-            delay_seconds=delay_seconds, reason=reason
-        )
+        pass
 
     async def abort_transition(self, reason: str) -> None:
         """
@@ -910,16 +686,7 @@ class BaseOrchestrationRule(
         Args:
             reason: The reason for aborting the transition
         """
-
-        # don't run if the transition is already validated
-        if self.context.validated_state:
-            raise RuntimeError("The transition is already validated")
-
-        # a rule that mutates state should not fizzle itself
-        self.to_state_type = None
-        self.context.proposed_state = None
-        self.context.response_status = SetStateStatus.ABORT
-        self.context.response_details = StateAbortDetails(reason=reason)
+        pass
 
     async def rename_state(self, state_name: str) -> None:
         """
@@ -930,8 +697,7 @@ class BaseOrchestrationRule(
         the canonical state TYPE, and will not fizzle or invalidate any other rules
         that might govern this state transition.
         """
-        if self.context.proposed_state is not None:
-            self.context.proposed_state.name = state_name
+        pass
 
     async def update_context_parameters(self, key: str, value: Any) -> None:
         """
@@ -944,8 +710,7 @@ class BaseOrchestrationRule(
         that any rules coupled this way (or any other way) are no longer independent and
         the order in which they appear in the orchestration policy priority will matter.
         """
-
-        self.context.parameters.update({key: value})
+        pass
 
 
 class FlowRunOrchestrationRule(
@@ -1018,10 +783,7 @@ class BaseUniversalTransform(
         is `None`, entering this context will do nothing. Otherwise
         `self.before_transition` will fire.
         """
-
-        await self.before_transition(self.context)
-        self.context.rule_signature.append(str(self.__class__))
-        return self.context
+        pass
 
     async def __aexit__(
         self,
@@ -1036,10 +798,7 @@ class BaseUniversalTransform(
         nothing happens. Otherwise, `self.after_transition` will fire on every non-null
         proposed state.
         """
-
-        if not self.exception_in_transition():
-            await self.after_transition(self.context)
-            self.context.finalization_signature.append(str(self.__class__))
+        pass
 
     async def before_transition(self, context: OrchestrationContext[T, RP]) -> None:
         """
@@ -1073,8 +832,7 @@ class BaseUniversalTransform(
         Returns:
             True if the transition is nullified, False otherwise.
         """
-
-        return self.context.proposed_state is None
+        pass
 
     def exception_in_transition(self) -> bool:
         """
@@ -1083,8 +841,7 @@ class BaseUniversalTransform(
         Returns:
             True if the transition is encountered an exception, False otherwise.
         """
-
-        return self.context.orchestration_error is not None
+        pass
 
 
 class TaskRunUniversalTransform(

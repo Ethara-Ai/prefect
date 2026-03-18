@@ -41,20 +41,7 @@ async def aacquire_concurrency_slots(
             the timeout.
         ConcurrencySlotAcquisitionError: If the slots cannot be acquired.
     """
-    service = ConcurrencySlotAcquisitionService.instance(frozenset(names))
-    future = service.send((task_run_id, timeout_seconds))
-    try:
-        response = await asyncio.wrap_future(future)
-    except TimeoutError as timeout:
-        raise AcquireConcurrencySlotTimeoutError(
-            f"Attempt to acquire concurrency limits timed out after {timeout_seconds} second(s)"
-        ) from timeout
-    except Exception as exc:
-        raise ConcurrencySlotAcquisitionError(
-            f"Unable to acquire concurrency limits {names!r}"
-        ) from exc
-    else:
-        return _response_to_concurrency_limit_response(response)
+    pass
 
 
 @async_dispatch(aacquire_concurrency_slots)
@@ -80,20 +67,7 @@ def acquire_concurrency_slots(
             the timeout.
         ConcurrencySlotAcquisitionError: If the slots cannot be acquired.
     """
-    service = ConcurrencySlotAcquisitionService.instance(frozenset(names))
-    future = service.send((task_run_id, timeout_seconds))
-    try:
-        response = future.result()
-    except TimeoutError as timeout:
-        raise AcquireConcurrencySlotTimeoutError(
-            f"Attempt to acquire concurrency limits timed out after {timeout_seconds} second(s)"
-        ) from timeout
-    except Exception as exc:
-        raise ConcurrencySlotAcquisitionError(
-            f"Unable to acquire concurrency limits {names!r}"
-        ) from exc
-    else:
-        return _response_to_concurrency_limit_response(response)
+    pass
 
 
 async def arelease_concurrency_slots(
@@ -110,13 +84,7 @@ async def arelease_concurrency_slots(
     Returns:
         A list of concurrency limit responses.
     """
-    async with get_client() as client:
-        response = await client.decrement_v1_concurrency_slots(
-            names=names,
-            task_run_id=task_run_id,
-            occupancy_seconds=occupancy_seconds,
-        )
-        return _response_to_concurrency_limit_response(response)
+    pass
 
 
 @async_dispatch(arelease_concurrency_slots)
@@ -134,19 +102,10 @@ def release_concurrency_slots(
     Returns:
         A list of concurrency limit responses.
     """
-    with get_client(sync_client=True) as client:
-        response = client.decrement_v1_concurrency_slots(
-            names=names,
-            task_run_id=task_run_id,
-            occupancy_seconds=occupancy_seconds,
-        )
-        return _response_to_concurrency_limit_response(response)
+    pass
 
 
 def _response_to_concurrency_limit_response(
     response: httpx.Response,
 ) -> list[MinimalConcurrencyLimitResponse]:
-    data: list[MinimalConcurrencyLimitResponse] = response.json() or []
-    return [
-        MinimalConcurrencyLimitResponse.model_validate(limit) for limit in data if data
-    ]
+    pass

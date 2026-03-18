@@ -24,8 +24,4 @@ def get_collections_metadata_client(
     Will return a `CloudClient` if profile is set to connect
     to Prefect Cloud, otherwise will return an `OrchestrationClient`.
     """
-    orchestration_client = get_client(httpx_settings=httpx_settings)
-    if orchestration_client.server_type == ServerType.CLOUD:
-        return get_cloud_client(httpx_settings=httpx_settings, infer_cloud_url=True)
-    else:
-        return orchestration_client
+    pass

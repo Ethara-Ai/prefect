@@ -12,13 +12,7 @@ def get_current_settings() -> Settings:
     Returns a settings object populated with values from the current settings context
     or, if no settings context is active, the environment.
     """
-    from prefect.context import SettingsContext
-
-    settings_context = SettingsContext.get()
-    if settings_context is not None:
-        return settings_context.settings
-
-    return Settings()
+    pass
 
 
 @contextmanager
@@ -51,18 +45,4 @@ def temporary_settings(
         assert PREFECT_API_URL.value() is None
         ```
     """
-    import prefect.context
-
-    context = prefect.context.get_settings_context()
-
-    if not restore_defaults:
-        restore_defaults = []
-
-    new_settings = context.settings.copy_with_update(
-        updates=updates, set_defaults=set_defaults, restore_defaults=restore_defaults
-    )
-
-    with prefect.context.SettingsContext(
-        profile=context.profile, settings=new_settings
-    ):
-        yield new_settings
+    pass

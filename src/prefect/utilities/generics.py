@@ -15,4 +15,4 @@ ListValidator: SchemaValidator = SchemaValidator(
 
 
 def validate_list(model: type[T], input: Any) -> list[T]:
-    return [model.model_validate(item) for item in ListValidator.validate_python(input)]
+    pass

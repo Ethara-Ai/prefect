@@ -29,31 +29,7 @@ class FlowRunSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort flow runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "ID_DESC": [db.FlowRun.id.desc()],
-            "START_TIME_ASC": [
-                sa.func.coalesce(
-                    db.FlowRun.start_time, db.FlowRun.expected_start_time
-                ).asc()
-            ],
-            "START_TIME_DESC": [
-                sa.func.coalesce(
-                    db.FlowRun.start_time, db.FlowRun.expected_start_time
-                ).desc()
-            ],
-            "EXPECTED_START_TIME_ASC": [db.FlowRun.expected_start_time.asc()],
-            "EXPECTED_START_TIME_DESC": [db.FlowRun.expected_start_time.desc()],
-            "NAME_ASC": [db.FlowRun.name.asc()],
-            "NAME_DESC": [db.FlowRun.name.desc()],
-            "NEXT_SCHEDULED_START_TIME_ASC": [
-                db.FlowRun.next_scheduled_start_time.asc()
-            ],
-            "END_TIME_DESC": [db.FlowRun.end_time.desc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class TaskRunSort(AutoEnum):
@@ -69,21 +45,7 @@ class TaskRunSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "ID_DESC": [db.TaskRun.id.desc()],
-            "EXPECTED_START_TIME_ASC": [db.TaskRun.expected_start_time.asc()],
-            "EXPECTED_START_TIME_DESC": [db.TaskRun.expected_start_time.desc()],
-            "NAME_ASC": [db.TaskRun.name.asc()],
-            "NAME_DESC": [db.TaskRun.name.desc()],
-            "NEXT_SCHEDULED_START_TIME_ASC": [
-                db.TaskRun.next_scheduled_start_time.asc()
-            ],
-            "END_TIME_DESC": [db.TaskRun.end_time.desc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class LogSort(AutoEnum):
@@ -94,14 +56,7 @@ class LogSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "TIMESTAMP_ASC": [db.Log.timestamp.asc()],
-            "TIMESTAMP_DESC": [db.Log.timestamp.desc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class FlowSort(AutoEnum):
@@ -114,16 +69,7 @@ class FlowSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "CREATED_DESC": [db.Flow.created.desc()],
-            "UPDATED_DESC": [db.Flow.updated.desc()],
-            "NAME_ASC": [db.Flow.name.asc()],
-            "NAME_DESC": [db.Flow.name.desc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class DeploymentSort(AutoEnum):
@@ -136,16 +82,7 @@ class DeploymentSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "CREATED_DESC": [db.Deployment.created.desc()],
-            "UPDATED_DESC": [db.Deployment.updated.desc()],
-            "NAME_ASC": [db.Deployment.name.asc()],
-            "NAME_DESC": [db.Deployment.name.desc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class ArtifactSort(AutoEnum):
@@ -159,17 +96,7 @@ class ArtifactSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "CREATED_DESC": [db.Artifact.created.desc()],
-            "UPDATED_DESC": [db.Artifact.updated.desc()],
-            "ID_DESC": [db.Artifact.id.desc()],
-            "KEY_DESC": [db.Artifact.key.desc()],
-            "KEY_ASC": [db.Artifact.key.asc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class ArtifactCollectionSort(AutoEnum):
@@ -183,17 +110,7 @@ class ArtifactCollectionSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "CREATED_DESC": [db.ArtifactCollection.created.desc()],
-            "UPDATED_DESC": [db.ArtifactCollection.updated.desc()],
-            "ID_DESC": [db.ArtifactCollection.id.desc()],
-            "KEY_DESC": [db.ArtifactCollection.key.desc()],
-            "KEY_ASC": [db.ArtifactCollection.key.asc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class VariableSort(AutoEnum):
@@ -206,16 +123,7 @@ class VariableSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "CREATED_DESC": [db.Variable.created.desc()],
-            "UPDATED_DESC": [db.Variable.updated.desc()],
-            "NAME_DESC": [db.Variable.name.desc()],
-            "NAME_ASC": [db.Variable.name.asc()],
-        }
-        return sort_mapping[self.value]
+        pass
 
 
 class BlockDocumentSort(AutoEnum):
@@ -227,15 +135,4 @@ class BlockDocumentSort(AutoEnum):
 
     def as_sql_sort(self) -> Iterable[sa.ColumnElement[Any]]:
         """Return an expression used to sort task runs"""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        sort_mapping: dict[str, Iterable[sa.ColumnElement[Any]]] = {
-            "NAME_DESC": [db.BlockDocument.name.desc()],
-            "NAME_ASC": [db.BlockDocument.name.asc()],
-            "BLOCK_TYPE_AND_NAME_ASC": [
-                db.BlockDocument.block_type_name.asc(),
-                db.BlockDocument.name.asc(),
-            ],
-        }
-        return sort_mapping[self.value]
+        pass

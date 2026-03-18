@@ -17,24 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "block_schema",
-        sa.Column(
-            "version", sa.String(), server_default="non-versioned", nullable=False
-        ),
-    )
-    op.drop_index("uq_block_schema__checksum", table_name="block_schema")
-    op.create_index(
-        "uq_block_schema__checksum_version",
-        "block_schema",
-        ["checksum", "version"],
-        unique=True,
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index("uq_block_schema__checksum_version", table_name="block_schema")
-    op.create_index(
-        "uq_block_schema__checksum", "block_schema", ["checksum"], unique=False
-    )
-    op.drop_column("block_schema", "version")
+    pass

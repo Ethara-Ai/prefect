@@ -16,18 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        ALTER TABLE block_data
-        RENAME TO block;
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        """
-        ALTER TABLE block
-        RENAME TO block_data;
-        """
-    )
+    pass

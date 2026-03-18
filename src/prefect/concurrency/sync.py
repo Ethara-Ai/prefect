@@ -60,17 +60,7 @@ def concurrency(
         resource_heavy()
     ```
     """
-    with _concurrency_internal(
-        names=names,
-        occupy=occupy,
-        timeout_seconds=timeout_seconds,
-        max_retries=max_retries,
-        lease_duration=lease_duration,
-        strict=strict,
-        holder=holder,
-        suppress_warnings=False,
-    ):
-        yield
+    pass
 
 
 def rate_limit(
@@ -95,16 +85,4 @@ def rate_limit(
         TimeoutError: If the slots are not acquired within the given timeout.
         ConcurrencySlotAcquisitionError: If the concurrency limit does not exist and `strict` is `True`.
     """
-    if not names:
-        return
-
-    names = names if isinstance(names, list) else [names]
-
-    limits = _acquire_concurrency_slots(
-        names,
-        occupy,
-        mode="rate_limit",
-        timeout_seconds=timeout_seconds,
-        strict=strict,
-    )
-    emit_concurrency_acquisition_events(limits, occupy)
+    pass

@@ -120,12 +120,4 @@ def get_infrastructure_exit_info(code: int) -> InfrastructureExitInfo:
     codes return a generic entry. Code 0 always returns the "exited cleanly"
     entry.
     """
-    try:
-        return INFRASTRUCTURE_EXIT_HINTS[code]
-    except KeyError:
-        return InfrastructureExitInfo(
-            explanation="Process exited with an unexpected status code.",
-            resolution=(
-                "Check the flow run logs and infrastructure logs for more details."
-            ),
-        )
+    pass

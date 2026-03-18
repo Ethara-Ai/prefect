@@ -17,13 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment",
-        sa.Column(
-            "enforce_parameter_schema", sa.Boolean(), server_default="0", nullable=False
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment", "enforce_parameter_schema")
+    pass

@@ -17,25 +17,14 @@ router: PrefectRouter = PrefectRouter(prefix="", tags=["Root"])
 @router.get("/hello")
 async def hello() -> str:
     """Say hello!"""
-    return "👋"
+    pass
 
 
 @router.get("/ready")
 async def perform_readiness_check(
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> JSONResponse:
-    is_db_connectable = await db.is_db_connectable()
-
-    if is_db_connectable:
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"message": "OK"},
-        )
-
-    return JSONResponse(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        content={"message": "Database is not available"},
-    )
+    pass
 
 
 if get_current_settings().testing.test_mode:
@@ -47,6 +36,4 @@ if get_current_settings().testing.test_mode:
 
         Used for testing multi-worker server.
         """
-        return JSONResponse(
-            status_code=status.HTTP_200_OK, content={"pid": os.getpid()}
-        )
+        pass

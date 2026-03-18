@@ -16,10 +16,10 @@ async def read_settings() -> prefect.settings.Settings:
 
     Secret setting values will be obfuscated.
     """
-    return prefect.settings.get_current_settings()
+    pass
 
 
 @router.get("/version")
 async def read_version() -> str:
     """Returns the Prefect version number"""
-    return prefect.__version__
+    pass

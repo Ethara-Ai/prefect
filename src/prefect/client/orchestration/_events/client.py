@@ -23,15 +23,7 @@ class EventClient(BaseClient):
         returns:
             EventPage containing events, total count, and next page link
         """
-        response = self.request(
-            "POST",
-            "/events/filter",
-            json={
-                "filter": filter.model_dump(mode="json") if filter else None,
-                "limit": limit,
-            },
-        )
-        return EventPage.model_validate(response.json())
+        pass
 
     def read_events_page(self, next_page_url: str) -> EventPage:
         """
@@ -43,9 +35,7 @@ class EventClient(BaseClient):
         returns:
             EventPage containing the next page of events
         """
-        response = self._client.get(str(next_page_url))
-        response.raise_for_status()
-        return EventPage.model_validate(response.json())
+        pass
 
 
 class EventAsyncClient(BaseAsyncClient):
@@ -64,15 +54,7 @@ class EventAsyncClient(BaseAsyncClient):
         returns:
             EventPage containing events, total count, and next page link
         """
-        response = await self.request(
-            "POST",
-            "/events/filter",
-            json={
-                "filter": filter.model_dump(mode="json") if filter else None,
-                "limit": limit,
-            },
-        )
-        return EventPage.model_validate(response.json())
+        pass
 
     async def read_events_page(self, next_page_url: str) -> EventPage:
         """
@@ -84,6 +66,4 @@ class EventAsyncClient(BaseAsyncClient):
         returns:
             EventPage containing the next page of events
         """
-        response = await self._client.get(str(next_page_url))
-        response.raise_for_status()
-        return EventPage.model_validate(response.json())
+        pass

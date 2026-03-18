@@ -17,19 +17,10 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "flow_run", sa.Column("deployment_version", sa.String(), nullable=True)
-    )
-    op.create_index(
-        op.f("ix_flow_run__deployment_version"),
-        "flow_run",
-        ["deployment_version"],
-        unique=False,
-    )
+    pass
     # ### end Alembic commands ###
 
 
 def downgrade():
-    op.drop_index(op.f("ix_flow_run__deployment_version"), table_name="flow_run")
-    op.drop_column("flow_run", "deployment_version")
+    pass
     # ### end Alembic commands ###

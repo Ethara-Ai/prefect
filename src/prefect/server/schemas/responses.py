@@ -139,15 +139,7 @@ class HistoryResponse(PrefectBaseModel):
     def validate_timestamps(
         cls, values: dict
     ) -> dict:  # TODO: remove this, handle with ORM
-        d = {"interval_start": None, "interval_end": None}
-        for field in d.keys():
-            val = values.get(field)
-            if isinstance(val, datetime.datetime):
-                d[field] = create_datetime_instance(values[field])
-            else:
-                d[field] = val
-
-        return {**values, **d}
+        pass
 
 
 StateResponseDetails = Union[
@@ -318,17 +310,7 @@ class FlowRunResponse(ORMBaseModel):
         from_attributes: Optional[bool] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Self:
-        response = super().model_validate(obj)
-
-        if from_attributes:
-            if obj.work_queue:
-                response.work_queue_id = obj.work_queue.id
-                response.work_queue_name = obj.work_queue.name
-                if obj.work_queue.work_pool:
-                    response.work_pool_id = obj.work_queue.work_pool.id
-                    response.work_pool_name = obj.work_queue.work_pool.name
-
-        return response
+        pass
 
     def __eq__(self, other: Any) -> bool:
         """
@@ -337,12 +319,7 @@ class FlowRunResponse(ORMBaseModel):
         Estimates times are rolling and will always change with repeated queries for
         a flow run so we ignore them during equality checks.
         """
-        if isinstance(other, FlowRunResponse):
-            exclude_fields = {"estimated_run_time", "estimated_start_time_delta"}
-            return self.model_dump(exclude=exclude_fields) == other.model_dump(
-                exclude=exclude_fields
-            )
-        return super().__eq__(other)
+        pass
 
 
 class TaskRunResponse(ORMBaseModel):
@@ -532,18 +509,7 @@ class DeploymentResponse(ORMBaseModel):
         from_attributes: Optional[bool] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Self:
-        response = super().model_validate(
-            obj, strict=strict, from_attributes=from_attributes, context=context
-        )
-
-        if from_attributes:
-            if obj.work_queue:
-                response.work_queue_id = obj.work_queue.id
-                response.work_queue_name = obj.work_queue.name
-                if obj.work_queue.work_pool:
-                    response.work_pool_name = obj.work_queue.work_pool.name
-
-        return response
+        pass
 
 
 class WorkPoolResponse(schemas.core.WorkPool):
@@ -581,15 +547,7 @@ class WorkQueueResponse(schemas.core.WorkQueue):
         from_attributes: Optional[bool] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Self:
-        response = super().model_validate(
-            obj, strict=strict, from_attributes=from_attributes, context=context
-        )
-
-        if from_attributes:
-            if obj.work_pool:
-                response.work_pool_name = obj.work_pool.name
-
-        return response
+        pass
 
 
 class WorkQueueWithStatus(WorkQueueResponse, WorkQueueStatusDetail):
@@ -615,26 +573,7 @@ class WorkerResponse(schemas.core.Worker):
         from_attributes: Optional[bool] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Self:
-        worker = super().model_validate(
-            obj, strict=strict, from_attributes=from_attributes, context=context
-        )
-
-        if from_attributes:
-            offline_horizon = datetime.datetime.now(
-                tz=datetime.timezone.utc
-            ) - datetime.timedelta(
-                seconds=(
-                    worker.heartbeat_interval_seconds
-                    or DEFAULT_HEARTBEAT_INTERVAL_SECONDS
-                )
-                * INACTIVITY_HEARTBEAT_MULTIPLE
-            )
-            if worker.last_heartbeat_time > offline_horizon:
-                worker.status = schemas.statuses.WorkerStatus.ONLINE
-            else:
-                worker.status = schemas.statuses.WorkerStatus.OFFLINE
-
-        return worker
+        pass
 
 
 class GlobalConcurrencyLimitResponse(ORMBaseModel):

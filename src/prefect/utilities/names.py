@@ -33,23 +33,14 @@ def generate_slug(n_words: int) -> str:
     Args:
         - n_words (int): the number of words in the slug
     """
-    words = coolname.generate(n_words)
-
-    # regenerate words if they include ignored words
-    while IGNORE_LIST.intersection(words):
-        words = coolname.generate(n_words)
-
-    return "-".join(words)
+    pass
 
 
 def obfuscate(s: Any, show_tail: bool = False) -> str:
     """
     Obfuscates any data type's string representation. See `obfuscate_string`.
     """
-    if s is None:
-        return OBFUSCATED_PREFIX + "*" * 4
-
-    return obfuscate_string(str(s), show_tail=show_tail)
+    pass
 
 
 def obfuscate_string(s: str, show_tail: bool = False) -> str:
@@ -64,9 +55,4 @@ def obfuscate_string(s: str, show_tail: bool = False) -> str:
     "abcdefghijk" -> "*******k"
     "abcdefghijklmnopqrs" -> "****pqrs"
     """
-    result = OBFUSCATED_PREFIX + "*" * 4
-    # take up to 4 characters, but only after the 10th character
-    suffix = s[10:][-4:]
-    if suffix and show_tail:
-        result = f"{result[: -len(suffix)]}{suffix}"
-    return result
+    pass

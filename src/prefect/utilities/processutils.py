@@ -46,15 +46,7 @@ if sys.platform == "win32":
         this function will terminate all running win32 subprocesses the current
         process started in new process groups.
         """
-        for pid in _windows_process_group_pids:
-            try:
-                os.kill(pid, signal.CTRL_BREAK_EVENT)
-            except OSError:
-                # process is already terminated
-                pass
-
-        # returning 0 lets the next handler in the chain handle the signal
-        return 0
+        pass
 
     # anyio process wrapper classes
     @dataclass(eq=False)
@@ -62,25 +54,20 @@ if sys.platform == "win32":
         _stream: asyncio.StreamReader
 
         async def receive(self, max_bytes: int = 65536) -> bytes:
-            data = await self._stream.read(max_bytes)
-            if data:
-                return data
-            else:
-                raise anyio.EndOfStream
+            pass
 
         async def aclose(self) -> None:
-            self._stream.feed_eof()
+            pass
 
     @dataclass(eq=False)
     class StreamWriterWrapper(anyio.abc.ByteSendStream):
         _stream: asyncio.StreamWriter
 
         async def send(self, item: bytes) -> None:
-            self._stream.write(item)
-            await self._stream.drain()
+            pass
 
         async def aclose(self) -> None:
-            self._stream.close()
+            pass
 
     @dataclass(eq=False)
     class Process(anyio.abc.Process):
@@ -90,46 +77,39 @@ if sys.platform == "win32":
         _stderr: Union[StreamReaderWrapper, None]
 
         async def aclose(self) -> None:
-            if self._stdin:
-                await self._stdin.aclose()
-            if self._stdout:
-                await self._stdout.aclose()
-            if self._stderr:
-                await self._stderr.aclose()
-
-            await self.wait()
+            pass
 
         async def wait(self) -> int:
-            return await self._process.wait()
+            pass
 
         def terminate(self) -> None:
-            self._process.terminate()
+            pass
 
         def kill(self) -> None:
-            self._process.kill()
+            pass
 
         def send_signal(self, signal: int) -> None:
-            self._process.send_signal(signal)
+            pass
 
         @property
         def pid(self) -> int:
-            return self._process.pid
+            pass
 
         @property
         def returncode(self) -> Union[int, None]:
-            return self._process.returncode
+            pass
 
         @property
         def stdin(self) -> Union[anyio.abc.ByteSendStream, None]:
-            return self._stdin
+            pass
 
         @property
         def stdout(self) -> Union[anyio.abc.ByteReceiveStream, None]:
-            return self._stdout
+            pass
 
         @property
         def stderr(self) -> Union[anyio.abc.ByteReceiveStream, None]:
-            return self._stderr
+            pass
 
     async def _open_anyio_process(
         command: Union[str, bytes, list["StrOrBytesPath"]],
@@ -152,37 +132,7 @@ if sys.platform == "win32":
         Returns:
             A `Process` object
         """
-        # call either asyncio.create_subprocess_exec or asyncio.create_subprocess_shell
-        # depending on whether the command is a list or a string
-        if isinstance(command, list):
-            process = await asyncio.create_subprocess_exec(
-                *command,
-                stdin=stdin,
-                stdout=stdout,
-                stderr=stderr,
-                cwd=cwd,
-                env=env,
-                start_new_session=start_new_session,
-                **kwargs,
-            )
-        else:
-            process = await asyncio.create_subprocess_shell(
-                command,
-                stdin=stdin,
-                stdout=stdout,
-                stderr=stderr,
-                cwd=cwd,
-                env=env,
-                start_new_session=start_new_session,
-                **kwargs,
-            )
-
-        return Process(
-            process,
-            StreamWriterWrapper(process.stdin) if process.stdin else None,
-            StreamReaderWrapper(process.stdout) if process.stdout else None,
-            StreamReaderWrapper(process.stderr) if process.stderr else None,
-        )
+        pass
 
 
 @asynccontextmanager
@@ -195,55 +145,7 @@ async def open_process(
     - Termination of the process on exception during yield
     - Forced cleanup of process resources during cancellation
     """
-    # Passing a string to open_process is equivalent to shell=True which is
-    # generally necessary for Unix-like commands on Windows but otherwise should
-    # be avoided
-    if not TYPE_CHECKING:
-        if not isinstance(command, list):
-            raise TypeError(
-                "The command passed to open process must be a list. You passed the command"
-                f"'{command}', which is type '{type(command)}'."
-            )
-
-    if sys.platform == "win32":
-        command = " ".join(command)
-        process = await _open_anyio_process(command, **kwargs)
-    else:
-        process = await anyio.open_process(command, **kwargs)
-
-    # if there's a creationflags kwarg and it contains CREATE_NEW_PROCESS_GROUP,
-    # use SetConsoleCtrlHandler to handle CTRL-C
-    win32_process_group = False
-    if (
-        sys.platform == "win32"
-        and "creationflags" in kwargs
-        and kwargs["creationflags"] & subprocess.CREATE_NEW_PROCESS_GROUP
-    ):
-        win32_process_group = True
-        _windows_process_group_pids.add(process.pid)
-        # Add a handler for CTRL-C. Re-adding the handler is safe as Windows
-        # will not add a duplicate handler if _win32_ctrl_handler is
-        # already registered.
-        windll.kernel32.SetConsoleCtrlHandler(_win32_ctrl_handler, 1)
-
-    try:
-        async with process:
-            yield process
-    finally:
-        try:
-            process.terminate()
-            if sys.platform == "win32" and win32_process_group:
-                _windows_process_group_pids.remove(process.pid)
-
-        except OSError:
-            # Occurs if the process is already terminated
-            pass
-
-        # Ensure the process resource is closed. If not shielded from cancellation,
-        # this resource can be left open and the subprocess output can appear after
-        # the parent process has exited.
-        with anyio.CancelScope(shield=True):
-            await process.aclose()
+    pass
 
 
 @overload
@@ -304,29 +206,7 @@ async def run_process(
         process has been created. When used, the PID is returned to the task status.
 
     """
-    if stream_output is True:
-        stream_output = (sys.stdout, sys.stderr)
-
-    async with open_process(
-        command,
-        stdout=subprocess.PIPE if stream_output else subprocess.DEVNULL,
-        stderr=subprocess.PIPE if stream_output else subprocess.DEVNULL,
-        **kwargs,
-    ) as process:
-        if task_status is not None:
-            value: T = cast(T, process.pid)
-            if task_status_handler:
-                value = task_status_handler(process)
-            task_status.started(value)
-
-        if stream_output:
-            await consume_process_output(
-                process, stdout_sink=stream_output[0], stderr_sink=stream_output[1]
-            )
-
-        await process.wait()
-
-    return process
+    pass
 
 
 async def consume_process_output(
@@ -334,40 +214,13 @@ async def consume_process_output(
     stdout_sink: Optional[TextSink[str]] = None,
     stderr_sink: Optional[TextSink[str]] = None,
 ) -> None:
-    async with anyio.create_task_group() as tg:
-        if process.stdout is not None:
-            tg.start_soon(
-                stream_text,
-                TextReceiveStream(process.stdout),
-                stdout_sink,
-            )
-        if process.stderr is not None:
-            tg.start_soon(
-                stream_text,
-                TextReceiveStream(process.stderr),
-                stderr_sink,
-            )
+    pass
 
 
 async def stream_text(
     source: TextReceiveStream, *sinks: Optional[TextSink[str]]
 ) -> None:
-    wrapped_sinks = [
-        (
-            anyio.wrap_file(cast(IO[str], sink))
-            if hasattr(sink, "write") and hasattr(sink, "flush")
-            else sink
-        )
-        for sink in sinks
-        if sink is not None
-    ]
-    async for item in source:
-        for sink in wrapped_sinks:
-            if isinstance(sink, TextSendStream):
-                await sink.send(item)
-            elif isinstance(sink, anyio.AsyncFile):
-                await sink.write(item)
-                await sink.flush()
+    pass
 
 
 def _register_signal(
@@ -376,107 +229,35 @@ def _register_signal(
         Union[Callable[[int, Optional[FrameType]], Any], int, signal.Handlers]
     ],
 ) -> None:
-    if threading.current_thread() is threading.main_thread():
-        signal.signal(signum, handler)
+    pass
 
 
 def forward_signal_handler(
     pid: int, signum: int, *signums: int, process_name: str, print_fn: PrintFn
 ) -> None:
     """Forward subsequent signum events (e.g. interrupts) to respective signums."""
-    current_signal, future_signals = signums[0], signums[1:]
-
-    # avoid RecursionError when setting up a direct signal forward to the same signal for the main pid
-    original_handler = None
-    avoid_infinite_recursion = signum == current_signal and pid == os.getpid()
-    if avoid_infinite_recursion:
-        # store the vanilla handler so it can be temporarily restored below
-        original_handler = signal.getsignal(current_signal)
-
-    def handler(*arg: Any) -> None:
-        print_fn(
-            f"Received {getattr(signum, 'name', signum)}. "
-            f"Sending {getattr(current_signal, 'name', current_signal)} to"
-            f" {process_name} (PID {pid})..."
-        )
-        if avoid_infinite_recursion:
-            signal.signal(current_signal, original_handler)
-        os.kill(pid, current_signal)
-        if future_signals:
-            forward_signal_handler(
-                pid,
-                signum,
-                *future_signals,
-                process_name=process_name,
-                print_fn=print_fn,
-            )
-
-    # register current and future signal handlers
-    _register_signal(signum, handler)
+    pass
 
 
 def setup_signal_handlers_server(
     pid: int, process_name: str, print_fn: PrintFn
 ) -> None:
     """Handle interrupts of the server gracefully."""
-    setup_handler = partial(
-        forward_signal_handler, pid, process_name=process_name, print_fn=print_fn
-    )
-    # when server receives a signal, it needs to be propagated to the uvicorn subprocess
-    if sys.platform == "win32":
-        # on Windows, use CTRL_BREAK_EVENT as SIGTERM is useless:
-        # https://bugs.python.org/issue26350
-        setup_handler(signal.SIGINT, signal.CTRL_BREAK_EVENT)
-    else:
-        # first interrupt: SIGTERM, second interrupt: SIGKILL
-        setup_handler(signal.SIGINT, signal.SIGTERM, signal.SIGKILL)
-        # forward first SIGTERM directly, send SIGKILL on subsequent SIGTERM
-        setup_handler(signal.SIGTERM, signal.SIGTERM, signal.SIGKILL)
+    pass
 
 
 def setup_signal_handlers_agent(pid: int, process_name: str, print_fn: PrintFn) -> None:
     """Handle interrupts of the agent gracefully."""
-    setup_handler = partial(
-        forward_signal_handler, pid, process_name=process_name, print_fn=print_fn
-    )
-    # when agent receives SIGINT, it stops dequeueing new FlowRuns, and runs until the subprocesses finish
-    # the signal is not forwarded to subprocesses, so they can continue to run and hopefully still complete
-    if sys.platform == "win32":
-        # on Windows, use CTRL_BREAK_EVENT as SIGTERM is useless:
-        # https://bugs.python.org/issue26350
-        setup_handler(signal.SIGINT, signal.CTRL_BREAK_EVENT)
-    else:
-        # forward first SIGINT directly, send SIGKILL on subsequent interrupt
-        setup_handler(signal.SIGINT, signal.SIGINT, signal.SIGKILL)
-        # first SIGTERM: send SIGINT, send SIGKILL on subsequent SIGTERM
-        setup_handler(signal.SIGTERM, signal.SIGINT, signal.SIGKILL)
+    pass
 
 
 def setup_signal_handlers_worker(
     pid: int, process_name: str, print_fn: PrintFn
 ) -> None:
     """Handle interrupts of workers gracefully."""
-    setup_handler = partial(
-        forward_signal_handler, pid, process_name=process_name, print_fn=print_fn
-    )
-    # when agent receives SIGINT, it stops dequeueing new FlowRuns, and runs until the subprocesses finish
-    # the signal is not forwarded to subprocesses, so they can continue to run and hopefully still complete
-    if sys.platform == "win32":
-        # on Windows, use CTRL_BREAK_EVENT as SIGTERM is useless:
-        # https://bugs.python.org/issue26350
-        setup_handler(signal.SIGINT, signal.CTRL_BREAK_EVENT)
-    else:
-        # forward first SIGINT directly, send SIGKILL on subsequent interrupt
-        setup_handler(signal.SIGINT, signal.SIGINT, signal.SIGKILL)
-        # first SIGTERM: send SIGINT, send SIGKILL on subsequent SIGTERM
-        setup_handler(signal.SIGTERM, signal.SIGINT, signal.SIGKILL)
+    pass
 
 
 def get_sys_executable() -> str:
     # python executable needs to be quotable on windows
-    if os.name == "nt":
-        executable_path = f'"{sys.executable}"'
-    else:
-        executable_path = sys.executable
-
-    return executable_path
+    pass

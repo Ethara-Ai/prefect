@@ -107,37 +107,4 @@ async def generate_sdk(
             print(f"Generated SDK with {result.deployment_count} deployments")
         ```
     """
-    warnings: list[str] = []
-    errors: list[str] = []
-
-    # Fetch data from API
-    fetch_result: FetchResult = await fetch_sdk_data(
-        client=client,
-        flow_names=flow_names,
-        deployment_names=deployment_names,
-    )
-
-    warnings.extend(fetch_result.warnings)
-    errors.extend(fetch_result.errors)
-
-    # Render SDK to file
-    try:
-        render_result: RenderResult = render_sdk(
-            data=fetch_result.data,
-            output_path=output_path,
-        )
-        warnings.extend(render_result.warnings)
-    except Exception as e:
-        raise SDKGeneratorError(f"Failed to render SDK: {e}") from e
-
-    # Collect statistics
-    sdk_data = fetch_result.data
-
-    return GenerationResult(
-        output_path=output_path,
-        flow_count=sdk_data.flow_count,
-        deployment_count=sdk_data.deployment_count,
-        work_pool_count=sdk_data.work_pool_count,
-        warnings=warnings,
-        errors=errors,
-    )
+    pass

@@ -23,24 +23,7 @@ async def create_block_type(
 
     For more information, see https://docs.prefect.io/v3/concepts/blocks.
     """
-    # API-created blocks cannot start with the word "Prefect"
-    # as it is reserved for system use
-    if block_type.name.lower().startswith("prefect"):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            detail="Block type names beginning with 'Prefect' are reserved.",
-        )
-    try:
-        async with db.session_context(begin_transaction=True) as session:
-            created_block_type = await models.block_types.create_block_type(
-                session, block_type=block_type
-            )
-    except sa.exc.IntegrityError:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            detail=f'Block type with name "{block_type.name}" already exists',
-        )
-    return created_block_type
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -51,13 +34,7 @@ async def read_block_type_by_id(
     """
     Get a block type by ID.
     """
-    async with db.session_context() as session:
-        block_type = await models.block_types.read_block_type(
-            session=session, block_type_id=block_type_id
-        )
-    if not block_type:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Block type not found")
-    return block_type
+    pass
 
 
 @router.get("/slug/{slug}")
@@ -68,13 +45,7 @@ async def read_block_type_by_slug(
     """
     Get a block type by name.
     """
-    async with db.session_context() as session:
-        block_type = await models.block_types.read_block_type_by_slug(
-            session=session, block_type_slug=block_type_slug
-        )
-    if not block_type:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Block type not found")
-    return block_type
+    pass
 
 
 @router.post("/filter")
@@ -88,14 +59,7 @@ async def read_block_types(
     """
     Gets all block types. Optionally limit return with limit and offset.
     """
-    async with db.session_context() as session:
-        return await models.block_types.read_block_types(
-            session=session,
-            limit=limit,
-            offset=offset,
-            block_type_filter=block_types,
-            block_schema_filter=block_schemas,
-        )
+    pass
 
 
 @router.patch("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -107,26 +71,7 @@ async def update_block_type(
     """
     Update a block type.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        db_block_type = await models.block_types.read_block_type(
-            session=session, block_type_id=block_type_id
-        )
-        if db_block_type is None:
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND, detail="Block type not found"
-            )
-
-        # Only update the block type if there is any meaningful changes.
-        # This avoids deadlocks when creating multiple blocks of the same type.
-        # This check happens client side, but we do it server side as well
-        # to accommodate older clients.
-        if _should_update_block_type(
-            block_type,
-            schemas.core.BlockType.model_validate(db_block_type, from_attributes=True),
-        ):
-            await models.block_types.update_block_type(
-                session=session, block_type=block_type, block_type_id=block_type_id
-            )
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -134,22 +79,7 @@ async def delete_block_type(
     block_type_id: UUID = Path(..., description="The block type ID", alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        db_block_type = await models.block_types.read_block_type(
-            session=session, block_type_id=block_type_id
-        )
-        if db_block_type is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Block type not found"
-            )
-        elif db_block_type.is_protected:
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                detail="protected block types cannot be deleted.",
-            )
-        await models.block_types.delete_block_type(
-            session=session, block_type_id=block_type_id
-        )
+    pass
 
 
 @router.get("/slug/{slug}/block_documents", tags=router.tags + ["Block documents"])
@@ -160,21 +90,7 @@ async def read_block_documents_for_block_type(
         False, description="Whether to include sensitive values in the block document."
     ),
 ) -> List[schemas.core.BlockDocument]:
-    async with db.session_context() as session:
-        block_type = await models.block_types.read_block_type_by_slug(
-            session=session, block_type_slug=block_type_slug
-        )
-        if not block_type:
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND, detail="Block type not found"
-            )
-        return await models.block_documents.read_block_documents(
-            session=session,
-            block_document_filter=schemas.filters.BlockDocumentFilter(
-                block_type_id=dict(any_=[block_type.id])
-            ),
-            include_secrets=include_secrets,
-        )
+    pass
 
 
 @router.get(
@@ -189,18 +105,7 @@ async def read_block_document_by_name_for_block_type(
         False, description="Whether to include sensitive values in the block document."
     ),
 ) -> schemas.core.BlockDocument:
-    async with db.session_context() as session:
-        block_document = await models.block_documents.read_block_document_by_name(
-            session=session,
-            block_type_slug=block_type_slug,
-            name=block_document_name,
-            include_secrets=include_secrets,
-        )
-    if not block_document:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Block document not found"
-        )
-    return block_document
+    pass
 
 
 @router.post("/install_system_block_types")
@@ -209,5 +114,4 @@ async def install_system_block_types(
 ) -> None:
     # Don't begin a transaction. _install_protected_system_blocks will manage
     # the transactions.
-    async with db.session_context(begin_transaction=False) as session:
-        await models.block_registration._install_protected_system_blocks(session)
+    pass

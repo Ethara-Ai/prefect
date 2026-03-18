@@ -49,12 +49,7 @@ def _get_uv_path() -> str:
     First tries to use the uv Python package to find the binary.
     Falls back to "uv" string (assumes uv is in PATH).
     """
-    try:
-        import uv
-
-        return uv.find_uv_bin()
-    except (ImportError, ModuleNotFoundError, FileNotFoundError):
-        return "uv"
+    pass
 
 
 class SerializedBundle(TypedDict):
@@ -97,14 +92,14 @@ def _serialize_bundle_object(obj: Any) -> str:
     """
     Serializes an object to a string.
     """
-    return base64.b64encode(gzip.compress(cloudpickle.dumps(obj))).decode()  # pyright: ignore[reportUnknownMemberType]
+    pass
 
 
 def _deserialize_bundle_object(serialized_obj: str) -> Any:
     """
     Deserializes an object from a string.
     """
-    return cloudpickle.loads(gzip.decompress(base64.b64decode(serialized_obj)))
+    pass
 
 
 def _is_local_module(module_name: str, module_path: str | None = None) -> bool:
@@ -118,67 +113,7 @@ def _is_local_module(module_name: str, module_path: str | None = None) -> bool:
     Returns:
         True if the module is a local module, False otherwise.
     """
-    # Skip modules that are known to be problematic or not needed
-    skip_modules = {
-        "__pycache__",
-        # Skip test modules
-        "unittest",
-        "pytest",
-        "test_",
-        "_pytest",
-        # Skip prefect modules - they'll be available on remote
-        "prefect",
-    }
-
-    # Check module name prefixes
-    for skip in skip_modules:
-        if module_name.startswith(skip):
-            return False
-
-    # Check if it's a built-in module
-    if module_name in sys.builtin_module_names:
-        return False
-
-    # Check if it's in the standard library (Python 3.10+)
-    if hasattr(sys, "stdlib_module_names"):
-        # Check both full module name and base module name
-        base_module = module_name.split(".")[0]
-        if (
-            module_name in sys.stdlib_module_names
-            or base_module in sys.stdlib_module_names
-        ):
-            return False
-
-    # If we have the module path, check if it's in site-packages or dist-packages
-    if module_path:
-        path_str = str(module_path)
-        # Also exclude standard library paths
-        if (
-            "site-packages" in path_str
-            or "dist-packages" in path_str
-            or "/lib/python" in path_str
-            or "/.venv/" in path_str
-        ):
-            return False
-    else:
-        # Try to import the module to get its path
-        try:
-            module = importlib.import_module(module_name)
-            if hasattr(module, "__file__") and module.__file__:
-                path_str = str(module.__file__)
-                if (
-                    "site-packages" in path_str
-                    or "dist-packages" in path_str
-                    or "/lib/python" in path_str
-                    or "/.venv/" in path_str
-                ):
-                    return False
-        except (ImportError, AttributeError):
-            # If we can't import it, it's probably not a real module
-            return False
-
-    # Only consider it local if it exists and we can verify it
-    return True
+    pass
 
 
 def _extract_imports_from_source(source_code: str) -> set[str]:
@@ -191,25 +126,7 @@ def _extract_imports_from_source(source_code: str) -> set[str]:
     Returns:
         A set of imported module names.
     """
-    imports: set[str] = set()
-
-    try:
-        tree = ast.parse(source_code)
-    except SyntaxError:
-        logger.debug("Failed to parse source code for import extraction")
-        return imports
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                imports.add(alias.name)
-        elif isinstance(node, ast.ImportFrom):
-            if node.module:
-                imports.add(node.module)
-                # Don't add individual imported items as they might be classes/functions
-                # Only track the module itself
-
-    return imports
+    pass
 
 
 def _discover_local_dependencies(
@@ -225,27 +142,7 @@ def _discover_local_dependencies(
     Returns:
         A set of local module names that should be serialized by value.
     """
-    if visited is None:
-        visited = set()
-
-    local_modules: set[str] = set()
-
-    # Get the module containing the flow
-    try:
-        flow_module = inspect.getmodule(flow.fn)
-    except (AttributeError, TypeError):
-        # Flow function doesn't have a module (e.g., defined in REPL)
-        return local_modules
-
-    if not flow_module:
-        return local_modules
-
-    module_name = flow_module.__name__
-
-    # Process the flow's module and all its dependencies recursively
-    _process_module_dependencies(flow_module, module_name, local_modules, visited)
-
-    return local_modules
+    pass
 
 
 def _process_module_dependencies(
@@ -263,53 +160,7 @@ def _process_module_dependencies(
         local_modules: Set to accumulate discovered local modules.
         visited: Set of already visited modules to avoid infinite recursion.
     """
-    # Skip if we've already processed this module
-    if module_name in visited:
-        return
-    visited.add(module_name)
-
-    # Check if this is a local module
-    module_file = getattr(module, "__file__", None)
-    if not module_file or not _is_local_module(module_name, module_file):
-        return
-
-    local_modules.add(module_name)
-
-    # Get the source code of the module
-    try:
-        source_code = inspect.getsource(module)
-    except (OSError, TypeError):
-        # Can't get source for this module
-        return
-
-    imports = _extract_imports_from_source(source_code)
-
-    # Check each import to see if it's local and recursively process it
-    for import_name in imports:
-        # Skip if already visited
-        if import_name in visited:
-            continue
-
-        # Try to resolve the import
-        imported_module = None
-        try:
-            # Handle relative imports by resolving them
-            if module_name and "." in module_name:
-                package = ".".join(module_name.split(".")[:-1])
-                try:
-                    imported_module = importlib.import_module(import_name, package)
-                except ImportError:
-                    imported_module = importlib.import_module(import_name)
-            else:
-                imported_module = importlib.import_module(import_name)
-        except (ImportError, AttributeError):
-            # Can't import, skip it
-            continue
-
-        # Recursively process this imported module
-        _process_module_dependencies(
-            imported_module, import_name, local_modules, visited
-        )
+    pass
 
 
 @contextmanager
@@ -320,45 +171,7 @@ def _pickle_local_modules_by_value(flow: Flow[Any, Any]):
     Args:
         flow: The flow whose dependencies should be registered.
     """
-    registered_modules: list[ModuleType] = []
-
-    try:
-        # Discover local dependencies
-        local_modules = _discover_local_dependencies(flow)
-        logger.debug("Local modules: %s", local_modules)
-
-        if local_modules:
-            logger.debug(
-                "Registering local modules for pickle-by-value serialization: %s",
-                ", ".join(local_modules),
-            )
-
-        # Register each local module for pickle-by-value
-        for module_name in local_modules:
-            try:
-                module = importlib.import_module(module_name)
-                cloudpickle.register_pickle_by_value(module)  # pyright: ignore[reportUnknownMemberType] Missing stubs
-                registered_modules.append(module)
-            except (ImportError, AttributeError) as e:
-                logger.debug(
-                    "Failed to register module %s for pickle-by-value: %s",
-                    module_name,
-                    e,
-                )
-
-        yield
-
-    finally:
-        # Unregister all modules we registered
-        for module in registered_modules:
-            try:
-                cloudpickle.unregister_pickle_by_value(module)  # pyright: ignore[reportUnknownMemberType] Missing stubs
-            except Exception as e:
-                logger.debug(
-                    "Failed to unregister module %s from pickle-by-value: %s",
-                    getattr(module, "__name__", module),
-                    e,
-                )
+    pass
 
 
 def create_bundle_for_flow_run(
@@ -380,103 +193,14 @@ def create_bundle_for_flow_run(
         - zip_path: Path to sidecar zip file if include_files was specified, None otherwise.
                    Caller is responsible for uploading this file and calling cleanup.
     """
-    context = context or serialize_context()
-
-    dependencies = (
-        subprocess.check_output(
-            [
-                _get_uv_path(),
-                "pip",
-                "freeze",
-                # Exclude editable installs because we won't be able to install them in the execution environment
-                "--exclude-editable",
-            ]
-        )
-        .decode()
-        .strip()
-    )
-
-    # Remove dependencies installed from a local file path because we won't be able
-    # to install them in the execution environment. The user will be responsible for
-    # making sure they are available in the execution environment
-    filtered_dependencies: list[str] = []
-    file_dependencies: list[str] = []
-    for line in dependencies.split("\n"):
-        if "file://" in line:
-            file_dependencies.append(line)
-        else:
-            filtered_dependencies.append(line)
-    dependencies = "\n".join(filtered_dependencies)
-    if file_dependencies:
-        logger.warning(
-            "The following dependencies were installed from a local file path and will not be "
-            "automatically installed in the execution environment: %s. If these dependencies "
-            "are not available in the execution environment, your flow run may fail.",
-            "\n".join(file_dependencies),
-        )
-
-    # Collect and package included files if specified
-    files_key: str | None = None
-    zip_path: Path | None = None
-    include_files = getattr(flow, "include_files", None)
-
-    if include_files:
-        try:
-            # Get base directory from flow file location
-            flow_file = Path(inspect.getfile(flow.fn))
-            base_dir = flow_file.parent.resolve()
-
-            # Pipeline: collect -> filter -> check -> zip
-            collector = FileCollector(base_dir)
-            result = collector.collect(include_files)
-
-            if result.files:
-                # Apply .prefectignore filtering
-                ignore_filter = IgnoreFilter(base_dir)
-                filtered = ignore_filter.filter(
-                    result.files, explicit_patterns=include_files
-                )
-
-                # Warn on sensitive files (but still include them)
-                check_sensitive_files(filtered.included_files, base_dir)
-
-                if filtered.included_files:
-                    # Build sidecar zip
-                    builder = ZipBuilder(base_dir)
-                    zip_result = builder.build(filtered.included_files)
-
-                    files_key = zip_result.storage_key
-                    zip_path = zip_result.zip_path
-
-                    logger.info(
-                        "Created sidecar zip with %d files (key: %s)",
-                        len(filtered.included_files),
-                        files_key,
-                    )
-        except (OSError, TypeError, AttributeError) as e:
-            # Handle cases where flow has no file (dynamic flow) or other IO errors
-            logger.warning(
-                "Could not collect included files: %s. Files will not be bundled.",
-                e,
-            )
-
-    # Automatically register local modules for pickle-by-value serialization
-    with _pickle_local_modules_by_value(flow):
-        bundle: SerializedBundle = {
-            "function": _serialize_bundle_object(flow),
-            "context": _serialize_bundle_object(context),
-            "flow_run": flow_run.model_dump(mode="json"),
-            "dependencies": dependencies,
-            "files_key": files_key,
-        }
-        return BundleCreationResult(bundle=bundle, zip_path=zip_path)
+    pass
 
 
 def extract_flow_from_bundle(bundle: SerializedBundle) -> Flow[Any, Any]:
     """
     Extracts a flow from a bundle.
     """
-    return _deserialize_bundle_object(bundle["function"])
+    pass
 
 
 def _extract_and_run_flow(
@@ -494,33 +218,7 @@ def _extract_and_run_flow(
         cwd: The working directory to use when running the flow.
         env: The environment to use when running the flow.
     """
-
-    os.environ.update(env or {})
-    # TODO: make this a thing we can pass directly to the engine
-    os.environ["PREFECT__ENABLE_CANCELLATION_AND_CRASHED_HOOKS"] = "false"
-    settings_context = get_settings_context()
-
-    flow = _deserialize_bundle_object(bundle["function"])
-    context = _deserialize_bundle_object(bundle["context"])
-    flow_run = FlowRun.model_validate(bundle["flow_run"])
-
-    if cwd:
-        os.chdir(cwd)
-
-    with SettingsContext(
-        profile=settings_context.profile,
-        settings=Settings(),
-    ):
-        with handle_engine_signals(flow_run.id):
-            maybe_coro = run_flow(
-                flow=flow,
-                flow_run=flow_run,
-                context=context,
-            )
-            if asyncio.iscoroutine(maybe_coro):
-                # This is running in a brand new process, so there won't be an existing
-                # event loop.
-                asyncio.run(maybe_coro)
+    pass
 
 
 def execute_bundle_in_subprocess(
@@ -537,32 +235,7 @@ def execute_bundle_in_subprocess(
     Returns:
         A multiprocessing.context.SpawnProcess.
     """
-
-    ctx = multiprocessing.get_context("spawn")
-    env = env or {}
-
-    # Install dependencies if necessary
-    if dependencies := bundle.get("dependencies"):
-        subprocess.check_call(
-            [_get_uv_path(), "pip", "install", *dependencies.split("\n")],
-            # Copy the current environment to ensure we install into the correct venv
-            env=os.environ,
-        )
-
-    process = ctx.Process(
-        target=_extract_and_run_flow,
-        kwargs={
-            "bundle": bundle,
-            "env": get_current_settings().to_environment_variables(exclude_unset=True)
-            | os.environ
-            | env,
-            "cwd": cwd,
-        },
-    )
-
-    process.start()
-
-    return process
+    pass
 
 
 def convert_step_to_command(
@@ -579,45 +252,7 @@ def convert_step_to_command(
     Returns:
         A list of strings representing the command to run the step.
     """
-    # Start with uv run
-    command = ["uv", "run"]
-
-    if quiet:
-        command.append("--quiet")
-
-    step_keys = list(step.keys())
-
-    if len(step_keys) != 1:
-        raise ValueError("Expected exactly one function in step")
-
-    function_fqn = step_keys[0]
-    function_args = step[function_fqn]
-
-    # Add the `--with` argument to handle dependencies for running the step
-    requires: list[str] | str = function_args.get("requires", [])
-    if isinstance(requires, str):
-        requires = [requires]
-    if requires:
-        command.extend(["--with", ",".join(requires)])
-
-    # Add the `--python` argument to handle the Python version for running the step
-    python_version = sys.version_info
-    command.extend(["--python", f"{python_version.major}.{python_version.minor}"])
-
-    # Add the `-m` argument to defined the function to run
-    command.extend(["-m", function_fqn])
-
-    # Add any arguments with values defined in the step
-    for arg_name, arg_value in function_args.items():
-        if arg_name == "requires":
-            continue
-
-        command.extend([f"--{slugify(arg_name)}", arg_value])
-
-    # Add the `--key` argument to specify the remote file name
-    command.extend(["--key", key])
-
-    return command
+    pass
 
 
 def upload_bundle_to_storage(
@@ -640,48 +275,7 @@ def upload_bundle_to_storage(
             when uploading a sidecar zip so a separate command with the correct key
             can be constructed.
     """
-    import shutil
-
-    # Write the bundle to a temporary directory so it can be uploaded to the bundle storage
-    # via the upload command
-    with tempfile.TemporaryDirectory() as temp_dir:
-        Path(temp_dir).joinpath(key).write_bytes(json.dumps(bundle).encode("utf-8"))
-
-        # Copy sidecar zip if present
-        if zip_path and bundle.get("files_key"):
-            sidecar_dest = Path(temp_dir) / bundle["files_key"]
-            sidecar_dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(zip_path, sidecar_dest)
-
-        try:
-            full_command = upload_command + [key]
-            logger.debug("Uploading execution bundle with command: %s", full_command)
-            subprocess.check_call(
-                full_command,
-                cwd=temp_dir,
-            )
-
-            # Upload sidecar if present
-            if zip_path and bundle.get("files_key"):
-                if upload_step is None:
-                    raise ValueError(
-                        "upload_step is required when uploading a sidecar zip"
-                    )
-                sidecar_command = convert_step_to_command(
-                    upload_step, bundle["files_key"], quiet=True
-                )
-                sidecar_command.append(bundle["files_key"])
-                logger.debug("Uploading sidecar zip with command: %s", sidecar_command)
-                subprocess.check_call(
-                    sidecar_command,
-                    cwd=temp_dir,
-                )
-                logger.info(
-                    "Successfully uploaded sidecar zip: %s", bundle["files_key"]
-                )
-
-        except subprocess.CalledProcessError as e:
-            raise RuntimeError(e.stderr.decode("utf-8")) from e
+    pass
 
 
 async def aupload_bundle_to_storage(
@@ -704,52 +298,7 @@ async def aupload_bundle_to_storage(
             when uploading a sidecar zip so a separate command with the correct key
             can be constructed.
     """
-    import shutil
-
-    # Write the bundle to a temporary directory so it can be uploaded to the bundle storage
-    # via the upload command
-    with tempfile.TemporaryDirectory() as temp_dir:
-        await (
-            anyio.Path(temp_dir)
-            .joinpath(key)
-            .write_bytes(json.dumps(bundle).encode("utf-8"))
-        )
-
-        # Copy sidecar zip if present
-        if zip_path and bundle.get("files_key"):
-            sidecar_dest = Path(temp_dir) / bundle["files_key"]
-            sidecar_dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(zip_path, sidecar_dest)
-
-        try:
-            full_command = upload_command + [key]
-            logger.debug("Uploading execution bundle with command: %s", full_command)
-            await anyio.run_process(
-                full_command,
-                cwd=temp_dir,
-            )
-
-            # Upload sidecar if present
-            if zip_path and bundle.get("files_key"):
-                if upload_step is None:
-                    raise ValueError(
-                        "upload_step is required when uploading a sidecar zip"
-                    )
-                sidecar_command = convert_step_to_command(
-                    upload_step, bundle["files_key"], quiet=True
-                )
-                sidecar_command.append(bundle["files_key"])
-                logger.debug("Uploading sidecar zip with command: %s", sidecar_command)
-                await anyio.run_process(
-                    sidecar_command,
-                    cwd=temp_dir,
-                )
-                logger.info(
-                    "Successfully uploaded sidecar zip: %s", bundle["files_key"]
-                )
-
-        except subprocess.CalledProcessError as e:
-            raise RuntimeError(e.stderr.decode("utf-8")) from e
+    pass
 
 
 __all__ = [

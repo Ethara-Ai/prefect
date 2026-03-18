@@ -17,17 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "enforce_parameter_schema",
-                sa.Boolean(),
-                server_default="0",
-                nullable=False,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("enforce_parameter_schema")
+    pass

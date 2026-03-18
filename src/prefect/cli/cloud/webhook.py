@@ -41,24 +41,7 @@ async def webhook_ls(
     ] = None,
 ):
     """Fetch and list all webhooks in your workspace."""
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    if output and output.lower() != "json":
-        exit_with_error("Only 'json' output format is supported.")
-
-    confirm_logged_in(console=_cli.console)
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        retrieved_webhooks = await client.request("POST", "/webhooks/filter")
-        if output and output.lower() == "json":
-            json_output = orjson.dumps(
-                retrieved_webhooks, option=orjson.OPT_INDENT_2
-            ).decode()
-            _cli.console.print(json_output, soft_wrap=True)
-            return
-        display_table = render_webhooks_into_table(retrieved_webhooks)
-        _cli.console.print(display_table)
+    pass
 
 
 @webhook_app.command(name="get")
@@ -76,22 +59,7 @@ async def webhook_get(
     ] = None,
 ):
     """Retrieve a webhook by ID."""
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    if output and output.lower() != "json":
-        exit_with_error("Only 'json' output format is supported.")
-
-    confirm_logged_in(console=_cli.console)
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        webhook = await client.request("GET", f"/webhooks/{webhook_id}")
-        if output and output.lower() == "json":
-            json_output = orjson.dumps(webhook, option=orjson.OPT_INDENT_2).decode()
-            _cli.console.print(json_output, soft_wrap=True)
-            return
-        display_table = render_webhooks_into_table([webhook])
-        _cli.console.print(display_table)
+    pass
 
 
 @webhook_app.command(name="create")
@@ -111,31 +79,7 @@ async def webhook_create(
     ] = None,
 ):
     """Create a new Cloud webhook."""
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    if not template:
-        exit_with_error(
-            "Please provide a Jinja2 template expression in the --template flag \nwhich"
-            ' should define (at minimum) the following attributes: \n{ "event":'
-            ' "your.event.name", "resource": { "prefect.resource.id":'
-            ' "your.resource.id" } }'
-            " \nhttps://docs.prefect.io/latest/automate/events/webhook-triggers#webhook-templates"
-        )
-
-    confirm_logged_in(console=_cli.console)
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        response = await client.request(
-            "POST",
-            "/webhooks/",
-            json={
-                "name": webhook_name,
-                "description": description,
-                "template": template,
-            },
-        )
-        _cli.console.print(f"Successfully created webhook {response['name']}")
+    pass
 
 
 @webhook_app.command(name="rotate")
@@ -144,21 +88,7 @@ async def webhook_rotate(
     webhook_id: Annotated[UUID, cyclopts.Parameter(help="The webhook ID to rotate.")],
 ):
     """Rotate url for an existing Cloud webhook, in case it has been compromised."""
-    from prefect.cli._prompts import confirm
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    if not confirm(
-        "Are you sure you want to rotate? This will invalidate the old URL.",
-        console=_cli.console,
-    ):
-        return
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        response = await client.request("POST", f"/webhooks/{webhook_id}/rotate")
-        _cli.console.print(f"Successfully rotated webhook URL to {response['slug']}")
+    pass
 
 
 @webhook_app.command(name="toggle")
@@ -167,22 +97,7 @@ async def webhook_toggle(
     webhook_id: Annotated[UUID, cyclopts.Parameter(help="The webhook ID to toggle.")],
 ):
     """Toggle the enabled status of an existing Cloud webhook."""
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    status_lookup = {True: "enabled", False: "disabled"}
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        response = await client.request("GET", f"/webhooks/{webhook_id}")
-        current_status = response["enabled"]
-        new_status = not current_status
-
-        await client.request(
-            "PATCH", f"/webhooks/{webhook_id}", json={"enabled": new_status}
-        )
-        _cli.console.print(f"Webhook is now {status_lookup[new_status]}")
+    pass
 
 
 @webhook_app.command(name="update")
@@ -206,21 +121,7 @@ async def webhook_update(
     ] = None,
 ):
     """Partially update an existing Cloud webhook."""
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        response = await client.request("GET", f"/webhooks/{webhook_id}")
-        update_payload = {
-            "name": webhook_name or response["name"],
-            "description": description or response["description"],
-            "template": template or response["template"],
-        }
-
-        await client.request("PUT", f"/webhooks/{webhook_id}", json=update_payload)
-        _cli.console.print(f"Successfully updated webhook {webhook_id}")
+    pass
 
 
 @webhook_app.command(name="delete")
@@ -229,25 +130,4 @@ async def webhook_delete(
     webhook_id: Annotated[UUID, cyclopts.Parameter(help="The webhook ID to delete.")],
 ):
     """Delete an existing Cloud webhook."""
-    from prefect.cli._prompts import confirm
-    from prefect.client.cloud import get_cloud_client
-    from prefect.exceptions import ObjectNotFound
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    if _cli.is_interactive() and not confirm(
-        f"Are you sure you want to delete webhook with id '{webhook_id!s}'?",
-        default=False,
-        console=_cli.console,
-    ):
-        exit_with_error("Deletion aborted.")
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        try:
-            await client.request("DELETE", f"/webhooks/{webhook_id}")
-            _cli.console.print(f"Successfully deleted webhook {webhook_id}")
-        except ObjectNotFound:
-            exit_with_error(f"Webhook with id '{webhook_id!s}' not found.")
-        except Exception as exc:
-            exit_with_error(f"Error deleting webhook: {exc}")
+    pass

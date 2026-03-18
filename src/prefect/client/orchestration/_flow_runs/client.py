@@ -73,58 +73,7 @@ class FlowRunClient(BaseClient):
         Returns:
             The flow run model
         """
-        from prefect.client.schemas.actions import FlowCreate, FlowRunCreate
-        from prefect.client.schemas.objects import Flow, FlowRun, FlowRunPolicy
-        from prefect.states import Pending, to_state_create
-
-        parameters = parameters or {}
-        context = context or {}
-
-        if state is None:
-            state = Pending()
-
-        # Retrieve the flow id
-
-        flow_data = FlowCreate(name=flow.name)
-        response = self.request(
-            "POST", "/flows/", json=flow_data.model_dump(mode="json")
-        )
-        flow_id = Flow.model_validate(response.json()).id
-
-        flow_run_create = FlowRunCreate(
-            flow_id=flow_id,
-            flow_version=flow.version,
-            name=name,
-            parameters=parameters,
-            context=context,
-            tags=list(tags or []),
-            parent_task_run_id=parent_task_run_id,
-            state=to_state_create(state),
-            empirical_policy=FlowRunPolicy(
-                retries=flow.retries,
-                retry_delay=int(flow.retry_delay_seconds or 0),
-            ),
-        )
-
-        if work_pool_name is not None:
-            flow_run_create.work_pool_name = work_pool_name
-        if work_queue_name is not None:
-            flow_run_create.work_queue_name = work_queue_name
-        if job_variables is not None:
-            flow_run_create.job_variables = job_variables
-
-        flow_run_create_json = flow_run_create.model_dump(
-            mode="json", exclude_unset=True
-        )
-        response = self.request("POST", "/flow_runs/", json=flow_run_create_json)
-
-        flow_run = FlowRun.model_validate(response.json())
-
-        # Restore the parameters to the local objects to retain expectations about
-        # Python objects
-        flow_run.parameters = parameters
-
-        return flow_run
+        pass
 
     def update_flow_run(
         self,
@@ -156,32 +105,7 @@ class FlowRunClient(BaseClient):
         Returns:
             an `httpx.Response` object from the PATCH request
         """
-        params: dict[str, Any] = {}
-        if flow_version is not None:
-            params["flow_version"] = flow_version
-        if parameters is not None:
-            params["parameters"] = parameters
-        if name is not None:
-            params["name"] = name
-        if tags is not None:
-            params["tags"] = tags
-        if empirical_policy is not None:
-            params["empirical_policy"] = empirical_policy
-        if infrastructure_pid:
-            params["infrastructure_pid"] = infrastructure_pid
-        if job_variables is not None:
-            params["job_variables"] = job_variables
-
-        from prefect.client.schemas.actions import FlowRunUpdate
-
-        flow_run_data = FlowRunUpdate(**params)
-
-        return self.request(
-            "PATCH",
-            "/flow_runs/{id}",
-            path_params={"id": flow_run_id},
-            json=flow_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     def delete_flow_run(
         self,
@@ -196,13 +120,7 @@ class FlowRunClient(BaseClient):
             ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            self.request("DELETE", "/flow_runs/{id}", path_params={"id": flow_run_id})
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_flow_run(self, flow_run_id: "UUID") -> "FlowRun":
         """
@@ -214,18 +132,7 @@ class FlowRunClient(BaseClient):
         Returns:
             a Flow Run model representation of the flow run
         """
-        try:
-            response = self.request(
-                "GET", "/flow_runs/{id}", path_params={"id": flow_run_id}
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import FlowRun
-
-        return FlowRun.model_validate(response.json())
+        pass
 
     def resume_flow_run(
         self, flow_run_id: "UUID", run_input: dict[str, Any] | None = None
@@ -240,21 +147,7 @@ class FlowRunClient(BaseClient):
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        try:
-            response = self.request(
-                "POST",
-                "/flow_runs/{id}/resume",
-                path_params={"id": flow_run_id},
-                json={"run_input": run_input},
-            )
-        except httpx.HTTPStatusError:
-            raise
-        from prefect.client.schemas import OrchestrationResult
-
-        result: OrchestrationResult[Any] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     def read_flow_runs(
         self,
@@ -289,34 +182,7 @@ class FlowRunClient(BaseClient):
             a list of Flow Run model representations
                 of the flow runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = self.request("POST", "/flow_runs/filter", json=body)
-        from prefect.client.schemas.objects import FlowRun
-
-        return FlowRun.model_validate_list(response.json())
+        pass
 
     def count_flow_runs(
         self,
@@ -342,29 +208,7 @@ class FlowRunClient(BaseClient):
         Returns:
             count of flow runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-        }
-
-        response = self.request("POST", "/flow_runs/count", json=body)
-        return response.json()
+        pass
 
     def set_flow_run_state(
         self,
@@ -384,37 +228,7 @@ class FlowRunClient(BaseClient):
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        from uuid import UUID, uuid4
-
-        from prefect.states import to_state_create
-
-        flow_run_id = (
-            flow_run_id if isinstance(flow_run_id, UUID) else UUID(flow_run_id)
-        )
-        state_create = to_state_create(state)
-        state_create.state_details.flow_run_id = flow_run_id
-        state_create.state_details.transition_id = uuid4()
-        try:
-            response = self.request(
-                "POST",
-                "/flow_runs/{id}/set_state",
-                path_params={"id": flow_run_id},
-                json=dict(
-                    state=state_create.model_dump(mode="json", serialize_as_any=True),
-                    force=force,
-                ),
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas import OrchestrationResult
-
-        result: OrchestrationResult[T] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     def read_flow_run_states(self, flow_run_id: "UUID") -> "list[State]":
         """
@@ -427,23 +241,10 @@ class FlowRunClient(BaseClient):
             a list of State model representations
                 of the flow run states
         """
-        response = self.request(
-            "GET", "/flow_run_states/", params=dict(flow_run_id=str(flow_run_id))
-        )
-        from prefect.states import State
-
-        return State.model_validate_list(response.json())
+        pass
 
     def set_flow_run_name(self, flow_run_id: "UUID", name: str) -> httpx.Response:
-        from prefect.client.schemas.actions import FlowRunUpdate
-
-        flow_run_data = FlowRunUpdate(name=name)
-        return self.request(
-            "PATCH",
-            "/flow_runs/{id}",
-            path_params={"id": flow_run_id},
-            json=flow_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     def create_flow_run_input(
         self, flow_run_id: "UUID", key: str, value: str, sender: str | None = None
@@ -457,36 +258,12 @@ class FlowRunClient(BaseClient):
             value: The input value.
             sender: The sender of the input.
         """
-        from prefect.client.schemas.objects import FlowRunInput
-
-        # Initialize the input to ensure that the key is valid.
-        FlowRunInput(flow_run_id=flow_run_id, key=key, value=value)
-
-        response = self.request(
-            "POST",
-            "/flow_runs/{id}/input",
-            path_params={"id": flow_run_id},
-            json={"key": key, "value": value, "sender": sender},
-        )
-        response.raise_for_status()
+        pass
 
     def filter_flow_run_input(
         self, flow_run_id: "UUID", key_prefix: str, limit: int, exclude_keys: "set[str]"
     ) -> "list[FlowRunInput]":
-        response = self.request(
-            "POST",
-            "/flow_runs/{id}/input/filter",
-            path_params={"id": flow_run_id},
-            json={
-                "prefix": key_prefix,
-                "limit": limit,
-                "exclude_keys": list(exclude_keys),
-            },
-        )
-        response.raise_for_status()
-        from prefect.client.schemas.objects import FlowRunInput
-
-        return FlowRunInput.model_validate_list(response.json())
+        pass
 
     def read_flow_run_input(self, flow_run_id: "UUID", key: str) -> str:
         """
@@ -496,13 +273,7 @@ class FlowRunClient(BaseClient):
             flow_run_id: The flow run id.
             key: The input key.
         """
-        response = self.request(
-            "GET",
-            "/flow_runs/{id}/input/{key}",
-            path_params={"id": flow_run_id, "key": key},
-        )
-        response.raise_for_status()
-        return response.content.decode()
+        pass
 
     def delete_flow_run_input(self, flow_run_id: "UUID", key: str) -> None:
         """
@@ -512,12 +283,7 @@ class FlowRunClient(BaseClient):
             flow_run_id: The flow run id.
             key: The input key.
         """
-        response = self.request(
-            "DELETE",
-            "/flow_runs/{id}/input/{key}",
-            path_params={"id": flow_run_id, "key": key},
-        )
-        response.raise_for_status()
+        pass
 
     def update_flow_run_labels(
         self, flow_run_id: "UUID", labels: "KeyValueLabelsField"
@@ -525,14 +291,7 @@ class FlowRunClient(BaseClient):
         """
         Updates the labels of a flow run.
         """
-
-        response = self.request(
-            "PATCH",
-            "/flow_runs/{id}/labels",
-            path_params={"id": flow_run_id},
-            json=labels,
-        )
-        response.raise_for_status()
+        pass
 
 
 class FlowRunAsyncClient(BaseAsyncClient):
@@ -572,58 +331,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             The flow run model
         """
-        from prefect.client.schemas.actions import FlowCreate, FlowRunCreate
-        from prefect.client.schemas.objects import Flow, FlowRun, FlowRunPolicy
-        from prefect.states import Pending, to_state_create
-
-        parameters = parameters or {}
-        context = context or {}
-
-        if state is None:
-            state = Pending()
-
-        # Retrieve the flow id
-
-        flow_data = FlowCreate(name=flow.name)
-        response = await self.request(
-            "POST", "/flows/", json=flow_data.model_dump(mode="json")
-        )
-        flow_id = Flow.model_validate(response.json()).id
-
-        flow_run_create = FlowRunCreate(
-            flow_id=flow_id,
-            flow_version=flow.version,
-            name=name,
-            parameters=parameters,
-            context=context,
-            tags=list(tags or []),
-            parent_task_run_id=parent_task_run_id,
-            state=to_state_create(state),
-            empirical_policy=FlowRunPolicy(
-                retries=flow.retries,
-                retry_delay=int(flow.retry_delay_seconds or 0),
-            ),
-        )
-
-        if work_pool_name is not None:
-            flow_run_create.work_pool_name = work_pool_name
-        if work_queue_name is not None:
-            flow_run_create.work_queue_name = work_queue_name
-        if job_variables is not None:
-            flow_run_create.job_variables = job_variables
-
-        flow_run_create_json = flow_run_create.model_dump(
-            mode="json", exclude_unset=True
-        )
-        response = await self.request("POST", "/flow_runs/", json=flow_run_create_json)
-
-        flow_run = FlowRun.model_validate(response.json())
-
-        # Restore the parameters to the local objects to retain expectations about
-        # Python objects
-        flow_run.parameters = parameters
-
-        return flow_run
+        pass
 
     async def update_flow_run(
         self,
@@ -655,31 +363,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             an `httpx.Response` object from the PATCH request
         """
-        params: dict[str, Any] = {}
-        if flow_version is not None:
-            params["flow_version"] = flow_version
-        if parameters is not None:
-            params["parameters"] = parameters
-        if name is not None:
-            params["name"] = name
-        if tags is not None:
-            params["tags"] = tags
-        if empirical_policy is not None:
-            params["empirical_policy"] = empirical_policy
-        if infrastructure_pid:
-            params["infrastructure_pid"] = infrastructure_pid
-        if job_variables is not None:
-            params["job_variables"] = job_variables
-        from prefect.client.schemas.actions import FlowRunUpdate
-
-        flow_run_data = FlowRunUpdate(**params)
-
-        return await self.request(
-            "PATCH",
-            "/flow_runs/{id}",
-            path_params={"id": flow_run_id},
-            json=flow_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     async def delete_flow_run(
         self,
@@ -694,15 +378,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
             ObjectNotFound: If request returns 404
             httpx.RequestError: If requests fails
         """
-        try:
-            await self.request(
-                "DELETE", "/flow_runs/{id}", path_params={"id": flow_run_id}
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def read_flow_run(self, flow_run_id: "UUID") -> "FlowRun":
         """
@@ -714,18 +390,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             a Flow Run model representation of the flow run
         """
-        try:
-            response = await self.request(
-                "GET", "/flow_runs/{id}", path_params={"id": flow_run_id}
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import FlowRun
-
-        return FlowRun.model_validate(response.json())
+        pass
 
     async def resume_flow_run(
         self, flow_run_id: "UUID", run_input: dict[str, Any] | None = None
@@ -740,21 +405,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        try:
-            response = await self.request(
-                "POST",
-                "/flow_runs/{id}/resume",
-                path_params={"id": flow_run_id},
-                json={"run_input": run_input},
-            )
-        except httpx.HTTPStatusError:
-            raise
-        from prefect.client.schemas import OrchestrationResult
-
-        result: OrchestrationResult[Any] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     async def read_flow_runs(
         self,
@@ -789,34 +440,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
             a list of Flow Run model representations
                 of the flow runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "sort": sort,
-            "limit": limit,
-            "offset": offset,
-        }
-
-        response = await self.request("POST", "/flow_runs/filter", json=body)
-        from prefect.client.schemas.objects import FlowRun
-
-        return FlowRun.model_validate_list(response.json())
+        pass
 
     async def count_flow_runs(
         self,
@@ -842,29 +466,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             count of flow runs
         """
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-        }
-
-        response = await self.request("POST", "/flow_runs/count", json=body)
-        return response.json()
+        pass
 
     async def set_flow_run_state(
         self,
@@ -884,37 +486,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
         Returns:
             an OrchestrationResult model representation of state orchestration output
         """
-        from uuid import UUID, uuid4
-
-        from prefect.states import to_state_create
-
-        flow_run_id = (
-            flow_run_id if isinstance(flow_run_id, UUID) else UUID(flow_run_id)
-        )
-        state_create = to_state_create(state)
-        state_create.state_details.flow_run_id = flow_run_id
-        state_create.state_details.transition_id = uuid4()
-        try:
-            response = await self.request(
-                "POST",
-                "/flow_runs/{id}/set_state",
-                path_params={"id": flow_run_id},
-                json=dict(
-                    state=state_create.model_dump(mode="json", serialize_as_any=True),
-                    force=force,
-                ),
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas import OrchestrationResult
-
-        result: OrchestrationResult[T] = OrchestrationResult.model_validate(
-            response.json()
-        )
-        return result
+        pass
 
     async def read_flow_run_states(self, flow_run_id: "UUID") -> "list[State]":
         """
@@ -927,23 +499,10 @@ class FlowRunAsyncClient(BaseAsyncClient):
             a list of State model representations
                 of the flow run states
         """
-        response = await self.request(
-            "GET", "/flow_run_states/", params=dict(flow_run_id=str(flow_run_id))
-        )
-        from prefect.states import State
-
-        return State.model_validate_list(response.json())
+        pass
 
     async def set_flow_run_name(self, flow_run_id: "UUID", name: str) -> httpx.Response:
-        from prefect.client.schemas.actions import FlowRunUpdate
-
-        flow_run_data = FlowRunUpdate(name=name)
-        return await self.request(
-            "PATCH",
-            "/flow_runs/{id}",
-            path_params={"id": flow_run_id},
-            json=flow_run_data.model_dump(mode="json", exclude_unset=True),
-        )
+        pass
 
     async def create_flow_run_input(
         self, flow_run_id: "UUID", key: str, value: str, sender: str | None = None
@@ -957,37 +516,12 @@ class FlowRunAsyncClient(BaseAsyncClient):
             value: The input value.
             sender: The sender of the input.
         """
-
-        # Initialize the input to ensure that the key is valid.
-        from prefect.client.schemas.objects import FlowRunInput
-
-        FlowRunInput(flow_run_id=flow_run_id, key=key, value=value)
-
-        response = await self.request(
-            "POST",
-            "/flow_runs/{id}/input",
-            path_params={"id": flow_run_id},
-            json={"key": key, "value": value, "sender": sender},
-        )
-        response.raise_for_status()
+        pass
 
     async def filter_flow_run_input(
         self, flow_run_id: "UUID", key_prefix: str, limit: int, exclude_keys: "set[str]"
     ) -> "list[FlowRunInput]":
-        response = await self.request(
-            "POST",
-            "/flow_runs/{id}/input/filter",
-            path_params={"id": flow_run_id},
-            json={
-                "prefix": key_prefix,
-                "limit": limit,
-                "exclude_keys": list(exclude_keys),
-            },
-        )
-        response.raise_for_status()
-        from prefect.client.schemas.objects import FlowRunInput
-
-        return FlowRunInput.model_validate_list(response.json())
+        pass
 
     async def read_flow_run_input(self, flow_run_id: "UUID", key: str) -> str:
         """
@@ -997,13 +531,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
             flow_run_id: The flow run id.
             key: The input key.
         """
-        response = await self.request(
-            "GET",
-            "/flow_runs/{id}/input/{key}",
-            path_params={"id": flow_run_id, "key": key},
-        )
-        response.raise_for_status()
-        return response.content.decode()
+        pass
 
     async def delete_flow_run_input(self, flow_run_id: "UUID", key: str) -> None:
         """
@@ -1013,12 +541,7 @@ class FlowRunAsyncClient(BaseAsyncClient):
             flow_run_id: The flow run id.
             key: The input key.
         """
-        response = await self.request(
-            "DELETE",
-            "/flow_runs/{id}/input/{key}",
-            path_params={"id": flow_run_id, "key": key},
-        )
-        response.raise_for_status()
+        pass
 
     async def update_flow_run_labels(
         self, flow_run_id: "UUID", labels: "KeyValueLabelsField"
@@ -1026,11 +549,4 @@ class FlowRunAsyncClient(BaseAsyncClient):
         """
         Updates the labels of a flow run.
         """
-
-        response = await self.request(
-            "PATCH",
-            "/flow_runs/{id}/labels",
-            path_params={"id": flow_run_id},
-            json=labels,
-        )
-        response.raise_for_status()
+        pass

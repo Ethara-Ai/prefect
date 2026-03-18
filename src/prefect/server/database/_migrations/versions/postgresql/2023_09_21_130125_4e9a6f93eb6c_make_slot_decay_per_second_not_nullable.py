@@ -17,22 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        "UPDATE concurrency_limit_v2 SET slot_decay_per_second = 0.0 WHERE"
-        " slot_decay_per_second is null"
-    )
-    op.alter_column(
-        "concurrency_limit_v2",
-        "slot_decay_per_second",
-        existing_type=postgresql.DOUBLE_PRECISION(precision=53),
-        nullable=False,
-    )
+    pass
 
 
 def downgrade():
-    op.alter_column(
-        "concurrency_limit_v2",
-        "slot_decay_per_second",
-        existing_type=postgresql.DOUBLE_PRECISION(precision=53),
-        nullable=True,
-    )
+    pass

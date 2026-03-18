@@ -283,14 +283,7 @@ class ServerDatabaseSettings(PrefectBaseSettings):
     # handle deprecated fields
 
     def __getattribute__(self, name: str) -> Any:
-        if name in ["sqlalchemy_pool_size", "sqlalchemy_max_overflow"]:
-            warnings.warn(
-                f"Setting {name} has been moved to the `sqlalchemy` settings group.",
-                DeprecationWarning,
-            )
-            field_name = name.replace("sqlalchemy_", "")
-            return getattr(super().__getattribute__("sqlalchemy"), field_name)
-        return super().__getattribute__(name)
+        pass
 
     # validators
 
@@ -302,33 +295,12 @@ class ServerDatabaseSettings(PrefectBaseSettings):
         """
         Set deprecated settings on the child model.
         """
-        # Initialize sqlalchemy settings if not present
-        if "sqlalchemy" not in values:
-            values["sqlalchemy"] = SQLAlchemySettings()
-
-        if "sqlalchemy_pool_size" in values:
-            warnings.warn(
-                "`sqlalchemy_pool_size` has been moved to the `sqlalchemy` settings group as `pool_size`.",
-                DeprecationWarning,
-            )
-            if "pool_size" not in values["sqlalchemy"].model_fields_set:
-                values["sqlalchemy"].pool_size = values["sqlalchemy_pool_size"]
-
-        if "sqlalchemy_max_overflow" in values:
-            warnings.warn(
-                "`sqlalchemy_max_overflow` has been moved to the `sqlalchemy` settings group as `max_overflow`.",
-                DeprecationWarning,
-            )
-            if "max_overflow" not in values["sqlalchemy"].model_fields_set:
-                values["sqlalchemy"].max_overflow = values["sqlalchemy_max_overflow"]
-
-        return values
+        pass
 
     @model_validator(mode="after")
     def emit_warnings(self) -> Self:  # noqa: F821
         """More post-hoc validation of settings, including warnings for misconfigurations."""
-        warn_on_database_password_value_without_usage(self)
-        return self
+        pass
 
 
 def warn_on_database_password_value_without_usage(
@@ -337,28 +309,4 @@ def warn_on_database_password_value_without_usage(
     """
     Validator for settings warning if the database password is set but not used.
     """
-    db_password = (
-        settings.password.get_secret_value()
-        if isinstance(settings.password, SecretStr)
-        else None
-    )
-    api_db_connection_url = (
-        settings.connection_url.get_secret_value()
-        if isinstance(settings.connection_url, SecretStr)
-        else settings.connection_url
-    )
-
-    if (
-        db_password
-        and api_db_connection_url is not None
-        and "PREFECT_API_DATABASE_PASSWORD" not in api_db_connection_url
-        and "PREFECT_SERVER_DATABASE_PASSWORD" not in api_db_connection_url
-        and db_password not in api_db_connection_url
-        and quote_plus(db_password) not in api_db_connection_url
-    ):
-        warnings.warn(
-            "PREFECT_SERVER_DATABASE_PASSWORD is set but not included in the "
-            "PREFECT_SERVER_DATABASE_CONNECTION_URL. "
-            "The provided password will be ignored."
-        )
-    return None
+    pass

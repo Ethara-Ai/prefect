@@ -53,37 +53,7 @@ def handle_engine_signals(flow_run_id: UUID | None = None):
             run_flow(my_flow)
         ```
     """
-    try:
-        yield
-    except Abort:
-        if flow_run_id:
-            msg = f"Execution of flow run '{flow_run_id}' aborted by orchestrator."
-        else:
-            msg = "Execution aborted by orchestrator."
-        engine_logger.info(msg)
-        exit(0)
-    except Pause:
-        if flow_run_id:
-            msg = f"Execution of flow run '{flow_run_id}' is paused."
-        else:
-            msg = "Execution is paused."
-        engine_logger.info(msg)
-        exit(0)
-    except Exception:
-        if flow_run_id:
-            msg = f"Execution of flow run '{flow_run_id}' exited with unexpected exception"
-        else:
-            msg = "Execution exited with unexpected exception"
-        engine_logger.error(msg, exc_info=True)
-        exit(1)
-    except BaseException:
-        if flow_run_id:
-            msg = f"Execution of flow run '{flow_run_id}' interrupted by base exception"
-        else:
-            msg = "Execution interrupted by base exception"
-        engine_logger.error(msg, exc_info=True)
-        # Let the exit code be determined by the base exception type
-        raise
+    pass
 
 
 if __name__ == "__main__":

@@ -35,27 +35,7 @@ class BlocksDocumentClient(BaseClient):
                 `SecretBytes` fields. Note Blocks may not work as expected if
                 this is set to `False`.
         """
-        block_document_data = block_document.model_dump(
-            mode="json",
-            exclude_unset=True,
-            exclude={"id", "block_schema", "block_type"},
-            context={"include_secrets": include_secrets},
-            serialize_as_any=True,
-        )
-        try:
-            response = self.request(
-                "POST",
-                "/block_documents/",
-                json=block_document_data,
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate(response.json())
+        pass
 
     def update_block_document(
         self,
@@ -65,38 +45,13 @@ class BlocksDocumentClient(BaseClient):
         """
         Update a block document in the Prefect API.
         """
-        try:
-            self.request(
-                "PATCH",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-                json=block_document.model_dump(
-                    mode="json",
-                    exclude_unset=True,
-                    include={"data", "merge_existing_data", "block_schema_id"},
-                ),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def delete_block_document(self, block_document_id: "UUID") -> None:
         """
         Delete a block document.
         """
-        try:
-            self.request(
-                "DELETE",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def read_block_document(
         self,
@@ -121,22 +76,7 @@ class BlocksDocumentClient(BaseClient):
         Returns:
             A block document or None.
         """
-
-        try:
-            response = self.request(
-                "GET",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-                params=dict(include_secrets=include_secrets),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate(response.json())
+        pass
 
     def read_block_documents(
         self,
@@ -162,19 +102,7 @@ class BlocksDocumentClient(BaseClient):
         Returns:
             A list of block documents
         """
-        response = self.request(
-            "POST",
-            "/block_documents/filter",
-            json=dict(
-                block_schema_type=block_schema_type,
-                offset=offset,
-                limit=limit,
-                include_secrets=include_secrets,
-            ),
-        )
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate_list(response.json())
+        pass
 
 
 class BlocksDocumentAsyncClient(BaseAsyncClient):
@@ -193,27 +121,7 @@ class BlocksDocumentAsyncClient(BaseAsyncClient):
                 `SecretBytes` fields. Note Blocks may not work as expected if
                 this is set to `False`.
         """
-        block_document_data = block_document.model_dump(
-            mode="json",
-            exclude_unset=True,
-            exclude={"id", "block_schema", "block_type"},
-            context={"include_secrets": include_secrets},
-            serialize_as_any=True,
-        )
-        try:
-            response = await self.request(
-                "POST",
-                "/block_documents/",
-                json=block_document_data,
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate(response.json())
+        pass
 
     async def update_block_document(
         self,
@@ -223,38 +131,13 @@ class BlocksDocumentAsyncClient(BaseAsyncClient):
         """
         Update a block document in the Prefect API.
         """
-        try:
-            await self.request(
-                "PATCH",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-                json=block_document.model_dump(
-                    mode="json",
-                    exclude_unset=True,
-                    include={"data", "merge_existing_data", "block_schema_id"},
-                ),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def delete_block_document(self, block_document_id: "UUID") -> None:
         """
         Delete a block document.
         """
-        try:
-            await self.request(
-                "DELETE",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def read_block_document(
         self,
@@ -279,21 +162,7 @@ class BlocksDocumentAsyncClient(BaseAsyncClient):
         Returns:
             A block document or None.
         """
-        try:
-            response = await self.request(
-                "GET",
-                "/block_documents/{id}",
-                path_params={"id": block_document_id},
-                params=dict(include_secrets=include_secrets),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate(response.json())
+        pass
 
     async def read_block_documents(
         self,
@@ -319,16 +188,4 @@ class BlocksDocumentAsyncClient(BaseAsyncClient):
         Returns:
             A list of block documents
         """
-        response = await self.request(
-            "POST",
-            "/block_documents/filter",
-            json=dict(
-                block_schema_type=block_schema_type,
-                offset=offset,
-                limit=limit,
-                include_secrets=include_secrets,
-            ),
-        )
-        from prefect.client.schemas.objects import BlockDocument
-
-        return BlockDocument.model_validate_list(response.json())
+        pass

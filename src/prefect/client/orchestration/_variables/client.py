@@ -27,43 +27,15 @@ class VariableClient(BaseClient):
         Returns:
             Information about the newly created variable.
         """
-        try:
-            response = self.request(
-                "POST",
-                "/variables/",
-                json=variable.model_dump(mode="json", exclude_unset=True),
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-
-        from prefect.client.schemas.objects import Variable
-
-        return Variable.model_validate(response.json())
+        pass
 
     def read_variable_by_name(self, name: str) -> "Variable | None":
         """Reads a variable by name. Returns None if no variable is found."""
-        try:
-            response = self.request(
-                "GET", "/variables/name/{name}", path_params={"name": name}
-            )
-            from prefect.client.schemas.objects import Variable
-
-            return Variable(**response.json())
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                return None
-            else:
-                raise
+        pass
 
     def read_variables(self, limit: int | None = None) -> list["Variable"]:
         """Reads all variables."""
-        response = self.request("POST", "/variables/filter", json={"limit": limit})
-        from prefect.client.schemas.objects import Variable
-
-        return Variable.model_validate_list(response.json())
+        pass
 
     def update_variable(self, variable: "VariableUpdate") -> None:
         """
@@ -74,72 +46,25 @@ class VariableClient(BaseClient):
         Returns:
             Information about the updated variable.
         """
-        self._client.patch(
-            f"/variables/name/{variable.name}",
-            json=variable.model_dump(mode="json", exclude_unset=True),
-        )
-        return None
+        pass
 
     def delete_variable_by_name(self, name: str) -> None:
         """Deletes a variable by name."""
-        try:
-            self.request(
-                "DELETE",
-                "/variables/name/{name}",
-                path_params={"name": name},
-            )
-            return None
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
 
 class VariableAsyncClient(BaseAsyncClient):
     async def create_variable(self, variable: "VariableCreate") -> "Variable":
         """Creates a variable with the provided configuration."""
-        try:
-            response = await self.request(
-                "POST",
-                "/variables/",
-                json=variable.model_dump(mode="json", exclude_unset=True),
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-
-        from prefect.client.schemas.objects import Variable
-
-        return Variable.model_validate(response.json())
+        pass
 
     async def read_variable_by_name(self, name: str) -> "Variable | None":
         """Reads a variable by name. Returns None if no variable is found."""
-        try:
-            response = await self.request(
-                "GET",
-                "/variables/name/{name}",
-                path_params={"name": name},
-            )
-            from prefect.client.schemas.objects import Variable
-
-            return Variable.model_validate(response.json())
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                return None
-            else:
-                raise
+        pass
 
     async def read_variables(self, limit: int | None = None) -> list["Variable"]:
         """Reads all variables."""
-        response = await self.request(
-            "POST", "/variables/filter", json={"limit": limit}
-        )
-        from prefect.client.schemas.objects import Variable
-
-        return Variable.model_validate_list(response.json())
+        pass
 
     async def update_variable(self, variable: "VariableUpdate") -> None:
         """
@@ -150,24 +75,8 @@ class VariableAsyncClient(BaseAsyncClient):
         Returns:
             Information about the updated variable.
         """
-        await self.request(
-            "PATCH",
-            "/variables/name/{name}",
-            path_params={"name": variable.name},
-            json=variable.model_dump(mode="json", exclude_unset=True),
-        )
-        return None
+        pass
 
     async def delete_variable_by_name(self, name: str) -> None:
         """Deletes a variable by name."""
-        try:
-            await self.request(
-                "DELETE",
-                "/variables/name/{name}",
-                path_params={"name": name},
-            )
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass

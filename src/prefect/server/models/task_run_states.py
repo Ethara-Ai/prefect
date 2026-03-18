@@ -26,8 +26,7 @@ async def read_task_run_state(
     Returns:
         orm_models.TaskRunState: the task state
     """
-
-    return await session.get(db.TaskRunState, task_run_state_id)
+    pass
 
 
 @db_injector
@@ -44,14 +43,7 @@ async def read_task_run_states(
     Returns:
         List[orm_models.TaskRunState]: the task run states
     """
-
-    query = (
-        select(db.TaskRunState)
-        .filter_by(task_run_id=task_run_id)
-        .order_by(db.TaskRunState.timestamp)
-    )
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 async def delete_task_run_state(
@@ -67,8 +59,4 @@ async def delete_task_run_state(
     Returns:
         bool: whether or not the task run state was deleted
     """
-
-    result = await session.execute(
-        delete(db.TaskRunState).where(db.TaskRunState.id == task_run_state_id)
-    )
-    return result.rowcount > 0
+    pass

@@ -119,13 +119,7 @@ def keyset_from_paused_state(state: "State") -> Keyset:
     Args:
         - state (State): the state to get the keyset for
     """
-
-    if not state.is_paused():
-        raise RuntimeError(f"{state.type.value!r} is unsupported.")
-
-    state_name = state.name or ""
-    base_key = f"{state_name.lower()}-{str(state.state_details.pause_key)}"
-    return keyset_from_base_key(base_key)
+    pass
 
 
 def keyset_from_base_key(base_key: str) -> Keyset:
@@ -138,11 +132,7 @@ def keyset_from_base_key(base_key: str) -> Keyset:
     Returns:
         - Dict[str, str]: the keyset
     """
-    return {
-        "description": f"{base_key}-description",
-        "response": f"{base_key}-response",
-        "schema": f"{base_key}-schema",
-    }
+    pass
 
 
 class RunInputMetadata(pydantic.BaseModel):
@@ -159,11 +149,11 @@ class BaseRunInput(pydantic.BaseModel):
 
     @property
     def metadata(self) -> RunInputMetadata:
-        return self._metadata
+        pass
 
     @classmethod
     def keyset_from_type(cls) -> Keyset:
-        return keyset_from_base_key(cls.__name__.lower())
+        pass
 
     @classmethod
     async def asave(cls, keyset: Keyset, flow_run_id: Optional[UUID] = None) -> None:
@@ -174,22 +164,7 @@ class BaseRunInput(pydantic.BaseModel):
             - keyset (Keyset): the keyset to save the input for
             - flow_run_id (UUID, optional): the flow run ID to save the input for
         """
-        if is_v2_model(cls):
-            schema = create_v2_schema(cls.__name__, model_base=cls)
-        else:
-            schema = cls.model_json_schema(by_alias=True)
-
-        await acreate_flow_run_input(
-            key=keyset["schema"], value=schema, flow_run_id=flow_run_id
-        )
-
-        description = cls._description if isinstance(cls._description, str) else None
-        if description:
-            await acreate_flow_run_input(
-                key=keyset["description"],
-                value=description,
-                flow_run_id=flow_run_id,
-            )
+        pass
 
     @classmethod
     @async_dispatch(asave)
@@ -201,22 +176,7 @@ class BaseRunInput(pydantic.BaseModel):
             - keyset (Keyset): the keyset to save the input for
             - flow_run_id (UUID, optional): the flow run ID to save the input for
         """
-        if is_v2_model(cls):
-            schema = create_v2_schema(cls.__name__, model_base=cls)
-        else:
-            schema = cls.model_json_schema(by_alias=True)
-
-        create_flow_run_input(
-            key=keyset["schema"], value=schema, flow_run_id=flow_run_id
-        )
-
-        description = cls._description if isinstance(cls._description, str) else None
-        if description:
-            create_flow_run_input(
-                key=keyset["description"],
-                value=description,
-                flow_run_id=flow_run_id,
-            )
+        pass
 
     @classmethod
     async def aload(cls, keyset: Keyset, flow_run_id: Optional[UUID] = None) -> Self:
@@ -227,16 +187,7 @@ class BaseRunInput(pydantic.BaseModel):
             - keyset (Keyset): the keyset to load the input for
             - flow_run_id (UUID, optional): the flow run ID to load the input for
         """
-        flow_run_id = ensure_flow_run_id(flow_run_id)
-        value = await aread_flow_run_input(keyset["response"], flow_run_id=flow_run_id)
-        if value:
-            instance = cls(**value)
-        else:
-            instance = cls()
-        instance._metadata = RunInputMetadata(
-            key=keyset["response"], sender=None, receiver=flow_run_id
-        )
-        return instance
+        pass
 
     @classmethod
     @async_dispatch(aload)
@@ -248,16 +199,7 @@ class BaseRunInput(pydantic.BaseModel):
             - keyset (Keyset): the keyset to load the input for
             - flow_run_id (UUID, optional): the flow run ID to load the input for
         """
-        flow_run_id = ensure_flow_run_id(flow_run_id)
-        value = read_flow_run_input(keyset["response"], flow_run_id=flow_run_id)
-        if value:
-            instance = cls(**value)
-        else:
-            instance = cls()
-        instance._metadata = RunInputMetadata(
-            key=keyset["response"], sender=None, receiver=flow_run_id
-        )
-        return instance
+        pass
 
     @classmethod
     def load_from_flow_run_input(cls, flow_run_input: "FlowRunInput") -> Self:
@@ -267,13 +209,7 @@ class BaseRunInput(pydantic.BaseModel):
         Args:
             - flow_run_input (FlowRunInput): the flow run input to load the input for
         """
-        instance = cls(**flow_run_input.decoded_value)
-        instance._metadata = RunInputMetadata(
-            key=flow_run_input.key,
-            sender=flow_run_input.sender,
-            receiver=flow_run_input.flow_run_id,
-        )
-        return instance
+        pass
 
     @classmethod
     def with_initial_data(
@@ -288,18 +224,7 @@ class BaseRunInput(pydantic.BaseModel):
                 a flow run that requires input
             - kwargs (Any): the initial data to populate the subclass
         """
-        fields: Dict[str, Any] = {}
-        for key, value in kwargs.items():
-            original_field = cls.model_fields.get(key)
-            # Use the original field annotation if it exists, otherwise infer from value
-            field_type = original_field.annotation if original_field else type(value)
-            fields[key] = (field_type, value)
-        model = pydantic.create_model(cls.__name__, **fields, __base__=cls)
-
-        if description is not None:
-            model._description = description
-
-        return model
+        pass
 
     async def arespond(
         self,
@@ -308,22 +233,7 @@ class BaseRunInput(pydantic.BaseModel):
         key_prefix: Optional[str] = None,
     ) -> None:
         """Respond to the sender of this input asynchronously."""
-        flow_run_id = None
-        if self.metadata.sender and self.metadata.sender.startswith("prefect.flow-run"):
-            _, _, id = self.metadata.sender.rpartition(".")
-            flow_run_id = UUID(id)
-
-        if not flow_run_id:
-            raise RuntimeError(
-                "Cannot respond to an input that was not sent by a flow run."
-            )
-
-        await _asend_input(
-            flow_run_id=flow_run_id,
-            run_input=run_input,
-            sender=sender,
-            key_prefix=key_prefix,
-        )
+        pass
 
     @async_dispatch(arespond)
     def respond(
@@ -333,22 +243,7 @@ class BaseRunInput(pydantic.BaseModel):
         key_prefix: Optional[str] = None,
     ) -> None:
         """Respond to the sender of this input."""
-        flow_run_id = None
-        if self.metadata.sender and self.metadata.sender.startswith("prefect.flow-run"):
-            _, _, id = self.metadata.sender.rpartition(".")
-            flow_run_id = UUID(id)
-
-        if not flow_run_id:
-            raise RuntimeError(
-                "Cannot respond to an input that was not sent by a flow run."
-            )
-
-        _send_input_sync(
-            flow_run_id=flow_run_id,
-            run_input=run_input,
-            sender=sender,
-            key_prefix=key_prefix,
-        )
+        pass
 
     async def asend_to(
         self,
@@ -357,12 +252,7 @@ class BaseRunInput(pydantic.BaseModel):
         key_prefix: Optional[str] = None,
     ) -> None:
         """Send this input to a flow run asynchronously."""
-        await _asend_input(
-            flow_run_id=flow_run_id,
-            run_input=self,
-            sender=sender,
-            key_prefix=key_prefix,
-        )
+        pass
 
     @async_dispatch(asend_to)
     def send_to(
@@ -372,12 +262,7 @@ class BaseRunInput(pydantic.BaseModel):
         key_prefix: Optional[str] = None,
     ) -> None:
         """Send this input to a flow run."""
-        _send_input_sync(
-            flow_run_id=flow_run_id,
-            run_input=self,
-            sender=sender,
-            key_prefix=key_prefix,
-        )
+        pass
 
 
 class RunInput(BaseRunInput):
@@ -391,18 +276,7 @@ class RunInput(BaseRunInput):
         key_prefix: Optional[str] = None,
         flow_run_id: Optional[UUID] = None,
     ) -> GetInputHandler[Self]:
-        if key_prefix is None:
-            key_prefix = f"{cls.__name__.lower()}-auto"
-
-        return GetInputHandler(
-            run_input_cls=cls,
-            key_prefix=key_prefix,
-            timeout=timeout,
-            poll_interval=poll_interval,
-            raise_timeout_error=raise_timeout_error,
-            exclude_keys=exclude_keys,
-            flow_run_id=flow_run_id,
-        )
+        pass
 
     @classmethod
     def subclass_from_base_model_type(
@@ -416,7 +290,7 @@ class RunInput(BaseRunInput):
             - model_cls (pydantic.BaseModel subclass): the class from which
                 to create the new `RunInput` subclass
         """
-        return type(f"{model_cls.__name__}RunInput", (RunInput, model_cls), {})  # type: ignore
+        pass
 
 
 class AutomaticRunInput(BaseRunInput, Generic[T]):
@@ -431,8 +305,7 @@ class AutomaticRunInput(BaseRunInput, Generic[T]):
             - keyset (Keyset): the keyset to load the input for
             - flow_run_id (UUID, optional): the flow run ID to load the input for
         """
-        instance = await super().aload(keyset, flow_run_id=flow_run_id)
-        return instance.value
+        pass
 
     @classmethod
     @async_dispatch(aload)
@@ -444,8 +317,7 @@ class AutomaticRunInput(BaseRunInput, Generic[T]):
             - keyset (Keyset): the keyset to load the input for
             - flow_run_id (UUID, optional): the flow run ID to load the input for
         """
-        instance = super().load(keyset, flow_run_id=flow_run_id)
-        return instance.value
+        pass
 
     @classmethod
     def subclass_from_type(cls, _type: Type[T]) -> Type["AutomaticRunInput[T]"]:
@@ -456,33 +328,7 @@ class AutomaticRunInput(BaseRunInput, Generic[T]):
         flow run inputs. This helps in ensuring that values saved under a type
         (like List[int]) are retrievable under the generic type name (like "list").
         """
-        fields: Dict[str, Any] = {"value": (_type, ...)}
-
-        # Explanation for using getattr for type name extraction:
-        # - "__name__": This is the usual attribute for getting the name of
-        #   most types.
-        # - "_name": Used as a fallback, some type annotations in Python 3.9
-        #   and earlier might only have this attribute instead of __name__.
-        # - If neither is available, defaults to an empty string to prevent
-        #   errors, but typically we should find at least one valid name
-        #   attribute. This will match all automatic inputs sent to the flow
-        #   run, rather than a specific type.
-        #
-        # This approach ensures compatibility across Python versions and
-        # handles various edge cases in type annotations.
-
-        type_prefix: str = getattr(
-            _type, "__name__", getattr(_type, "_name", "")
-        ).lower()
-
-        class_name = f"{type_prefix}AutomaticRunInput"
-
-        # Creating a new Pydantic model class dynamically with the name based
-        # on the type prefix.
-        new_cls: Type["AutomaticRunInput[T]"] = pydantic.create_model(
-            class_name, **fields, __base__=AutomaticRunInput
-        )
-        return new_cls
+        pass
 
     @classmethod
     def receive(
@@ -495,18 +341,7 @@ class AutomaticRunInput(BaseRunInput, Generic[T]):
         flow_run_id: Optional[UUID] = None,
         with_metadata: bool = False,
     ) -> GetAutomaticInputHandler[T]:
-        key_prefix = key_prefix or f"{cls.__name__.lower()}-auto"
-
-        return GetAutomaticInputHandler(
-            run_input_cls=cls,
-            key_prefix=key_prefix,
-            timeout=timeout,
-            poll_interval=poll_interval,
-            raise_timeout_error=raise_timeout_error,
-            exclude_keys=exclude_keys,
-            flow_run_id=flow_run_id,
-            with_metadata=with_metadata,
-        )
+        pass
 
 
 def run_input_subclass_from_type(
@@ -515,19 +350,7 @@ def run_input_subclass_from_type(
     """
     Create a new `RunInput` subclass from the given type.
     """
-    if isclass(_type):
-        if issubclass(_type, RunInput):
-            return cast(Type[R], _type)
-        elif issubclass(_type, pydantic.BaseModel):
-            return cast(Type[R], RunInput.subclass_from_base_model_type(_type))
-
-    # Could be something like a typing._GenericAlias or any other type that
-    # isn't a `RunInput` subclass or `pydantic.BaseModel` subclass. Try passing
-    # it to AutomaticRunInput to see if we can create a model from it.
-    return cast(
-        Type[AutomaticRunInput[T]],
-        AutomaticRunInput.subclass_from_type(cast(Type[T], _type)),
-    )
+    pass
 
 
 class GetInputHandler(Generic[R]):
@@ -541,103 +364,39 @@ class GetInputHandler(Generic[R]):
         exclude_keys: Optional[Set[str]] = None,
         flow_run_id: Optional[UUID] = None,
     ):
-        self.run_input_cls: Type[R] = run_input_cls
-        self.key_prefix: str = key_prefix
-        self.timeout: float | None = timeout
-        self.poll_interval: float = poll_interval
-        self.exclude_keys: set[str] = set()
-        self.raise_timeout_error: bool = raise_timeout_error
-        self.flow_run_id: UUID = ensure_flow_run_id(flow_run_id)
-
-        if exclude_keys is not None:
-            self.exclude_keys.update(exclude_keys)
+        pass
 
     def __iter__(self) -> Self:
-        return self
+        pass
 
     def __next__(self) -> R:
-        try:
-            return cast(R, self.next())
-        except TimeoutError:
-            if self.raise_timeout_error:
-                raise
-            raise StopIteration
+        pass
 
     def __aiter__(self) -> Self:
-        return self
+        pass
 
     async def __anext__(self) -> R:
-        try:
-            return await self.anext()
-        except TimeoutError:
-            if self.raise_timeout_error:
-                raise
-            raise StopAsyncIteration
+        pass
 
     async def filter_for_inputs(self) -> list["FlowRunInput"]:
         """Filter for inputs asynchronously."""
-        flow_run_inputs = await afilter_flow_run_input(
-            key_prefix=self.key_prefix,
-            limit=1,
-            exclude_keys=self.exclude_keys,
-            flow_run_id=self.flow_run_id,
-        )
-
-        if flow_run_inputs:
-            self.exclude_keys.add(*[i.key for i in flow_run_inputs])
-
-        return flow_run_inputs
+        pass
 
     def filter_for_inputs_sync(self) -> list["FlowRunInput"]:
         """Filter for inputs synchronously."""
-        flow_run_inputs = filter_flow_run_input(
-            key_prefix=self.key_prefix,
-            limit=1,
-            exclude_keys=self.exclude_keys,
-            flow_run_id=self.flow_run_id,
-        )
-
-        if flow_run_inputs:
-            self.exclude_keys.add(*[i.key for i in flow_run_inputs])
-
-        return flow_run_inputs
+        pass
 
     def to_instance(self, flow_run_input: "FlowRunInput") -> R:
-        return self.run_input_cls.load_from_flow_run_input(flow_run_input)
+        pass
 
     async def anext(self) -> R:
         """Get the next input asynchronously."""
-        flow_run_inputs = await self.filter_for_inputs()
-        if flow_run_inputs:
-            return self.to_instance(flow_run_inputs[0])
-
-        with anyio.fail_after(self.timeout):
-            while True:
-                await anyio.sleep(self.poll_interval)
-                flow_run_inputs = await self.filter_for_inputs()
-                if flow_run_inputs:
-                    return self.to_instance(flow_run_inputs[0])
+        pass
 
     @async_dispatch(anext)
     def next(self) -> R:
         """Get the next input."""
-        import time
-
-        flow_run_inputs = self.filter_for_inputs_sync()
-        if flow_run_inputs:
-            return self.to_instance(flow_run_inputs[0])
-
-        start_time = time.monotonic()
-        while True:
-            time.sleep(self.poll_interval)
-            flow_run_inputs = self.filter_for_inputs_sync()
-            if flow_run_inputs:
-                return self.to_instance(flow_run_inputs[0])
-            if (
-                self.timeout is not None
-                and time.monotonic() - start_time >= self.timeout
-            ):
-                raise TimeoutError("Timed out waiting for input")
+        pass
 
 
 class GetAutomaticInputHandler(Generic[T]):
@@ -652,110 +411,41 @@ class GetAutomaticInputHandler(Generic[T]):
         flow_run_id: Optional[UUID] = None,
         with_metadata: bool = False,
     ):
-        self.run_input_cls: Type[AutomaticRunInput[T]] = run_input_cls
-        self.key_prefix: str = key_prefix
-        self.timeout: float | None = timeout
-        self.poll_interval: float = poll_interval
-        self.exclude_keys: set[str] = set()
-        self.raise_timeout_error: bool = raise_timeout_error
-        self.flow_run_id: UUID = ensure_flow_run_id(flow_run_id)
-        self.with_metadata = with_metadata
-
-        if exclude_keys is not None:
-            self.exclude_keys.update(exclude_keys)
+        pass
 
     def __iter__(self) -> Self:
-        return self
+        pass
 
     def __next__(self) -> T | AutomaticRunInput[T]:
-        try:
-            return self.next()
-        except TimeoutError:
-            if self.raise_timeout_error:
-                raise
-            raise StopIteration
+        pass
 
     def __aiter__(self) -> Self:
-        return self
+        pass
 
     async def __anext__(self) -> Union[T, AutomaticRunInput[T]]:
-        try:
-            return await self.anext()
-        except TimeoutError:
-            if self.raise_timeout_error:
-                raise
-            raise StopAsyncIteration
+        pass
 
     async def filter_for_inputs(self) -> list["FlowRunInput"]:
         """Filter for inputs asynchronously."""
-        flow_run_inputs = await afilter_flow_run_input(
-            key_prefix=self.key_prefix,
-            limit=1,
-            exclude_keys=self.exclude_keys,
-            flow_run_id=self.flow_run_id,
-        )
-
-        if flow_run_inputs:
-            self.exclude_keys.add(*[i.key for i in flow_run_inputs])
-
-        return flow_run_inputs
+        pass
 
     def filter_for_inputs_sync(self) -> list["FlowRunInput"]:
         """Filter for inputs synchronously."""
-        flow_run_inputs = filter_flow_run_input(
-            key_prefix=self.key_prefix,
-            limit=1,
-            exclude_keys=self.exclude_keys,
-            flow_run_id=self.flow_run_id,
-        )
-
-        if flow_run_inputs:
-            self.exclude_keys.add(*[i.key for i in flow_run_inputs])
-
-        return flow_run_inputs
+        pass
 
     async def anext(self) -> Union[T, AutomaticRunInput[T]]:
         """Get the next input asynchronously."""
-        flow_run_inputs = await self.filter_for_inputs()
-        if flow_run_inputs:
-            return self.to_instance(flow_run_inputs[0])
-
-        with anyio.fail_after(self.timeout):
-            while True:
-                await anyio.sleep(self.poll_interval)
-                flow_run_inputs = await self.filter_for_inputs()
-                if flow_run_inputs:
-                    return self.to_instance(flow_run_inputs[0])
+        pass
 
     @async_dispatch(anext)
     def next(self) -> Union[T, AutomaticRunInput[T]]:
         """Get the next input."""
-        import time
-
-        flow_run_inputs = self.filter_for_inputs_sync()
-        if flow_run_inputs:
-            return self.to_instance(flow_run_inputs[0])
-
-        start_time = time.monotonic()
-        while True:
-            time.sleep(self.poll_interval)
-            flow_run_inputs = self.filter_for_inputs_sync()
-            if flow_run_inputs:
-                return self.to_instance(flow_run_inputs[0])
-            if (
-                self.timeout is not None
-                and time.monotonic() - start_time >= self.timeout
-            ):
-                raise TimeoutError("Timed out waiting for input")
+        pass
 
     def to_instance(
         self, flow_run_input: "FlowRunInput"
     ) -> Union[T, AutomaticRunInput[T]]:
-        run_input = self.run_input_cls.load_from_flow_run_input(flow_run_input)
-
-        if self.with_metadata:
-            return run_input
-        return run_input.value
+        pass
 
 
 async def _asend_input(
@@ -765,23 +455,7 @@ async def _asend_input(
     key_prefix: Optional[str] = None,
 ) -> None:
     """Send input to a flow run asynchronously (internal helper)."""
-    _run_input: Union[RunInput, AutomaticRunInput[Any]]
-    if isinstance(run_input, RunInput):
-        _run_input = run_input
-    else:
-        input_cls: Type[AutomaticRunInput[Any]] = run_input_subclass_from_type(
-            type(run_input)
-        )
-        _run_input = input_cls(value=run_input)
-
-    if key_prefix is None:
-        key_prefix = f"{_run_input.__class__.__name__.lower()}-auto"
-
-    key = f"{key_prefix}-{uuid4()}"
-
-    await acreate_flow_run_input_from_model(
-        key=key, flow_run_id=flow_run_id, model_instance=_run_input, sender=sender
-    )
+    pass
 
 
 def _send_input_sync(
@@ -791,23 +465,7 @@ def _send_input_sync(
     key_prefix: Optional[str] = None,
 ) -> None:
     """Send input to a flow run synchronously (internal helper)."""
-    _run_input: Union[RunInput, AutomaticRunInput[Any]]
-    if isinstance(run_input, RunInput):
-        _run_input = run_input
-    else:
-        input_cls: Type[AutomaticRunInput[Any]] = run_input_subclass_from_type(
-            type(run_input)
-        )
-        _run_input = input_cls(value=run_input)
-
-    if key_prefix is None:
-        key_prefix = f"{_run_input.__class__.__name__.lower()}-auto"
-
-    key = f"{key_prefix}-{uuid4()}"
-
-    create_flow_run_input_from_model(
-        key=key, flow_run_id=flow_run_id, model_instance=_run_input, sender=sender
-    )
+    pass
 
 
 async def asend_input(
@@ -817,12 +475,7 @@ async def asend_input(
     key_prefix: Optional[str] = None,
 ) -> None:
     """Send input to a flow run asynchronously."""
-    await _asend_input(
-        flow_run_id=flow_run_id,
-        run_input=run_input,
-        sender=sender,
-        key_prefix=key_prefix,
-    )
+    pass
 
 
 @async_dispatch(asend_input)
@@ -833,12 +486,7 @@ def send_input(
     key_prefix: Optional[str] = None,
 ) -> None:
     """Send input to a flow run."""
-    _send_input_sync(
-        flow_run_id=flow_run_id,
-        run_input=run_input,
-        sender=sender,
-        key_prefix=key_prefix,
-    )
+    pass
 
 
 @overload
@@ -882,26 +530,4 @@ def receive_input(
     # the signature is the same as here:
     #   Union[Type[R], Type[T], pydantic.BaseModel],
     # Seems like a possible mypy bug, so we'll ignore the type check here.
-    input_cls: Union[Type[AutomaticRunInput[T]], Type[R]] = (
-        run_input_subclass_from_type(input_type)
-    )  # type: ignore[arg-type]
-
-    if issubclass(input_cls, AutomaticRunInput):
-        return input_cls.receive(
-            timeout=timeout,
-            poll_interval=poll_interval,
-            raise_timeout_error=raise_timeout_error,
-            exclude_keys=exclude_keys,
-            key_prefix=key_prefix,
-            flow_run_id=flow_run_id,
-            with_metadata=with_metadata,
-        )
-    else:
-        return input_cls.receive(
-            timeout=timeout,
-            poll_interval=poll_interval,
-            raise_timeout_error=raise_timeout_error,
-            exclude_keys=exclude_keys,
-            key_prefix=key_prefix,
-            flow_run_id=flow_run_id,
-        )
+    pass

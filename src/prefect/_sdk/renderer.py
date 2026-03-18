@@ -144,26 +144,7 @@ def _safe_repr(value: Any) -> str:
 
     Handles common types that appear in JSON Schema defaults.
     """
-    if value is None:
-        return "None"
-    if isinstance(value, bool):
-        return str(value)
-    if isinstance(value, (int, float, str)):
-        return repr(value)
-    if isinstance(value, list):
-        if not value:
-            return "[]"
-        # For non-empty lists, we need to recurse
-        items = ", ".join(_safe_repr(item) for item in value)
-        return f"[{items}]"
-    if isinstance(value, dict):
-        if not value:
-            return "{}"
-        # For non-empty dicts, we need to recurse
-        items = ", ".join(f"{_safe_repr(k)}: {_safe_repr(v)}" for k, v in value.items())
-        return "{" + items + "}"
-    # Fallback to repr
-    return repr(value)
+    pass
 
 
 def _sanitize_docstring(text: str | None) -> str | None:
@@ -172,12 +153,7 @@ def _sanitize_docstring(text: str | None) -> str | None:
 
     Handles edge cases like triple quotes that would break docstrings.
     """
-    if text is None:
-        return None
-    # Replace triple quotes with single quotes
-    text = text.replace('"""', "'''")
-    # Strip leading/trailing whitespace
-    return text.strip()
+    pass
 
 
 def _make_optional(python_type: str) -> str:
@@ -187,13 +163,7 @@ def _make_optional(python_type: str) -> str:
     Avoids redundant `str | None | None` patterns when the schema type
     is already nullable.
     """
-    # Check if type already includes None
-    # Handle both "T | None" and "None | T" patterns
-    # Also handle "T | None | U" embedded patterns
-    type_parts = [p.strip() for p in python_type.split("|")]
-    if "None" in type_parts:
-        return python_type
-    return f"{python_type} | None"
+    pass
 
 
 def _process_fields_to_params(
@@ -205,31 +175,7 @@ def _process_fields_to_params(
 
     Returns (required_params, optional_params) tuple.
     """
-    required: list[ParameterContext] = []
-    optional: list[ParameterContext] = []
-
-    for field_info in fields:
-        # Generate safe identifier using deployment context to avoid 'self' collision
-        safe_name = safe_identifier(field_info.name, existing_identifiers, "deployment")
-        existing_identifiers.add(safe_name)
-
-        param = ParameterContext(
-            name=safe_name,
-            original_name=field_info.name,
-            python_type=field_info.python_type,
-            required=field_info.required,
-            has_default=field_info.has_default,
-            default=field_info.default,
-            default_repr=_safe_repr(field_info.default),
-            description=field_info.description,
-        )
-
-        if field_info.required:
-            required.append(param)
-        else:
-            optional.append(param)
-
-    return required, optional
+    pass
 
 
 def _process_fields_to_job_variables(
@@ -237,23 +183,7 @@ def _process_fields_to_job_variables(
     existing_identifiers: set[str],
 ) -> list[JobVariableContext]:
     """Convert FieldInfo objects to JobVariableContext objects."""
-    result: list[JobVariableContext] = []
-
-    for field_info in fields:
-        # Generate safe identifier using deployment context to avoid 'self' collision
-        safe_name = safe_identifier(field_info.name, existing_identifiers, "deployment")
-        existing_identifiers.add(safe_name)
-
-        result.append(
-            JobVariableContext(
-                name=safe_name,
-                original_name=field_info.name,
-                python_type=field_info.python_type,
-                description=field_info.description,
-            )
-        )
-
-    return result
+    pass
 
 
 def _process_work_pool(
@@ -265,36 +195,7 @@ def _process_work_pool(
 
     Returns (context, warnings) tuple. Returns None context if no fields.
     """
-    warnings: list[str] = []
-
-    # Extract fields from job variables schema
-    schema = work_pool.job_variables_schema
-    if not schema or not schema.get("properties"):
-        return None, warnings
-
-    fields, field_warnings = extract_fields_from_schema(schema)
-    warnings.extend(field_warnings)
-
-    if not fields:
-        return None, warnings
-
-    # Generate class name
-    base_class_name = f"{work_pool.name}JobVariables"
-    class_name = safe_class_name(base_class_name, existing_class_names)
-    existing_class_names.add(class_name)
-
-    # Process fields to job variables
-    existing_identifiers: set[str] = set()
-    job_vars = _process_fields_to_job_variables(fields, existing_identifiers)
-
-    return (
-        WorkPoolContext(
-            class_name=class_name,
-            original_name=work_pool.name,
-            fields=job_vars,
-        ),
-        warnings,
-    )
+    pass
 
 
 def _process_deployment(
@@ -308,60 +209,7 @@ def _process_deployment(
 
     Returns (context, warnings) tuple.
     """
-    warnings: list[str] = []
-
-    # Generate class name (underscore prefix for private class)
-    # Combine flow name and deployment name for uniqueness
-    base_name = f"{deployment.flow_name}_{deployment.name}"
-    class_name = f"_{safe_class_name(base_name, existing_class_names)}"
-    existing_class_names.add(class_name)
-
-    # Process parameter schema
-    required_params: list[ParameterContext] = []
-    optional_params: list[ParameterContext] = []
-
-    if deployment.parameter_schema:
-        schema = deployment.parameter_schema
-        fields, field_warnings = extract_fields_from_schema(schema)
-        warnings.extend(field_warnings)
-
-        existing_identifiers: set[str] = set()
-        required_params, optional_params = _process_fields_to_params(
-            fields, existing_identifiers
-        )
-
-    # Process job variables from work pool
-    job_variable_fields: list[JobVariableContext] = []
-    has_job_variables = False
-
-    if deployment.work_pool_name:
-        # Check if we have processed this work pool
-        if deployment.work_pool_name in processed_work_pools:
-            wp_context = processed_work_pools[deployment.work_pool_name]
-            job_variable_fields = wp_context.fields
-            has_job_variables = len(job_variable_fields) > 0
-        elif deployment.work_pool_name in work_pools:
-            # Work pool exists but has no job variables
-            pass
-        else:
-            warnings.append(
-                f"Work pool '{deployment.work_pool_name}' not found for deployment "
-                f"'{deployment.full_name}'"
-            )
-
-    return (
-        DeploymentContext(
-            class_name=class_name,
-            full_name=deployment.full_name,
-            work_pool_name=deployment.work_pool_name,
-            description=_sanitize_docstring(deployment.description),
-            required_params=required_params,
-            optional_params=optional_params,
-            has_job_variables=has_job_variables,
-            job_variable_fields=job_variable_fields,
-        ),
-        warnings,
-    )
+    pass
 
 
 def build_template_context(
@@ -378,52 +226,7 @@ def build_template_context(
     Returns:
         A tuple of (TemplateContext, warnings).
     """
-    warnings: list[str] = []
-    existing_class_names: set[str] = set()
-
-    # Process work pools first (deployments reference them)
-    # Sort by name for deterministic output
-    work_pool_typeddicts: list[WorkPoolContext] = []
-    processed_work_pools: dict[str, WorkPoolContext] = {}
-
-    for work_pool in sorted(data.work_pools.values(), key=lambda wp: wp.name):
-        wp_context, wp_warnings = _process_work_pool(work_pool, existing_class_names)
-        warnings.extend(wp_warnings)
-        if wp_context:
-            work_pool_typeddicts.append(wp_context)
-            processed_work_pools[work_pool.name] = wp_context
-
-    # Process deployments
-    deployment_contexts: list[DeploymentContext] = []
-
-    for deployment in data.all_deployments():
-        dep_context, dep_warnings = _process_deployment(
-            deployment,
-            data.work_pools,
-            processed_work_pools,
-            existing_class_names,
-        )
-        warnings.extend(dep_warnings)
-        deployment_contexts.append(dep_context)
-
-    # Build metadata dict
-    metadata = {
-        "generation_time": data.metadata.generation_time,
-        "prefect_version": data.metadata.prefect_version,
-        "workspace_name": data.metadata.workspace_name,
-        "api_url": data.metadata.api_url,
-    }
-
-    return (
-        TemplateContext(
-            metadata=metadata,
-            module_name=module_name,
-            deployment_names=data.deployment_names,
-            work_pool_typeddicts=work_pool_typeddicts,
-            deployments=deployment_contexts,
-        ),
-        warnings,
-    )
+    pass
 
 
 def _get_template() -> jinja2.Template:
@@ -432,22 +235,7 @@ def _get_template() -> jinja2.Template:
     Uses importlib.resources for robust access in different installation layouts
     (editable installs, wheels, etc.).
     """
-    # Use importlib.resources.files() for robust package resource access
-    template_files = importlib.resources.files("prefect._sdk.templates")
-    template_content = template_files.joinpath("sdk.py.jinja").read_text()
-
-    # Create Jinja2 environment with safe defaults
-    env = jinja2.Environment(
-        autoescape=False,  # We're generating Python code, not HTML
-        undefined=jinja2.StrictUndefined,  # Raise error on undefined variables
-        keep_trailing_newline=True,  # Preserve trailing newline
-    )
-
-    # Add custom filters
-    env.filters["repr"] = repr
-    env.filters["make_optional"] = _make_optional
-
-    return env.from_string(template_content)
+    pass
 
 
 def render_sdk(data: SDKData, output_path: Path) -> RenderResult:
@@ -461,29 +249,7 @@ def render_sdk(data: SDKData, output_path: Path) -> RenderResult:
     Returns:
         RenderResult with the generated code and any warnings.
     """
-    # Extract module name from output path
-    module_name = output_path.stem
-
-    # Build template context
-    context, warnings = build_template_context(data, module_name)
-
-    # Load and render template
-    template = _get_template()
-    code = template.render(
-        metadata=context.metadata,
-        module_name=context.module_name,
-        deployment_names=context.deployment_names,
-        work_pool_typeddicts=context.work_pool_typeddicts,
-        deployments=context.deployments,
-    )
-
-    # Create parent directories if needed
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Write output file
-    output_path.write_text(code)
-
-    return RenderResult(code=code, warnings=warnings)
+    pass
 
 
 def render_sdk_to_string(data: SDKData, module_name: str = "sdk") -> RenderResult:
@@ -497,17 +263,4 @@ def render_sdk_to_string(data: SDKData, module_name: str = "sdk") -> RenderResul
     Returns:
         RenderResult with the generated code and any warnings.
     """
-    # Build template context
-    context, warnings = build_template_context(data, module_name)
-
-    # Load and render template
-    template = _get_template()
-    code = template.render(
-        metadata=context.metadata,
-        module_name=context.module_name,
-        deployment_names=context.deployment_names,
-        work_pool_typeddicts=context.work_pool_typeddicts,
-        deployments=context.deployments,
-    )
-
-    return RenderResult(code=code, warnings=warnings)
+    pass

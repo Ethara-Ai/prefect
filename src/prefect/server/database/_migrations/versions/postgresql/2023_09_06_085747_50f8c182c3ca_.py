@@ -17,10 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "worker", sa.Column("heartbeat_interval_seconds", sa.Integer(), nullable=True)
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("worker", "heartbeat_interval_seconds")
+    pass

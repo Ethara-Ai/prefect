@@ -14,24 +14,7 @@ async def write_configuration(
     configuration: schemas.core.Configuration,
 ) -> orm_models.Configuration:
     # first see if the key already exists
-    query = sa.select(db.Configuration).where(db.Configuration.key == configuration.key)
-    result = await session.execute(query)  # type: ignore
-    existing_configuration = result.scalar()
-    # if it exists, update its value
-    if existing_configuration:
-        existing_configuration.value = configuration.value
-    # else create a new ORM object
-    else:
-        existing_configuration = db.Configuration(
-            key=configuration.key, value=configuration.value
-        )
-    session.add(existing_configuration)
-    await session.flush()
-
-    # clear the cache for this key after writing a value
-    db.queries.clear_configuration_value_cache_for_key(key=configuration.key)
-
-    return existing_configuration
+    pass
 
 
 @db_injector
@@ -40,7 +23,4 @@ async def read_configuration(
     session: AsyncSession,
     key: str,
 ) -> Optional[schemas.core.Configuration]:
-    value = await db.queries.read_configuration_value(session=session, key=key)
-    return (
-        schemas.core.Configuration(key=key, value=value) if value is not None else None
-    )
+    pass

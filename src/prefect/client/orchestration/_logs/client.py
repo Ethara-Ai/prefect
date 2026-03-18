@@ -22,13 +22,7 @@ class LogClient(BaseClient):
         """
         Create logs for a flow or task run
         """
-        from prefect.client.schemas.actions import LogCreate
-
-        serialized_logs = [
-            log.model_dump(mode="json") if isinstance(log, LogCreate) else log
-            for log in logs
-        ]
-        self.request("POST", "/logs/", json=serialized_logs)
+        pass
 
     def read_logs(
         self,
@@ -40,18 +34,7 @@ class LogClient(BaseClient):
         """
         Read flow and task run logs.
         """
-        from prefect.client.schemas.sorting import LogSort
-
-        body: dict[str, Any] = {
-            "logs": log_filter.model_dump(mode="json") if log_filter else None,
-            "limit": limit,
-            "offset": offset,
-            "sort": sort or LogSort.TIMESTAMP_ASC,
-        }
-        response = self.request("POST", "/logs/filter", json=body)
-        from prefect.client.schemas.objects import Log
-
-        return Log.model_validate_list(response.json())
+        pass
 
 
 class LogAsyncClient(BaseAsyncClient):
@@ -64,13 +47,7 @@ class LogAsyncClient(BaseAsyncClient):
         Args:
             logs: An iterable of `LogCreate` objects or already json-compatible dicts
         """
-        from prefect.client.schemas.actions import LogCreate
-
-        serialized_logs = [
-            log.model_dump(mode="json") if isinstance(log, LogCreate) else log
-            for log in logs
-        ]
-        await self.request("POST", "/logs/", json=serialized_logs)
+        pass
 
     async def read_logs(
         self,
@@ -82,16 +59,4 @@ class LogAsyncClient(BaseAsyncClient):
         """
         Read flow and task run logs.
         """
-        from prefect.client.schemas.sorting import LogSort
-
-        body: dict[str, Any] = {
-            "logs": log_filter.model_dump(mode="json") if log_filter else None,
-            "limit": limit,
-            "offset": offset,
-            "sort": sort or LogSort.TIMESTAMP_ASC,
-        }
-
-        response = await self.request("POST", "/logs/filter", json=body)
-        from prefect.client.schemas.objects import Log
-
-        return Log.model_validate_list(response.json())
+        pass

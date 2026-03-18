@@ -22,12 +22,7 @@ def max_log_size_smaller_than_batch_size(values: dict[str, Any]) -> dict[str, An
     """
     Validator for settings asserting the batch size and match log size are compatible
     """
-    if values["batch_size"] < values["max_log_size"]:
-        raise ValueError(
-            "`PREFECT_LOGGING_TO_API_MAX_LOG_SIZE` cannot be larger than"
-            " `PREFECT_LOGGING_TO_API_BATCH_SIZE`"
-        )
-    return values
+    pass
 
 
 class LoggingToAPISettings(PrefectBaseSettings):
@@ -83,9 +78,7 @@ class LoggingToAPISettings(PrefectBaseSettings):
     @model_validator(mode="after")
     def emit_warnings(self) -> Self:
         """Emits warnings for misconfiguration of logging settings."""
-        values = self.model_dump()
-        values = max_log_size_smaller_than_batch_size(values)
-        return self
+        pass
 
 
 class LoggingSettings(PrefectBaseSettings):

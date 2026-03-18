@@ -31,19 +31,7 @@ async def create_artifact(
 
     For more information, see https://docs.prefect.io/v3/concepts/artifacts.
     """
-    artifact = core.Artifact(**artifact.model_dump())
-
-    right_now = now("UTC")
-
-    async with db.session_context(begin_transaction=True) as session:
-        model = await models.artifacts.create_artifact(
-            session=session,
-            artifact=artifact,
-        )
-
-    if model.created >= right_now:
-        response.status_code = status.HTTP_201_CREATED
-    return model
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -56,14 +44,7 @@ async def read_artifact(
     """
     Retrieve an artifact from the database.
     """
-    async with db.session_context() as session:
-        artifact = await models.artifacts.read_artifact(
-            session=session, artifact_id=artifact_id
-        )
-
-    if artifact is None:
-        raise HTTPException(status_code=404, detail="Artifact not found.")
-    return artifact
+    pass
 
 
 @router.get("/{key}/latest")
@@ -77,12 +58,7 @@ async def read_latest_artifact(
     """
     Retrieve the latest artifact from the artifact table.
     """
-    async with db.session_context() as session:
-        artifact = await models.artifacts.read_latest_artifact(session=session, key=key)
-
-    if artifact is None:
-        raise HTTPException(status_code=404, detail="Artifact not found.")
-    return artifact
+    pass
 
 
 @router.post("/filter")
@@ -100,18 +76,7 @@ async def read_artifacts(
     """
     Retrieve artifacts from the database.
     """
-    async with db.session_context() as session:
-        return await models.artifacts.read_artifacts(
-            session=session,
-            artifact_filter=artifacts,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            flow_filter=flows,
-            deployment_filter=deployments,
-            offset=offset,
-            limit=limit,
-            sort=sort,
-        )
+    pass
 
 
 @router.post("/latest/filter")
@@ -129,18 +94,7 @@ async def read_latest_artifacts(
     """
     Retrieve artifacts from the database.
     """
-    async with db.session_context() as session:
-        return await models.artifacts.read_latest_artifacts(
-            session=session,
-            artifact_filter=artifacts,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            flow_filter=flows,
-            deployment_filter=deployments,
-            offset=offset,
-            limit=limit,
-            sort=sort,
-        )
+    pass
 
 
 @router.post("/count")
@@ -155,15 +109,7 @@ async def count_artifacts(
     """
     Count artifacts from the database.
     """
-    async with db.session_context() as session:
-        return await models.artifacts.count_artifacts(
-            session=session,
-            artifact_filter=artifacts,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            flow_filter=flows,
-            deployment_filter=deployments,
-        )
+    pass
 
 
 @router.post("/latest/count")
@@ -178,15 +124,7 @@ async def count_latest_artifacts(
     """
     Count artifacts from the database.
     """
-    async with db.session_context() as session:
-        return await models.artifacts.count_latest_artifacts(
-            session=session,
-            artifact_filter=artifacts,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            flow_filter=flows,
-            deployment_filter=deployments,
-        )
+    pass
 
 
 @router.patch("/{id:uuid}", status_code=204)
@@ -200,14 +138,7 @@ async def update_artifact(
     """
     Update an artifact in the database.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.artifacts.update_artifact(
-            session=session,
-            artifact_id=artifact_id,
-            artifact=artifact,
-        )
-    if not result:
-        raise HTTPException(status_code=404, detail="Artifact not found.")
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=204)
@@ -220,10 +151,4 @@ async def delete_artifact(
     """
     Delete an artifact from the database.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        result = await models.artifacts.delete_artifact(
-            session=session,
-            artifact_id=artifact_id,
-        )
-    if not result:
-        raise HTTPException(status_code=404, detail="Artifact not found.")
+    pass

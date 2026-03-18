@@ -17,27 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.drop_index(
-        "ix_block_document__is_default_storage_block_document",
-        table_name="block_document",
-    )
-    op.drop_column("block_document", "is_default_storage_block_document")
+    pass
 
 
 def downgrade():
-    op.add_column(
-        "block_document",
-        sa.Column(
-            "is_default_storage_block_document",
-            sa.BOOLEAN(),
-            server_default=sa.text("false"),
-            autoincrement=False,
-            nullable=True,
-        ),
-    )
-    op.create_index(
-        "ix_block_document__is_default_storage_block_document",
-        "block_document",
-        ["is_default_storage_block_document"],
-        unique=False,
-    )
+    pass

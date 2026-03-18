@@ -36,14 +36,7 @@ def _register_stable_transforms() -> None:
     `cloudpickle`. This utility registers stabilizing transformations of such types
     so that cache keys that utilize them are deterministic across invocations.
     """
-    try:
-        import pandas as pd  # pyright: ignore
-
-        STABLE_TRANSFORMS[pd.DataFrame] = lambda df: [  # pyright: ignore
-            df[col] for col in sorted(df.columns)
-        ]
-    except (ImportError, ModuleNotFoundError):
-        pass
+    pass
 
 
 @dataclass
@@ -67,7 +60,7 @@ class CachePolicy:
         """
         Given a function generates a key policy.
         """
-        return CacheKeyFnPolicy(cache_key_fn=cache_key_fn)
+        pass
 
     def configure(
         self,
@@ -91,14 +84,7 @@ class CachePolicy:
         Returns:
             A new cache policy with the given key storage, lock manager, and isolation level.
         """
-        new = deepcopy(self)
-        if key_storage is not None:
-            new.key_storage = key_storage
-        if lock_manager is not None:
-            new.lock_manager = lock_manager
-        if isolation_level is not None:
-            new.isolation_level = isolation_level
-        return new
+        pass
 
     def compute_key(
         self,
@@ -111,48 +97,11 @@ class CachePolicy:
 
     def __sub__(self, other: str) -> "CachePolicy":
         "No-op for all policies except Inputs and Compound"
-
-        # for interface compatibility
-        if not isinstance(other, str):  # type: ignore[reportUnnecessaryIsInstance]
-            raise TypeError("Can only subtract strings from key policies.")
-        return self
+        pass
 
     def __add__(self, other: "CachePolicy") -> "CachePolicy":
         # adding _None is a no-op
-        if isinstance(other, _None):
-            return self
-
-        if (
-            other.key_storage is not None
-            and self.key_storage is not None
-            and other.key_storage != self.key_storage
-        ):
-            raise ValueError(
-                "Cannot add CachePolicies with different storage locations."
-            )
-        if (
-            other.isolation_level is not None
-            and self.isolation_level is not None
-            and other.isolation_level != self.isolation_level
-        ):
-            raise ValueError(
-                "Cannot add CachePolicies with different isolation levels."
-            )
-        if (
-            other.lock_manager is not None
-            and self.lock_manager is not None
-            and other.lock_manager != self.lock_manager
-        ):
-            raise ValueError(
-                "Cannot add CachePolicies with different lock implementations."
-            )
-
-        return CompoundCachePolicy(
-            policies=[self, other],
-            key_storage=self.key_storage or other.key_storage,
-            isolation_level=self.isolation_level or other.isolation_level,
-            lock_manager=self.lock_manager or other.lock_manager,
-        )
+        pass
 
 
 @dataclass
@@ -174,8 +123,7 @@ class CacheKeyFnPolicy(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        if self.cache_key_fn:
-            return self.cache_key_fn(task_ctx, inputs)
+        pass
 
 
 @dataclass
@@ -191,20 +139,7 @@ class CompoundCachePolicy(CachePolicy):
 
     def __post_init__(self) -> None:
         # flatten any CompoundCachePolicies
-        self.policies = [
-            policy
-            for p in self.policies
-            for policy in (p.policies if isinstance(p, CompoundCachePolicy) else [p])
-        ]
-
-        # deduplicate any Inputs policies
-        inputs_policies = [p for p in self.policies if isinstance(p, Inputs)]
-        self.policies = [p for p in self.policies if not isinstance(p, Inputs)]
-        if inputs_policies:
-            all_excludes: set[str] = set()
-            for inputs_policy in inputs_policies:
-                all_excludes.update(inputs_policy.exclude)
-            self.policies.append(Inputs(exclude=sorted(all_excludes)))
+        pass
 
     def compute_key(
         self,
@@ -213,48 +148,14 @@ class CompoundCachePolicy(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        keys: list[str] = []
-        for policy in self.policies:
-            policy_key = policy.compute_key(
-                task_ctx=task_ctx,
-                inputs=inputs,
-                flow_parameters=flow_parameters,
-                **kwargs,
-            )
-            if policy_key is not None:
-                keys.append(policy_key)
-        if not keys:
-            return None
-        return hash_objects(*keys, raise_on_failure=True)
+        pass
 
     def __add__(self, other: "CachePolicy") -> "CachePolicy":
         # Call the superclass add method to handle validation
-        super().__add__(other)
-
-        if isinstance(other, CompoundCachePolicy):
-            policies = [*self.policies, *other.policies]
-        else:
-            policies = [*self.policies, other]
-
-        return CompoundCachePolicy(
-            policies=policies,
-            key_storage=self.key_storage or other.key_storage,
-            isolation_level=self.isolation_level or other.isolation_level,
-            lock_manager=self.lock_manager or other.lock_manager,
-        )
+        pass
 
     def __sub__(self, other: str) -> "CachePolicy":
-        if not isinstance(other, str):  # type: ignore[reportUnnecessaryIsInstance]
-            raise TypeError("Can only subtract strings from key policies.")
-
-        inputs_policies = [p for p in self.policies if isinstance(p, Inputs)]
-
-        if inputs_policies:
-            new = Inputs(exclude=[other])
-            return CompoundCachePolicy(policies=[*self.policies, new])
-        else:
-            # no dependency on inputs already
-            return self
+        pass
 
 
 @dataclass
@@ -271,11 +172,11 @@ class _None(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        return None
+        pass
 
     def __add__(self, other: "CachePolicy") -> "CachePolicy":
         # adding _None is a no-op
-        return other
+        pass
 
 
 @dataclass
@@ -293,26 +194,7 @@ class TaskSource(CachePolicy):
         flow_parameters: Optional[dict[str, Any]],
         **kwargs: Any,
     ) -> Optional[str]:
-        if not task_ctx:
-            return None
-
-        # Use stored source code if available (works after cloudpickle serialization)
-        lines = getattr(task_ctx.task, "source_code", None)
-        if lines is not None:
-            return hash_objects(lines, raise_on_failure=True)
-
-        # Fall back to inspect.getsource for local execution
-        try:
-            lines = inspect.getsource(task_ctx.task)
-        except TypeError:
-            lines = inspect.getsource(task_ctx.task.fn.__class__)
-        except OSError as exc:
-            if "source code" in str(exc):
-                lines = task_ctx.task.fn.__code__.co_code
-            else:
-                raise
-
-        return hash_objects(lines, raise_on_failure=True)
+        pass
 
 
 @dataclass
@@ -328,9 +210,7 @@ class FlowParameters(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        if not flow_parameters:
-            return None
-        return hash_objects(flow_parameters, raise_on_failure=True)
+        pass
 
 
 @dataclass
@@ -347,12 +227,7 @@ class RunId(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        if not task_ctx:
-            return None
-        run_id = task_ctx.task_run.flow_run_id
-        if run_id is None:
-            run_id = task_ctx.task_run.id
-        return str(run_id)
+        pass
 
 
 @dataclass
@@ -370,35 +245,10 @@ class Inputs(CachePolicy):
         flow_parameters: dict[str, Any],
         **kwargs: Any,
     ) -> Optional[str]:
-        hashed_inputs = {}
-        inputs = inputs or {}
-        exclude = self.exclude or []
-
-        if not inputs:
-            return None
-
-        for key, val in inputs.items():
-            if key not in exclude:
-                transformer = STABLE_TRANSFORMS.get(type(val))  # type: ignore[reportUnknownMemberType]
-                hashed_inputs[key] = transformer(val) if transformer else val
-
-        try:
-            return hash_objects(hashed_inputs, raise_on_failure=True)
-        except HashError as exc:
-            msg = (
-                f"{exc}\n\n"
-                "This often occurs when task inputs contain objects that cannot be cached "
-                "like locks, file handles, or other system resources.\n\n"
-                "To resolve this, you can:\n"
-                "  1. Exclude these arguments by defining a custom `cache_key_fn`\n"
-                "  2. Disable caching by passing `cache_policy=NO_CACHE`\n"
-            )
-            raise ValueError(msg) from exc
+        pass
 
     def __sub__(self, other: str) -> "CachePolicy":
-        if not isinstance(other, str):  # type: ignore[reportUnnecessaryIsInstance]
-            raise TypeError("Can only subtract strings from key policies.")
-        return Inputs(exclude=self.exclude + [other])
+        pass
 
 
 _register_stable_transforms()

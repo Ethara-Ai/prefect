@@ -22,20 +22,4 @@ router: PrefectRouter = PrefectRouter(tags=["Automations"])
     response_class=Response,
 )
 def validate_template(template: str = Body(default="")) -> Response:
-    try:
-        validate_user_template(template)
-        return Response(content="", status_code=204)
-    except (TemplateSyntaxError, TemplateSecurityError) as e:
-        return Response(
-            status_code=422,
-            media_type="application/json",
-            content=orjson.dumps(
-                {
-                    "error": {
-                        "line": e.lineno,
-                        "message": e.message,
-                        "source": template,
-                    },
-                }
-            ),
-        )
+    pass

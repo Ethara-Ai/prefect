@@ -19,18 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "work_pool",
-        sa.Column(
-            "storage_configuration",
-            prefect.server.utilities.database.Pydantic(
-                prefect.server.schemas.core.WorkPoolStorageConfiguration
-            ),
-            server_default="{}",
-            nullable=False,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("work_pool", "storage_configuration")
+    pass

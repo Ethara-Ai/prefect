@@ -88,40 +88,7 @@ class ZipBuilder:
         Returns:
             ZipResult containing path to zip, hash, storage key, and size.
         """
-        # Sort files by relative path for deterministic hash
-        sorted_files = sorted(files, key=lambda f: str(f.relative_to(self.base_dir)))
-
-        # Create temp directory for zip file
-        self._temp_dir = tempfile.mkdtemp(prefix="prefect-zip-")
-        zip_path = Path(self._temp_dir) / "files.zip"
-
-        # Build the zip with DEFLATED compression
-        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for file_path in sorted_files:
-                # Compute relative path with forward slashes
-                rel_path = file_path.relative_to(self.base_dir)
-                arcname = str(rel_path).replace("\\", "/")
-                zf.write(file_path, arcname)
-
-        # Compute SHA256 hash using chunked reading
-        sha256_hash = self._compute_hash(zip_path)
-
-        # Get file size
-        size_bytes = zip_path.stat().st_size
-
-        # Emit warning if zip exceeds threshold
-        if size_bytes >= ZIP_SIZE_WARNING_THRESHOLD:
-            self._emit_size_warning(zip_path, sorted_files, size_bytes)
-
-        # Build storage key
-        storage_key = f"files/{sha256_hash}.zip"
-
-        return ZipResult(
-            zip_path=zip_path,
-            sha256_hash=sha256_hash,
-            storage_key=storage_key,
-            size_bytes=size_bytes,
-        )
+        pass
 
     def _compute_hash(self, zip_path: Path) -> str:
         """
@@ -133,14 +100,7 @@ class ZipBuilder:
         Returns:
             Lowercase hex digest of the SHA256 hash.
         """
-        hasher = hashlib.sha256()
-        with open(zip_path, "rb") as f:
-            while True:
-                chunk = f.read(HASH_CHUNK_SIZE)
-                if not chunk:
-                    break
-                hasher.update(chunk)
-        return hasher.hexdigest()
+        pass
 
     def _emit_size_warning(
         self, zip_path: Path, files: list[Path], size_bytes: int
@@ -153,23 +113,7 @@ class ZipBuilder:
             files: List of files included in the zip.
             size_bytes: Size of the zip file in bytes.
         """
-        size_mb = size_bytes / (1024 * 1024)
-
-        # Get file sizes and sort by size descending
-        file_sizes = [(f, f.stat().st_size) for f in files]
-        file_sizes.sort(key=lambda x: x[1], reverse=True)
-
-        # Format largest files (up to 5)
-        largest = file_sizes[:5]
-        file_info = ", ".join(
-            f"{f.name} ({s / (1024 * 1024):.1f} MB)" for f, s in largest
-        )
-
-        logger.warning(
-            f"Zip file is large: {size_mb:.1f} MB exceeds "
-            f"{ZIP_SIZE_WARNING_THRESHOLD / (1024 * 1024):.0f} MB threshold. "
-            f"Largest files: {file_info}"
-        )
+        pass
 
     def cleanup(self) -> None:
         """
@@ -177,9 +121,7 @@ class ZipBuilder:
 
         Safe to call multiple times or before build().
         """
-        if self._temp_dir is not None:
-            shutil.rmtree(self._temp_dir, ignore_errors=True)
-            self._temp_dir = None
+        pass
 
 
 __all__ = [

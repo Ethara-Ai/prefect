@@ -23,10 +23,7 @@ def redact(key: str, value: str) -> str:
     Returns:
         Redacted value if the key appears sensitive, otherwise truncated value
     """
-    k = key.upper()
-    if any(tag in k for tag in REDACT_KEYS):
-        return "••••••"
-    return value if len(value) <= 64 else value[:20] + "…"
+    pass
 
 
 def apply_setup_result(result: SetupResult, logger: logging.Logger) -> None:
@@ -40,13 +37,7 @@ def apply_setup_result(result: SetupResult, logger: logging.Logger) -> None:
         result: The SetupResult containing environment variables to set
         logger: Logger to use for informational messages
     """
-    for k, v in (result.env or {}).items():
-        os.environ[str(k)] = str(v)
-    note = result.note or ""
-    logger.info(
-        "plugin env applied%s",
-        f" — {note}" if note else "",
-    )
+    pass
 
 
 def summarize_env(env: dict[str, str]) -> dict[str, str]:
@@ -59,4 +50,4 @@ def summarize_env(env: dict[str, str]) -> dict[str, str]:
     Returns:
         Dictionary with same keys but redacted values
     """
-    return {k: redact(k, v) for k, v in env.items()}
+    pass

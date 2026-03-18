@@ -16,19 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        CREATE INDEX IF NOT EXISTS
-        ix_flow_run__schedule_id_scheduler
-        ON flow_run (deployment_id, json_extract(created_by, '$.id'), next_scheduled_start_time)
-        WHERE state_type = 'SCHEDULED' AND auto_scheduled = 1;
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        """
-        DROP INDEX IF EXISTS ix_flow_run__schedule_id_scheduler;
-        """
-    )
+    pass

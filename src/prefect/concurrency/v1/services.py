@@ -32,39 +32,9 @@ class ConcurrencySlotAcquisitionService(
 
     @asynccontextmanager
     async def _lifespan(self) -> AsyncGenerator[None, None]:
-        async with get_client() as client:
-            self._client = client
-            yield
+        pass
 
     async def acquire(
         self, task_run_id: UUID, timeout_seconds: Optional[float] = None
     ) -> httpx.Response:
-        with timeout_async(seconds=timeout_seconds):
-            while True:
-                try:
-                    return await self._client.increment_v1_concurrency_slots(
-                        task_run_id=task_run_id,
-                        names=self.concurrency_limit_names,
-                    )
-                except httpx.HTTPStatusError as exc:
-                    if not exc.response.status_code == status.HTTP_423_LOCKED:
-                        raise
-
-                    retry_after = exc.response.headers.get("Retry-After")
-                    if retry_after:
-                        retry_after = float(retry_after)
-                        await asyncio.sleep(retry_after)
-                    else:
-                        # We received a 423 but no Retry-After header. This
-                        # should indicate that the server told us to abort
-                        # because the concurrency limit is set to 0, i.e.
-                        # effectively disabled.
-                        try:
-                            reason = exc.response.json()["detail"]
-                        except (JSONDecodeError, KeyError):
-                            logger.error(
-                                "Failed to parse response from concurrency limit 423 Locked response: %s",
-                                exc.response.content,
-                            )
-                            reason = "Concurrency limit is locked (server did not specify the reason)"
-                        raise ConcurrencySlotAcquisitionServiceError(reason) from exc
+        pass

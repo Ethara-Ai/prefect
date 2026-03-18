@@ -133,7 +133,7 @@ class FlowRunPolicy(PrefectBaseModel):
 
     @model_validator(mode="before")
     def populate_deprecated_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return set_run_policy_deprecated_fields(values)
+        pass
 
 
 class CreatedBy(BaseModel):
@@ -326,7 +326,7 @@ class FlowRun(TimeSeriesBaseModel, ORMBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
     def __eq__(self, other: Any) -> bool:
         """
@@ -335,12 +335,7 @@ class FlowRun(TimeSeriesBaseModel, ORMBaseModel):
         Estimates times are rolling and will always change with repeated queries for
         a flow run so we ignore them during equality checks.
         """
-        if isinstance(other, FlowRun):
-            exclude_fields = {"estimated_run_time", "estimated_start_time_delta"}
-            return self.model_dump(exclude=exclude_fields) == other.model_dump(
-                exclude=exclude_fields
-            )
-        return super().__eq__(other)
+        pass
 
 
 class TaskRunPolicy(PrefectBaseModel):
@@ -373,19 +368,19 @@ class TaskRunPolicy(PrefectBaseModel):
 
     @model_validator(mode="before")
     def populate_deprecated_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return set_run_policy_deprecated_fields(values)
+        pass
 
     @field_validator("retry_delay")
     @classmethod
     def validate_configured_retry_delays(
         cls, v: int | float | list[int] | list[float] | None
     ) -> int | float | list[int] | list[float] | None:
-        return list_length_50_or_less(v)
+        pass
 
     @field_validator("retry_jitter_factor")
     @classmethod
     def validate_jitter_factor(cls, v: float | None) -> float | None:
-        return validate_not_negative(v)
+        pass
 
 
 class RunInput(PrefectBaseModel):
@@ -541,12 +536,12 @@ class TaskRun(TimeSeriesBaseModel, ORMBaseModel):
     @field_validator("name", mode="before")
     @classmethod
     def set_name(cls, name: str) -> str:
-        return get_or_create_run_name(name)
+        pass
 
     @field_validator("cache_key")
     @classmethod
     def validate_cache_key(cls, cache_key: str) -> str:
-        return validate_cache_key_length(cache_key)
+        pass
 
 
 class DeploymentSchedule(ORMBaseModel):
@@ -575,9 +570,7 @@ class DeploymentSchedule(ORMBaseModel):
     @field_validator("max_scheduled_runs")
     @classmethod
     def validate_max_scheduled_runs(cls, v: int) -> int:
-        return validate_schedule_max_scheduled_runs(
-            v, PREFECT_DEPLOYMENT_SCHEDULE_MAX_SCHEDULED_RUNS.value()
-        )
+        pass
 
 
 class VersionInfo(PrefectBaseModel, extra="allow"):
@@ -834,7 +827,7 @@ class BlockDocument(ORMBaseModel):
     def validate_name_is_present_if_not_anonymous(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_name_present_on_nonanonymous_blocks(values)
+        pass
 
     @classmethod
     async def from_orm_model(
@@ -843,45 +836,7 @@ class BlockDocument(ORMBaseModel):
         orm_block_document: "orm_models.ORMBlockDocument",
         include_secrets: bool = False,
     ) -> Self:
-        data = await orm_block_document.decrypt_data(session=session)
-        # if secrets are not included, obfuscate them based on the schema's
-        # `secret_fields`. Note this walks any nested blocks as well. If the
-        # nested blocks were recovered from named blocks, they will already
-        # be obfuscated, but if nested fields were hardcoded into the parent
-        # blocks data, this is the only opportunity to obfuscate them.
-        if not include_secrets:
-            flat_data = dict_to_flatdict(data)
-            # iterate over the (possibly nested) secret fields
-            # and obfuscate their data
-            for secret_field in orm_block_document.block_schema.fields.get(
-                "secret_fields", []
-            ):
-                secret_key = tuple(secret_field.split("."))
-                if flat_data.get(secret_key) is not None:
-                    flat_data[secret_key] = obfuscate(flat_data[secret_key])
-                # If a wildcard (*) is in the current secret key path, we take the portion
-                # of the path before the wildcard and compare it to the same level of each
-                # key. A match means that the field is nested under the secret key and should
-                # be obfuscated.
-                elif "*" in secret_key:
-                    wildcard_index = secret_key.index("*")
-                    for data_key in flat_data.keys():
-                        if secret_key[0:wildcard_index] == data_key[0:wildcard_index]:
-                            flat_data[data_key] = obfuscate(flat_data[data_key])
-            data = flatdict_to_dict(flat_data)
-        return cls(
-            id=orm_block_document.id,
-            created=orm_block_document.created,
-            updated=orm_block_document.updated,
-            name=orm_block_document.name,
-            data=data,
-            block_schema_id=orm_block_document.block_schema_id,
-            block_schema=orm_block_document.block_schema,
-            block_type_id=orm_block_document.block_type_id,
-            block_type_name=orm_block_document.block_type_name,
-            block_type=orm_block_document.block_type,
-            is_anonymous=orm_block_document.is_anonymous,
-        )
+        pass
 
 
 class BlockDocumentReference(ORMBaseModel):
@@ -907,7 +862,7 @@ class BlockDocumentReference(ORMBaseModel):
     def validate_parent_and_ref_are_different(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_parent_and_ref_diff(values)
+        pass
 
 
 class Configuration(ORMBaseModel):
@@ -1034,22 +989,7 @@ class WorkQueueHealthPolicy(PrefectBaseModel):
         Returns:
             bool: whether or not the work queue is healthy.
         """
-        healthy = True
-        if (
-            self.maximum_late_runs is not None
-            and late_runs_count > self.maximum_late_runs
-        ):
-            healthy = False
-
-        if self.maximum_seconds_since_last_polled is not None:
-            if (
-                last_polled is None
-                or (now("UTC") - last_polled).total_seconds()
-                > self.maximum_seconds_since_last_polled
-            ):
-                healthy = False
-
-        return healthy
+        pass
 
 
 class WorkQueueStatusDetail(PrefectBaseModel):
@@ -1142,7 +1082,7 @@ class WorkPool(ORMBaseModel):
 
     @field_validator("default_queue_id")
     def helpful_error_for_missing_default_queue_id(cls, v: UUID | None) -> UUID:
-        return validate_default_queue_id_not_none(v)
+        pass
 
     @classmethod
     def model_validate(
@@ -1153,13 +1093,7 @@ class WorkPool(ORMBaseModel):
         from_attributes: Optional[bool] = None,
         context: Optional[dict[str, Any]] = None,
     ) -> Self:
-        parsed: WorkPool = super().model_validate(
-            obj, strict=strict, from_attributes=from_attributes, context=context
-        )
-        if from_attributes:
-            if obj.type == "prefect-agent":
-                parsed.status = None
-        return parsed
+        pass
 
 
 class Worker(ORMBaseModel):
@@ -1222,26 +1156,12 @@ class Artifact(ORMBaseModel):
 
     @classmethod
     def from_result(cls, data: Any | dict[str, Any]) -> "Artifact":
-        artifact_info: dict[str, Any] = dict()
-        if isinstance(data, dict):
-            artifact_key = data.pop("artifact_key", None)
-            if artifact_key:
-                artifact_info["key"] = artifact_key
-
-            artifact_type = data.pop("artifact_type", None)
-            if artifact_type:
-                artifact_info["type"] = artifact_type
-
-            description = data.pop("artifact_description", None)
-            if description:
-                artifact_info["description"] = description
-
-        return cls(data=data, **artifact_info)
+        pass
 
     @field_validator("metadata_")
     @classmethod
     def validate_metadata_length(cls, v: dict[str, str]) -> dict[str, str]:
-        return validate_max_metadata_length(v)
+        pass
 
 
 class ArtifactCollection(ORMBaseModel):

@@ -19,15 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment",
-        sa.Column(
-            "pull_steps",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            nullable=True,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment", "pull_steps")
+    pass

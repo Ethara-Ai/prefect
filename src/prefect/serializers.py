@@ -49,11 +49,7 @@ def _get_importable_class(cls: type) -> type:
     type parameters (e.g., `APIResult[str]`) which cannot be imported. This
     function extracts the origin class (e.g., `APIResult`) which can be imported.
     """
-    if hasattr(cls, "__pydantic_generic_metadata__"):
-        origin = cls.__pydantic_generic_metadata__.get("origin")
-        if origin is not None:
-            return origin
-    return cls
+    pass
 
 
 def prefect_json_object_encoder(obj: Any) -> Any:
@@ -62,22 +58,7 @@ def prefect_json_object_encoder(obj: Any) -> Any:
 
     Raises a `TypeError` to fallback on other encoders on failure.
     """
-    if isinstance(obj, BaseException):
-        return {"__exc_type__": to_qualified_name(obj.__class__), "message": str(obj)}
-    elif isinstance(obj, io.IOBase):
-        return {
-            "__class__": to_qualified_name(obj.__class__),
-            "data": (
-                f"<Prefect IOStream Placeholder: type={obj.__class__.__name__}, "
-                f"repr={repr(obj)} (original content not read)>"
-            ),
-        }
-    else:
-        importable_class = _get_importable_class(obj.__class__)
-        return {
-            "__class__": to_qualified_name(importable_class),
-            "data": custom_pydantic_encoder({}, obj),
-        }
+    pass
 
 
 def prefect_json_object_decoder(result: dict[str, Any]) -> Any:
@@ -85,25 +66,7 @@ def prefect_json_object_decoder(result: dict[str, Any]) -> Any:
     `JSONDecoder.object_hook` for decoding objects from JSON when previously encoded
     with `prefect_json_object_encoder`
     """
-    if "__class__" in result:
-        class_name = result["__class__"]
-        if class_name not in _TYPE_ADAPTER_CACHE:
-            try:
-                cls = from_qualified_name(class_name)
-            except (ImportError, AttributeError):
-                return result
-            _TYPE_ADAPTER_CACHE[class_name] = TypeAdapter(cls)
-        return _TYPE_ADAPTER_CACHE[class_name].validate_python(result["data"])
-    elif "__exc_type__" in result:
-        try:
-            exc_cls = from_qualified_name(result["__exc_type__"])
-        except (ImportError, AttributeError):
-            raise ValueError(f"Invalid exception type: {result['__exc_type__']!r}")
-        if not (isinstance(exc_cls, type) and issubclass(exc_cls, BaseException)):
-            raise ValueError(f"Invalid exception type: {result['__exc_type__']!r}")
-        return exc_cls(result["message"])
-    else:
-        return result
+    pass
 
 
 @register_base_type
@@ -113,11 +76,7 @@ class Serializer(BaseModel, Generic[D]):
     """
 
     def __init__(self, **data: Any) -> None:
-        type_string = (
-            get_dispatch_key(self) if type(self) is not Serializer else "__base__"
-        )
-        data.setdefault("type", type_string)
-        super().__init__(**data)
+        pass
 
     @overload
     def __new__(cls, *, type: str, **kwargs: Any) -> "Serializer[Any]": ...
@@ -126,19 +85,7 @@ class Serializer(BaseModel, Generic[D]):
     def __new__(cls, *, type: None = ..., **kwargs: Any) -> Self: ...
 
     def __new__(cls, **kwargs: Any) -> Union[Self, "Serializer[Any]"]:
-        if type_ := kwargs.get("type"):
-            try:
-                subcls = lookup_type(cls, dispatch_key=type_)
-            except KeyError as exc:
-                raise ValidationError.from_exception_data(
-                    title=cls.__name__,
-                    line_errors=[{"type": str(exc), "input": kwargs["type"]}],
-                    input_type="python",
-                )
-
-            return super().__new__(subcls)
-        else:
-            return super().__new__(cls)
+        pass
 
     type: str
 
@@ -154,8 +101,7 @@ class Serializer(BaseModel, Generic[D]):
 
     @classmethod
     def __dispatch_key__(cls) -> Optional[str]:
-        type_str = cls.model_fields["type"].default
-        return type_str if isinstance(type_str, str) else None
+        pass
 
 
 class PickleSerializer(Serializer[D]):
@@ -175,16 +121,13 @@ class PickleSerializer(Serializer[D]):
 
     @field_validator("picklelib")
     def check_picklelib(cls, value: str) -> str:
-        return validate_picklelib(value)
+        pass
 
     def dumps(self, obj: D) -> bytes:
-        pickler = from_qualified_name(self.picklelib)
-        blob = pickler.dumps(obj)
-        return base64.encodebytes(blob)
+        pass
 
     def loads(self, blob: bytes) -> D:
-        pickler = from_qualified_name(self.picklelib)
-        return pickler.loads(base64.decodebytes(blob))
+        pass
 
 
 class JSONSerializer(Serializer[D]):
@@ -223,31 +166,19 @@ class JSONSerializer(Serializer[D]):
     def dumps_kwargs_cannot_contain_default(
         cls, value: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_dump_kwargs(value)
+        pass
 
     @field_validator("loads_kwargs")
     def loads_kwargs_cannot_contain_object_hook(
         cls, value: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_load_kwargs(value)
+        pass
 
     def dumps(self, obj: D) -> bytes:
-        json = from_qualified_name(self.jsonlib)
-        kwargs = self.dumps_kwargs.copy()
-        if self.object_encoder:
-            kwargs["default"] = from_qualified_name(self.object_encoder)
-        result = json.dumps(obj, **kwargs)
-        if isinstance(result, str):
-            # The standard library returns str but others may return bytes directly
-            result = result.encode()
-        return result
+        pass
 
     def loads(self, blob: bytes) -> D:
-        json = from_qualified_name(self.jsonlib)
-        kwargs = self.loads_kwargs.copy()
-        if self.object_decoder:
-            kwargs["object_hook"] = from_qualified_name(self.object_decoder)
-        return json.loads(blob.decode(), **kwargs)
+        pass
 
 
 class CompressedSerializer(Serializer[D]):
@@ -269,21 +200,17 @@ class CompressedSerializer(Serializer[D]):
 
     @field_validator("serializer", mode="before")
     def validate_serializer(cls, value: Union[str, Serializer[D]]) -> Serializer[D]:
-        return cast_type_names_to_serializers(value)
+        pass
 
     @field_validator("compressionlib")
     def check_compressionlib(cls, value: str) -> str:
-        return validate_compressionlib(value)
+        pass
 
     def dumps(self, obj: D) -> bytes:
-        blob = self.serializer.dumps(obj)
-        compressor = from_qualified_name(self.compressionlib)
-        return base64.encodebytes(compressor.compress(blob))
+        pass
 
     def loads(self, blob: bytes) -> D:
-        compressor = from_qualified_name(self.compressionlib)
-        uncompressed = compressor.decompress(base64.decodebytes(blob))
-        return self.serializer.loads(uncompressed)
+        pass
 
 
 class CompressedPickleSerializer(CompressedSerializer[D]):

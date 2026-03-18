@@ -30,15 +30,12 @@ class ServiceLevelAgreement(PrefectBaseModel, abc.ABC):
     )
 
     def set_deployment_id(self, deployment_id: UUID) -> Self:
-        self._deployment_id = deployment_id
-        return self
+        pass
 
     @computed_field
     @property
     def owner_resource(self) -> Union[str, None]:
-        if self._deployment_id:
-            return f"prefect.deployment.{self._deployment_id}"
-        return None
+        pass
 
 
 class TimeToCompletionSla(ServiceLevelAgreement):

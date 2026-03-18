@@ -24,16 +24,4 @@ async def create_csrf_token(
     client: str = Query(..., description="The client to create a CSRF token for"),
 ) -> schemas.core.CsrfToken:
     """Create or update a CSRF token for a client"""
-    if PREFECT_SERVER_CSRF_PROTECTION_ENABLED.value() is False:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="CSRF protection is disabled.",
-        )
-
-    async with db.session_context(begin_transaction=True) as session:
-        token = await models.csrf_token.create_or_update_csrf_token(
-            session=session, client=client
-        )
-        await models.csrf_token.delete_expired_tokens(session=session)
-
-    return token
+    pass

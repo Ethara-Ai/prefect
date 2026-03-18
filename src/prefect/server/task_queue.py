@@ -30,7 +30,7 @@ class TaskQueue:
 
     @classmethod
     async def enqueue(cls, task_run: schemas.core.TaskRun) -> None:
-        await cls.for_key(task_run.task_key).put(task_run)
+        pass
 
     @classmethod
     def configure_task_key(
@@ -39,24 +39,16 @@ class TaskQueue:
         scheduled_size: Optional[int] = None,
         retry_size: Optional[int] = None,
     ) -> None:
-        scheduled_size = scheduled_size or cls.default_scheduled_max_size
-        retry_size = retry_size or cls.default_retry_max_size
-        cls._queue_size_configs[task_key] = (scheduled_size, retry_size)
+        pass
 
     @classmethod
     def for_key(cls, task_key: str) -> Self:
-        if task_key not in cls._task_queues:
-            sizes = cls._queue_size_configs.get(
-                task_key, (cls.default_scheduled_max_size, cls.default_retry_max_size)
-            )
-            cls._task_queues[task_key] = cls(task_key, *sizes)
-        return cls._task_queues[task_key]
+        pass
 
     @classmethod
     def reset(cls) -> None:
         """A unit testing utility to reset the state of the task queues subsystem"""
-        cls._task_queues.clear()
-        cls._scheduled_tasks_already_restored = False
+        pass
 
     def __init__(self, task_key: str, scheduled_queue_size: int, retry_queue_size: int):
         self.task_key = task_key
@@ -65,23 +57,17 @@ class TaskQueue:
 
     async def get(self) -> schemas.core.TaskRun:
         # First, check if there's anything in the retry queue
-        try:
-            return self._retry_queue.get_nowait()
-        except asyncio.QueueEmpty:
-            return await self._scheduled_queue.get()
+        pass
 
     def get_nowait(self) -> schemas.core.TaskRun:
         # First, check if there's anything in the retry queue
-        try:
-            return self._retry_queue.get_nowait()
-        except asyncio.QueueEmpty:
-            return self._scheduled_queue.get_nowait()
+        pass
 
     async def put(self, task_run: schemas.core.TaskRun) -> None:
-        await self._scheduled_queue.put(task_run)
+        pass
 
     async def retry(self, task_run: schemas.core.TaskRun) -> None:
-        await self._retry_queue.put(task_run)
+        pass
 
 
 class MultiQueue:
@@ -94,10 +80,4 @@ class MultiQueue:
 
     async def get(self) -> schemas.core.TaskRun:
         """Gets the next task_run from any of the given queues"""
-        while True:
-            for queue in self._queues:
-                try:
-                    return queue.get_nowait()
-                except asyncio.QueueEmpty:
-                    continue
-            await asyncio.sleep(0.01)
+        pass

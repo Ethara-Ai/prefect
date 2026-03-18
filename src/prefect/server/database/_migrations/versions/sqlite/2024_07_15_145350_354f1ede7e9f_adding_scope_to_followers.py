@@ -17,24 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("automation_event_follower", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("scope", sa.String(), nullable=False))
-        batch_op.drop_constraint(
-            "uq_automation_event_follower__follower_event_id", type_="unique"
-        )
-        batch_op.create_index(
-            batch_op.f("ix_automation_event_follower__scope"), ["scope"], unique=False
-        )
-        batch_op.create_index(
-            "uq_follower_for_scope", ["scope", "follower_event_id"], unique=True
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("automation_event_follower", schema=None) as batch_op:
-        batch_op.drop_index("uq_follower_for_scope")
-        batch_op.drop_index(batch_op.f("ix_automation_event_follower__scope"))
-        batch_op.create_unique_constraint(
-            "uq_automation_event_follower__follower_event_id", ["follower_event_id"]
-        )
-        batch_op.drop_column("scope")
+    pass

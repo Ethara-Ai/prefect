@@ -29,25 +29,11 @@ def with_alembic_lock(fn: Callable[P, R]) -> Callable[P, R]:
     dask threads were simultaneously performing alembic upgrades, and causing
     cryptic `KeyError: 'config'` when `del globals_[attr_name]`.
     """
-
-    @wraps(fn)
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-        with ALEMBIC_LOCK:
-            return fn(*args, **kwargs)
-
-    return wrapper
+    pass
 
 
 def alembic_config() -> "Config":
-    from alembic.config import Config
-
-    alembic_dir = Path(prefect.server.database.__file__).parent
-    if not alembic_dir.joinpath("alembic.ini").exists():
-        raise ValueError(f"Couldn't find alembic.ini at {alembic_dir}/alembic.ini")
-
-    alembic_cfg = Config(alembic_dir / "alembic.ini")
-
-    return alembic_cfg
+    pass
 
 
 @with_alembic_lock
@@ -59,17 +45,7 @@ def alembic_upgrade(revision: str = "head", dry_run: bool = False) -> None:
         revision: The revision passed to `alembic downgrade`. Defaults to 'head', upgrading all revisions.
         dry_run: Show what migrations would be made without applying them. Will emit sql statements to stdout.
     """
-    # lazy import for performance
-    import alembic.command
-
-    # don't display reflection warnings that pop up during schema migrations
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message="Skipped unsupported reflection of expression-based index",
-            category=SAWarning,
-        )
-        alembic.command.upgrade(alembic_config(), revision, sql=dry_run)
+    pass
 
 
 @with_alembic_lock
@@ -81,10 +57,7 @@ def alembic_downgrade(revision: str = "-1", dry_run: bool = False) -> None:
         revision: The revision passed to `alembic downgrade`. Defaults to 'base', downgrading all revisions.
         dry_run: Show what migrations would be made without applying them. Will emit sql statements to stdout.
     """
-    # lazy import for performance
-    import alembic.command
-
-    alembic.command.downgrade(alembic_config(), revision, sql=dry_run)
+    pass
 
 
 @with_alembic_lock
@@ -98,12 +71,7 @@ def alembic_revision(
         message: string message to apply to the revision.
         autogenerate: whether or not to autogenerate the script from the database.
     """
-    # lazy import for performance
-    import alembic.command
-
-    alembic.command.revision(
-        alembic_config(), message=message, autogenerate=autogenerate, **kwargs
-    )
+    pass
 
 
 @with_alembic_lock
@@ -114,7 +82,4 @@ def alembic_stamp(revision: Union[str, list[str], tuple[str, ...]]) -> None:
     Args:
         revision: The revision passed to `alembic stamp`.
     """
-    # lazy import for performance
-    import alembic.command
-
-    alembic.command.stamp(alembic_config(), revision=revision)
+    pass

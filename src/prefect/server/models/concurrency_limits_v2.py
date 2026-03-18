@@ -13,14 +13,7 @@ from prefect.settings import get_current_settings
 
 def active_slots_after_decay(db: PrefectDBInterface) -> ColumnElement[float]:
     # Active slots will decay at a rate of `slot_decay_per_second` per second.
-    return greatest(
-        0,
-        db.ConcurrencyLimitV2.active_slots
-        - sa.func.floor(
-            db.ConcurrencyLimitV2.slot_decay_per_second
-            * sa.func.date_diff_seconds(db.ConcurrencyLimitV2.updated)
-        ),
-    )
+    pass
 
 
 def denied_slots_after_decay(db: PrefectDBInterface) -> ColumnElement[float]:
@@ -34,46 +27,7 @@ def denied_slots_after_decay(db: PrefectDBInterface) -> ColumnElement[float]:
     The clamping matches the retry-after calculation to prevent denied_slots from
     accumulating when clients retry faster than the unclamped decay rate.
     """
-    settings = get_current_settings()
-
-    # Determine max_wait based on limit name prefix
-    max_wait_for_limit = sa.case(
-        (
-            db.ConcurrencyLimitV2.name.like("tag:%"),
-            sa.literal(settings.server.tasks.tag_concurrency_slot_wait_seconds),
-        ),
-        else_=sa.literal(
-            settings.server.concurrency.maximum_concurrency_slot_wait_seconds
-        ),
-    )
-
-    # Clamp avg_slot_occupancy_seconds with minimum bound to prevent division by zero
-    clamped_occupancy = greatest(
-        sa.literal(MINIMUM_OCCUPANCY_SECONDS_PER_SLOT),
-        least(
-            sa.cast(db.ConcurrencyLimitV2.avg_slot_occupancy_seconds, sa.Float),
-            max_wait_for_limit,
-        ),
-    )
-
-    # Calculate decay rate: use slot_decay_per_second for rate limits,
-    # use 1/clamped_occupancy for concurrency limits
-    decay_rate_per_second = sa.case(
-        (
-            db.ConcurrencyLimitV2.slot_decay_per_second > 0.0,
-            db.ConcurrencyLimitV2.slot_decay_per_second,  # Rate limits - no clamping
-        ),
-        else_=(1.0 / clamped_occupancy),  # Concurrency limits - use clamped value
-    )
-
-    return greatest(
-        0,
-        db.ConcurrencyLimitV2.denied_slots
-        - sa.func.floor(
-            decay_rate_per_second
-            * sa.func.date_diff_seconds(db.ConcurrencyLimitV2.updated)
-        ),
-    )
+    pass
 
 
 # OCCUPANCY_SAMPLES_MULTIPLIER is used to determine how many samples to use when
@@ -93,12 +47,7 @@ async def create_concurrency_limit(
         schemas.actions.ConcurrencyLimitV2Create, schemas.core.ConcurrencyLimitV2
     ],
 ) -> orm_models.ConcurrencyLimitV2:
-    model = db.ConcurrencyLimitV2(**concurrency_limit.model_dump())
-
-    session.add(model)
-    await session.flush()
-
-    return model
+    pass
 
 
 @db_injector
@@ -108,17 +57,7 @@ async def read_concurrency_limit(
     concurrency_limit_id: Optional[UUID] = None,
     name: Optional[str] = None,
 ) -> Union[orm_models.ConcurrencyLimitV2, None]:
-    if not concurrency_limit_id and not name:
-        raise ValueError("Must provide either concurrency_limit_id or name")
-
-    where = (
-        db.ConcurrencyLimitV2.id == concurrency_limit_id
-        if concurrency_limit_id
-        else db.ConcurrencyLimitV2.name == name
-    )
-    query = sa.select(db.ConcurrencyLimitV2).where(where)
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -128,15 +67,7 @@ async def read_all_concurrency_limits(
     limit: int,
     offset: int,
 ) -> Sequence[orm_models.ConcurrencyLimitV2]:
-    query = sa.select(db.ConcurrencyLimitV2).order_by(db.ConcurrencyLimitV2.name)
-
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 @db_injector
@@ -147,28 +78,7 @@ async def update_concurrency_limit(
     concurrency_limit_id: Optional[UUID] = None,
     name: Optional[str] = None,
 ) -> bool:
-    current_concurrency_limit = await read_concurrency_limit(
-        session, concurrency_limit_id=concurrency_limit_id, name=name
-    )
-    if not current_concurrency_limit:
-        return False
-
-    if not concurrency_limit_id and not name:
-        raise ValueError("Must provide either concurrency_limit_id or name")
-
-    where = (
-        db.ConcurrencyLimitV2.id == concurrency_limit_id
-        if concurrency_limit_id
-        else db.ConcurrencyLimitV2.name == name
-    )
-
-    result = await session.execute(
-        sa.update(db.ConcurrencyLimitV2)
-        .where(where)
-        .values(**concurrency_limit.model_dump(exclude_unset=True))
-    )
-
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -178,18 +88,7 @@ async def delete_concurrency_limit(
     concurrency_limit_id: Optional[UUID] = None,
     name: Optional[str] = None,
 ) -> bool:
-    if not concurrency_limit_id and not name:
-        raise ValueError("Must provide either concurrency_limit_id or name")
-
-    where = (
-        db.ConcurrencyLimitV2.id == concurrency_limit_id
-        if concurrency_limit_id
-        else db.ConcurrencyLimitV2.name == name
-    )
-    query = sa.delete(db.ConcurrencyLimitV2).where(where)
-
-    result = await session.execute(query)
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -199,12 +98,7 @@ async def bulk_read_concurrency_limits(
     names: List[str],
 ) -> List[orm_models.ConcurrencyLimitV2]:
     # Get all existing concurrency limits in `names`.
-    existing_query = sa.select(db.ConcurrencyLimitV2).where(
-        db.ConcurrencyLimitV2.name.in_(names)
-    )
-    existing_limits = list((await session.execute(existing_query)).scalars().all())
-
-    return existing_limits
+    pass
 
 
 @db_injector
@@ -214,26 +108,7 @@ async def bulk_increment_active_slots(
     concurrency_limit_ids: List[UUID],
     slots: int,
 ) -> bool:
-    active_slots = active_slots_after_decay(db)
-    denied_slots = denied_slots_after_decay(db)
-
-    query = (
-        sa.update(db.ConcurrencyLimitV2)
-        .where(
-            sa.and_(
-                db.ConcurrencyLimitV2.id.in_(concurrency_limit_ids),
-                db.ConcurrencyLimitV2.active == True,  # noqa
-                active_slots + slots <= db.ConcurrencyLimitV2.limit,
-            )
-        )
-        .values(
-            active_slots=active_slots + slots,
-            denied_slots=denied_slots,
-        )
-    ).execution_options(synchronize_session=False)
-
-    result = await session.execute(query)
-    return result.rowcount == len(concurrency_limit_ids)
+    pass
 
 
 @db_injector
@@ -244,44 +119,7 @@ async def bulk_decrement_active_slots(
     slots: int,
     occupancy_seconds: Optional[float] = None,
 ) -> bool:
-    query = (
-        sa.update(db.ConcurrencyLimitV2)
-        .where(
-            sa.and_(
-                db.ConcurrencyLimitV2.id.in_(concurrency_limit_ids),
-                db.ConcurrencyLimitV2.active == True,  # noqa
-            )
-        )
-        .values(
-            active_slots=sa.case(
-                (active_slots_after_decay(db) - slots < 0, 0),
-                else_=active_slots_after_decay(db) - slots,
-            ),
-            denied_slots=denied_slots_after_decay(db),
-        )
-    )
-
-    if occupancy_seconds:
-        occupancy_seconds_per_slot = max(
-            occupancy_seconds / slots, MINIMUM_OCCUPANCY_SECONDS_PER_SLOT
-        )
-
-        query = query.values(
-            # Update the average occupancy seconds per slot as a weighted
-            # average over the last `limit * OCCUPANCY_SAMPLE_MULTIPLIER` samples.
-            avg_slot_occupancy_seconds=db.ConcurrencyLimitV2.avg_slot_occupancy_seconds
-            + (
-                occupancy_seconds_per_slot
-                / (db.ConcurrencyLimitV2.limit * OCCUPANCY_SAMPLES_MULTIPLIER)
-            )
-            - (
-                db.ConcurrencyLimitV2.avg_slot_occupancy_seconds
-                / (db.ConcurrencyLimitV2.limit * OCCUPANCY_SAMPLES_MULTIPLIER)
-            ),
-        )
-
-    result = await session.execute(query)
-    return result.rowcount == len(concurrency_limit_ids)
+    pass
 
 
 @db_injector
@@ -291,16 +129,4 @@ async def bulk_update_denied_slots(
     concurrency_limit_ids: List[UUID],
     slots: int,
 ) -> bool:
-    query = (
-        sa.update(db.ConcurrencyLimitV2)
-        .where(
-            sa.and_(
-                db.ConcurrencyLimitV2.id.in_(concurrency_limit_ids),
-                db.ConcurrencyLimitV2.active == True,  # noqa
-            )
-        )
-        .values(denied_slots=denied_slots_after_decay(db) + slots)
-    )
-
-    result = await session.execute(query)
-    return result.rowcount == len(concurrency_limit_ids)
+    pass

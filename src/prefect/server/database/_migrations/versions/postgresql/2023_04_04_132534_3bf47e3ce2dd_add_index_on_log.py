@@ -16,13 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_index(
-        "ix_log__flow_run_id_timestamp",
-        "log",
-        ["flow_run_id", "timestamp"],
-        unique=False,
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index("ix_log__flow_run_id_timestamp", table_name="log")
+    pass

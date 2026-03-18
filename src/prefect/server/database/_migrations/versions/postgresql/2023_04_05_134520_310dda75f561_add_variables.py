@@ -19,40 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_table(
-        "variable",
-        sa.Column(
-            "id",
-            prefect.server.utilities.database.UUID(),
-            server_default=sa.text("(GEN_RANDOM_UUID())"),
-            nullable=False,
-        ),
-        sa.Column(
-            "created",
-            prefect.server.utilities.database.Timestamp(timezone=True),
-            server_default=sa.text("CURRENT_TIMESTAMP"),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated",
-            prefect.server.utilities.database.Timestamp(timezone=True),
-            server_default=sa.text("CURRENT_TIMESTAMP"),
-            nullable=False,
-        ),
-        sa.Column("name", sa.String(), nullable=False),
-        sa.Column("value", sa.String(), nullable=False),
-        sa.Column(
-            "tags",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            server_default="[]",
-            nullable=False,
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_variable")),
-        sa.UniqueConstraint("name", name=op.f("uq_variable__name")),
-    )
-    op.create_index(op.f("ix_variable__updated"), "variable", ["updated"], unique=False)
+    pass
 
 
 def downgrade():
-    op.drop_index(op.f("ix_variable__updated"), table_name="variable")
-    op.drop_table("variable")
+    pass

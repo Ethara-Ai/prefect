@@ -90,22 +90,7 @@ class FlowRunSubscriber:
 
     async def __aenter__(self) -> Self:
         """Enter the async context manager"""
-        self._logs_subscriber = get_logs_subscriber(
-            filter=self._log_filter, reconnection_attempts=self._reconnection_attempts
-        )
-        self._events_subscriber = get_events_subscriber(
-            filter=self._event_filter, reconnection_attempts=self._reconnection_attempts
-        )
-
-        await self._logs_subscriber.__aenter__()
-        await self._events_subscriber.__aenter__()
-
-        self._tasks = [
-            asyncio.create_task(self._consume_logs()),
-            asyncio.create_task(self._consume_events()),
-        ]
-
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -114,73 +99,20 @@ class FlowRunSubscriber:
         exc_tb: Optional[TracebackType],
     ) -> None:
         """Exit the async context manager and clean up resources"""
-        for task in self._tasks:
-            task.cancel()
-
-        await asyncio.gather(*self._tasks, return_exceptions=True)
-
-        await self._logs_subscriber.__aexit__(exc_type, exc_val, exc_tb)
-        await self._events_subscriber.__aexit__(exc_type, exc_val, exc_tb)
+        pass
 
     def __aiter__(self) -> Self:
         """Return self as an async iterator"""
-        return self
+        pass
 
     async def __anext__(self) -> Union[Log, Event]:
         """Get the next log or event from the interleaved stream"""
-        while self._sentinels_received < len(self._tasks):
-            if self._flow_completed:
-                try:
-                    item = await asyncio.wait_for(
-                        self._queue.get(), timeout=self._straggler_timeout
-                    )
-                except asyncio.TimeoutError:
-                    raise StopAsyncIteration
-            else:
-                item = await self._queue.get()
-
-            if item is None:
-                self._sentinels_received += 1
-                continue
-
-            return item
-
-        raise StopAsyncIteration
+        pass
 
     async def _consume_logs(self) -> None:
         """Background task to consume logs and put them in the queue"""
-        try:
-            async for log in self._logs_subscriber:
-                await self._queue.put(log)
-        except asyncio.CancelledError:
-            pass
-        except Exception:
-            pass
-        finally:
-            await self._queue.put(None)
+        pass
 
     async def _consume_events(self) -> None:
         """Background task to consume events and put them in the queue"""
-        try:
-            async for event in self._events_subscriber:
-                await self._queue.put(event)
-
-                # Check if this is a terminal state event for our flow run
-                if event.resource.id == f"prefect.flow-run.{self._flow_run_id}":
-                    # Get state type from event resource or payload
-                    state_type_str = event.resource.get("prefect.state-type")
-                    if not state_type_str and "validated_state" in event.payload:
-                        state_type_str = event.payload["validated_state"].get("type")
-
-                    if state_type_str:
-                        try:
-                            state_type = StateType(state_type_str)
-                            if state_type in TERMINAL_STATES:
-                                self._flow_completed = True
-                                break
-                        except ValueError:
-                            pass
-        except Exception:
-            pass
-        finally:
-            await self._queue.put(None)
+        pass

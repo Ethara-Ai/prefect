@@ -16,14 +16,7 @@ def redact_substr(obj: Any, substr: str) -> Any:
     Returns:
         Any: The object with the API key redacted.
     """
-
-    def redact_item(item: Any) -> Any:
-        if isinstance(item, str):
-            return item.replace(substr, obfuscate(substr))
-        return item
-
-    redacted_obj = visit_collection(obj, visit_fn=redact_item, return_data=True)
-    return redacted_obj
+    pass
 
 
 class ObfuscateApiKeyFilter(logging.Filter):
@@ -33,9 +26,4 @@ class ObfuscateApiKeyFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         # Need to import here to avoid circular imports
-        from prefect.settings import PREFECT_API_KEY
-
-        if PREFECT_API_KEY:
-            record.msg = redact_substr(record.msg, PREFECT_API_KEY.value())
-
-        return True
+        pass

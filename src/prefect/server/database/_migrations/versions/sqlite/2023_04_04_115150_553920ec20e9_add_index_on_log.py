@@ -16,20 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("log", schema=None) as batch_op:
-        batch_op.create_index(
-            "ix_log__flow_run_id_timestamp", ["flow_run_id", "timestamp"], unique=False
-        )
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("log", schema=None) as batch_op:
-        batch_op.drop_index("ix_log__flow_run_id_timestamp")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

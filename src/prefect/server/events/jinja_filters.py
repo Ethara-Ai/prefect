@@ -33,7 +33,7 @@ model_to_kind: dict[type[ORMBaseModel], str] = {
 @pass_context
 def ui_url(ctx: Mapping[str, Any], obj: Any) -> str | None:
     """Return the UI URL for the given object."""
-    return url_for(obj, url_type="ui")
+    pass
 
 
 @pass_context
@@ -45,39 +45,12 @@ def ui_resource_events_url(ctx: Mapping[str, Any], obj: Any) -> str | None:
     Currently supports Automation, Resource, Deployment, Flow, FlowRun, TaskRun, and
     WorkQueue objects. Within a Resource, deployment, flow, flow-run, task-run,
     and work-queue are supported."""
-    from prefect.server.events.schemas.automations import Automation
-    from prefect.server.events.schemas.events import Resource
-
-    url = None
-    url_format = "events?resource={resource_id}"
-
-    if isinstance(obj, Automation):
-        url = url_format.format(resource_id=f"prefect.automation.{obj.id}")
-    elif isinstance(obj, Resource):
-        kind, _, id = obj.id.rpartition(".")
-        url = url_format.format(resource_id=f"{kind}.{id}")
-    elif isinstance(obj, ORMBaseModel):
-        kind = model_to_kind.get(type(obj))  # type: ignore
-
-        if kind:
-            url = url_format.format(resource_id=f"{kind}.{obj.id}")
-    if url:
-        return urllib.parse.urljoin(PREFECT_UI_URL.value(), url)
-    else:
-        return None
+    pass
 
 
 def flow_run_id(text: str | None) -> str | None:
     """Extract a flow run ID from a string, such as a PR body."""
-    if not text:
-        return None
-    match = re.search(
-        r"flow-run/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})",
-        text,
-    )
-    if match:
-        return match.group(1)
-    return None
+    pass
 
 
 all_filters: dict[str, Callable[[Mapping[str, Any], Any], str | None]] = {

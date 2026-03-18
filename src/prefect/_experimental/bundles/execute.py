@@ -11,12 +11,7 @@ def execute_bundle_from_file(key: str):
     Args:
         key: The key of the bundle to execute.
     """
-    with open(key, "r") as f:
-        bundle = json.load(f)
-
-    from prefect.runner.runner import Runner
-
-    run_coro_as_sync(Runner().execute_bundle(bundle))
+    pass
 
 
 if __name__ == "__main__":

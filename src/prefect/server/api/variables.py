@@ -24,26 +24,14 @@ async def get_variable_or_404(
     session: AsyncSession, variable_id: UUID
 ) -> orm_models.Variable:
     """Returns a variable or raises 404 HTTPException if it does not exist"""
-
-    variable = await models.variables.read_variable(
-        session=session, variable_id=variable_id
-    )
-    if not variable:
-        raise HTTPException(status_code=404, detail="Variable not found.")
-
-    return variable
+    pass
 
 
 async def get_variable_by_name_or_404(
     session: AsyncSession, name: str
 ) -> orm_models.Variable:
     """Returns a variable or raises 404 HTTPException if it does not exist"""
-
-    variable = await models.variables.read_variable_by_name(session=session, name=name)
-    if not variable:
-        raise HTTPException(status_code=404, detail="Variable not found.")
-
-    return variable
+    pass
 
 
 router: PrefectRouter = PrefectRouter(
@@ -62,18 +50,7 @@ async def create_variable(
 
     For more information, see https://docs.prefect.io/v3/concepts/variables.
     """
-    async with db.session_context(begin_transaction=True) as session:
-        try:
-            model = await models.variables.create_variable(
-                session=session, variable=variable
-            )
-        except sa.exc.IntegrityError:
-            raise HTTPException(
-                status_code=409,
-                detail=f"A variable with the name {variable.name!r} already exists.",
-            )
-
-    return core.Variable.model_validate(model, from_attributes=True)
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -81,10 +58,7 @@ async def read_variable(
     variable_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> core.Variable:
-    async with db.session_context() as session:
-        model = await get_variable_or_404(session=session, variable_id=variable_id)
-
-    return core.Variable.model_validate(model, from_attributes=True)
+    pass
 
 
 @router.get("/name/{name:str}")
@@ -92,10 +66,7 @@ async def read_variable_by_name(
     name: str = Path(...),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> core.Variable:
-    async with db.session_context() as session:
-        model = await get_variable_by_name_or_404(session=session, name=name)
-
-    return core.Variable.model_validate(model, from_attributes=True)
+    pass
 
 
 @router.post("/filter")
@@ -106,14 +77,7 @@ async def read_variables(
     sort: sorting.VariableSort = Body(sorting.VariableSort.NAME_ASC),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> List[core.Variable]:
-    async with db.session_context() as session:
-        return await models.variables.read_variables(
-            session=session,
-            variable_filter=variables,
-            sort=sort,
-            offset=offset,
-            limit=limit,
-        )
+    pass
 
 
 @router.post("/count")
@@ -121,11 +85,7 @@ async def count_variables(
     variables: Optional[filters.VariableFilter] = Body(None, embed=True),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> int:
-    async with db.session_context() as session:
-        return await models.variables.count_variables(
-            session=session,
-            variable_filter=variables,
-        )
+    pass
 
 
 @router.patch("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -134,14 +94,7 @@ async def update_variable(
     variable_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        updated = await models.variables.update_variable(
-            session=session,
-            variable_id=variable_id,
-            variable=variable,
-        )
-    if not updated:
-        raise HTTPException(status_code=404, detail="Variable not found.")
+    pass
 
 
 @router.patch("/name/{name:str}", status_code=status.HTTP_204_NO_CONTENT)
@@ -150,14 +103,7 @@ async def update_variable_by_name(
     name: str = Path(..., alias="name"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        updated = await models.variables.update_variable_by_name(
-            session=session,
-            name=name,
-            variable=variable,
-        )
-    if not updated:
-        raise HTTPException(status_code=404, detail="Variable not found.")
+    pass
 
 
 @router.delete("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -165,12 +111,7 @@ async def delete_variable(
     variable_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        deleted = await models.variables.delete_variable(
-            session=session, variable_id=variable_id
-        )
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Variable not found.")
+    pass
 
 
 @router.delete("/name/{name:str}", status_code=status.HTTP_204_NO_CONTENT)
@@ -178,9 +119,4 @@ async def delete_variable_by_name(
     name: str = Path(...),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        deleted = await models.variables.delete_variable_by_name(
-            session=session, name=name
-        )
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Variable not found.")
+    pass

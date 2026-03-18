@@ -20,15 +20,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment",
-        sa.Column(
-            "concurrency_options",
-            prefect.server.utilities.database.Pydantic(ConcurrencyOptions),
-            nullable=True,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment", "concurrency_options")
+    pass

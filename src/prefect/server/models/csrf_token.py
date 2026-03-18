@@ -26,31 +26,7 @@ async def create_or_update_csrf_token(
     Returns:
         core.CsrfToken: The CSRF token
     """
-
-    expiration = (
-        datetime.now(timezone.utc)
-        + settings.PREFECT_SERVER_CSRF_TOKEN_EXPIRATION.value()
-    )
-    token = secrets.token_hex(32)
-
-    await session.execute(
-        db.queries.insert(db.CsrfToken)
-        .values(
-            client=client,
-            token=token,
-            expiration=expiration,
-        )
-        .on_conflict_do_update(
-            index_elements=[db.CsrfToken.client],
-            set_={"token": token, "expiration": expiration},
-        ),
-    )
-
-    # Return the created / updated token object
-    csrf_token = await read_token_for_client(session=session, client=client)
-    assert csrf_token
-
-    return csrf_token
+    pass
 
 
 @db_injector
@@ -69,21 +45,7 @@ async def read_token_for_client(
         Optional[core.CsrfToken]: The CSRF token, if it exists and is not
             expired.
     """
-    token = (
-        await session.execute(
-            sa.select(db.CsrfToken).where(
-                sa.and_(
-                    db.CsrfToken.expiration > datetime.now(timezone.utc),
-                    db.CsrfToken.client == client,
-                )
-            )
-        )
-    ).scalar_one_or_none()
-
-    if token is None:
-        return None
-
-    return core.CsrfToken.model_validate(token, from_attributes=True)
+    pass
 
 
 @db_injector
@@ -96,10 +58,4 @@ async def delete_expired_tokens(db: PrefectDBInterface, session: AsyncSession) -
     Returns:
         int: The number of tokens deleted
     """
-
-    result = await session.execute(
-        sa.delete(db.CsrfToken).where(
-            db.CsrfToken.expiration < datetime.now(timezone.utc)
-        )
-    )
-    return result.rowcount
+    pass

@@ -34,31 +34,23 @@ class ProcessPoolForwardingEventsClient(EventsClient):
         self._item_type = item_type
 
     async def _emit(self, event: Event) -> None:
-        self._event_queue.put((self._item_type, event))
+        pass
 
 
 def should_emit_events() -> bool:
-    return (
-        emit_events_to_cloud()
-        or should_emit_events_to_running_server()
-        or should_emit_events_to_ephemeral_server()
-    )
+    pass
 
 
 def emit_events_to_cloud() -> bool:
-    api_url = PREFECT_API_URL.value()
-    return isinstance(api_url, str) and api_url.startswith(
-        PREFECT_CLOUD_API_URL.value()
-    )
+    pass
 
 
 def should_emit_events_to_running_server() -> bool:
-    api_url = PREFECT_API_URL.value()
-    return isinstance(api_url, str)
+    pass
 
 
 def should_emit_events_to_ephemeral_server() -> bool:
-    return PREFECT_API_KEY.value() is None
+    pass
 
 
 class EventsWorker(QueueService[Event]):
@@ -78,82 +70,25 @@ class EventsWorker(QueueService[Event]):
 
     @asynccontextmanager
     async def _lifespan(self):
-        self._client = self.client_type(**{k: v for k, v in self.client_options})
-        from prefect.client.orchestration import get_client
-
-        self._orchestration_client = get_client()
-        async with self._client:
-            async with self._orchestration_client:
-                yield
+        pass
 
     def _prepare_item(self, event: Event) -> Event:
-        self._context_cache[event.id] = copy_context()
-        return event
+        pass
 
     async def _handle(self, event: Event):
-        context = self._context_cache.pop(event.id)
-        with temporary_context(context=context):
-            await self.attach_related_resources_from_context(event)
-
-        await self._client.emit(event)
+        pass
 
     async def attach_related_resources_from_context(self, event: Event) -> None:
-        if "prefect.resource.lineage-group" in event.resource:
-            # We attach related resources to lineage events in `emit_lineage_event`,
-            # instead of the worker, because not all run-related resources are
-            # upstream from every lineage event (they might be downstream).
-            # The "related" field in the event schema tracks upstream resources
-            # only.
-            return
-
-        exclude = {resource.id for resource in event.involved_resources}
-        event.related += await related_resources_from_run_context(
-            client=self._orchestration_client, exclude=exclude
-        )
+        pass
 
     @classmethod
     def set_client_override(
         cls, client_type: Optional[Type[EventsClient]], **client_kwargs: Any
     ) -> None:
-        if client_type is None:
-            cls._client_override = None
-            return
-
-        cls._client_override = (client_type, tuple(client_kwargs.items()))
+        pass
 
     @classmethod
     def instance(
         cls: Type[Self], client_type: Optional[Type[EventsClient]] = None
     ) -> Self:
-        if client_type is None and cls._client_override is not None:
-            override_client_type, override_client_kwargs = cls._client_override
-            return super().instance(override_client_type, override_client_kwargs)
-
-        client_kwargs = {}
-
-        # Select a client type for this worker based on settings
-        if client_type is None:
-            if emit_events_to_cloud():
-                client_type = PrefectCloudEventsClient
-                client_kwargs = {
-                    "api_url": PREFECT_API_URL.value(),
-                    "api_key": PREFECT_API_KEY.value(),
-                }
-            elif should_emit_events_to_running_server():
-                client_type = PrefectEventsClient
-            elif should_emit_events_to_ephemeral_server():
-                # create an ephemeral API if none was provided
-                from prefect.server.api.server import SubprocessASGIServer
-
-                server = SubprocessASGIServer()
-                server.start()
-                assert server.server_process is not None, "Server process did not start"
-
-                client_kwargs = {"api_url": server.api_url}
-                client_type = PrefectEventsClient
-            else:
-                client_type = NullEventsClient
-
-        # The base class will take care of returning an existing worker with these
-        # options if available
-        return super().instance(client_type, tuple(client_kwargs.items()))
+        pass

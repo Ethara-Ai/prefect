@@ -16,21 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS
-            trgm_ix_block_document_name
-            ON block_document USING gin (name gin_trgm_ops);
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            DROP INDEX CONCURRENTLY IF EXISTS
-            trgm_ix_block_document_name;
-            """
-        )
+    pass

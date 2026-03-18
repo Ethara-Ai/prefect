@@ -158,405 +158,67 @@ class GitRepository:
         pull_interval: int | None = 60,
         directories: list[str] | None = None,
     ):
-        if credentials is None:
-            credentials = {}
-
-        if (
-            isinstance(credentials, dict)
-            and credentials.get("username")
-            and not (credentials.get("access_token") or credentials.get("password"))
-        ):
-            raise ValueError(
-                "If a username is provided, an access token or password must also be"
-                " provided."
-            )
-
-        if branch and commit_sha:
-            raise ValueError(
-                "Cannot provide both a branch and a commit SHA. Please provide only one."
-            )
-
-        self._url = url
-        self._branch = branch
-        self._commit_sha = commit_sha
-        self._credentials = credentials
-        self._include_submodules = include_submodules
-        repo_name = urlparse(url).path.split("/")[-1].replace(".git", "")
-        safe_branch = branch.replace("/", "-") if branch else None
-        default_name = f"{repo_name}-{safe_branch}" if safe_branch else repo_name
-        self._name = name or default_name
-        self._logger = get_logger(f"runner.storage.git-repository.{self._name}")
-        self._storage_base_path = Path.cwd()
-        self._pull_interval = pull_interval
-        self._directories = directories
+        pass
 
     @property
     def destination(self) -> Path:
-        return self._storage_base_path / self._name
+        pass
 
     def set_base_path(self, path: Path) -> None:
-        self._storage_base_path = path
+        pass
 
     @property
     def pull_interval(self) -> Optional[int]:
-        return self._pull_interval
+        pass
 
     @property
     def _repository_url_with_credentials(self) -> str:
         """Get the repository URL with credentials embedded."""
-        if not self._credentials:
-            return self._url
-
-        # If block implements the protocol, let it format the complete URL
-        if isinstance(self._credentials, _GitCredentialsFormatter):
-            return self._credentials.format_git_credentials(self._url)
-
-        # Otherwise, use legacy formatting for plain dict credentials
-        credentials = (
-            self._credentials.model_dump()
-            if isinstance(self._credentials, Block)
-            else deepcopy(self._credentials)
-        )
-
-        for k, v in credentials.items():
-            if isinstance(v, Secret):
-                credentials[k] = v.get()
-            elif isinstance(v, SecretStr):
-                credentials[k] = v.get_secret_value()
-
-        # Get credential string for plain dict credentials
-        block = self._credentials if isinstance(self._credentials, Block) else None
-        credential_string = _format_token_from_credentials(
-            urlparse(self._url).netloc, credentials, block
-        )
-
-        # Insert credentials into URL
-        components = urlparse(self._url)
-        if components.scheme != "https":
-            return self._url
-
-        return urlunparse(
-            components._replace(netloc=f"{credential_string}@{components.netloc}")
-        )
+        pass
 
     @property
     def _git_config(self) -> list[str]:
         """Build a git configuration to use when running git commands."""
-        config: dict[str, str] = {}
-
-        # Submodules can be private. The url in .gitmodules
-        # will not include the credentials, we need to
-        # propagate them down here if they exist.
-        if self._include_submodules and self._credentials:
-            # Get base URL (without path) with credentials
-            base_url_parsed = urlparse(self._url)._replace(path="")
-            base_url_without_auth = urlunparse(base_url_parsed)
-
-            # Create a temporary URL with just the base to get credentials formatting
-            if isinstance(self._credentials, _GitCredentialsFormatter):
-                base_url_with_auth = self._credentials.format_git_credentials(
-                    base_url_without_auth
-                )
-            else:
-                # Use legacy credential insertion
-                credentials_dict = (
-                    self._credentials.model_dump()
-                    if isinstance(self._credentials, Block)
-                    else deepcopy(self._credentials)
-                )
-                for k, v in credentials_dict.items():
-                    if isinstance(v, Secret):
-                        credentials_dict[k] = v.get()
-                    elif isinstance(v, SecretStr):
-                        credentials_dict[k] = v.get_secret_value()
-
-                block = (
-                    self._credentials if isinstance(self._credentials, Block) else None
-                )
-                credential_string = _format_token_from_credentials(
-                    base_url_parsed.netloc, credentials_dict, block
-                )
-                base_url_with_auth = urlunparse(
-                    base_url_parsed._replace(
-                        netloc=f"{credential_string}@{base_url_parsed.netloc}"
-                    )
-                )
-
-            config[f"url.{base_url_with_auth}.insteadOf"] = base_url_without_auth
-
-        return ["-c", " ".join(f"{k}={v}" for k, v in config.items())] if config else []
+        pass
 
     async def is_sparsely_checked_out(self) -> bool:
         """
         Check if existing repo is sparsely checked out
         """
-        try:
-            result = await run_process(
-                ["git", "config", "--get", "core.sparseCheckout"], cwd=self.destination
-            )
-            return result.stdout.decode().strip().lower() == "true"
-        except Exception:
-            return False
+        pass
 
     async def is_shallow_clone(self) -> bool:
         """
         Check if the repository is a shallow clone
         """
-        try:
-            result = await run_process(
-                ["git", "rev-parse", "--is-shallow-repository"],
-                cwd=self.destination,
-            )
-            return result.stdout.decode().strip().lower() == "true"
-        except Exception:
-            return False
+        pass
 
     async def is_current_commit(self) -> bool:
         """
         Check if the current commit is the same as the commit SHA
         """
-        if not self._commit_sha:
-            raise ValueError("No commit SHA provided")
-        try:
-            result = await run_process(
-                ["git", "rev-parse", self._commit_sha],
-                cwd=self.destination,
-            )
-            return result.stdout.decode().strip() == self._commit_sha
-        except Exception:
-            return False
+        pass
 
     async def pull_code(self) -> None:
         """
         Pulls the contents of the configured repository to the local filesystem.
         """
-        self._logger.debug(
-            "Pulling contents from repository '%s' to '%s'...",
-            self._name,
-            self.destination,
-        )
-
-        git_dir = self.destination / ".git"
-
-        if git_dir.exists():
-            # Check if the existing repository matches the configured repository
-            result = await run_process(
-                ["git", "config", "--get", "remote.origin.url"],
-                cwd=str(self.destination),
-            )
-            existing_repo_url = None
-            existing_repo_url = strip_auth_from_url(result.stdout.decode().strip())
-            configured_repo_url = strip_auth_from_url(self._url)
-
-            if existing_repo_url != configured_repo_url:
-                raise ValueError(
-                    f"The existing repository at {str(self.destination)} "
-                    f"does not match the configured repository {configured_repo_url}"
-                )
-
-            # Sparsely checkout the repository if directories are specified and the repo is not in sparse-checkout mode already
-            if self._directories and not await self.is_sparsely_checked_out():
-                await run_process(
-                    ["git", "sparse-checkout", "set", *self._directories],
-                    cwd=self.destination,
-                )
-
-            self._logger.debug("Pulling latest changes from origin/%s", self._branch)
-            # Update the existing repository
-            cmd = ["git"]
-            # Add the git configuration, must be given after `git` and before the command
-            cmd += self._git_config
-
-            # If the commit is already checked out, skip the pull
-            if self._commit_sha and await self.is_current_commit():
-                return
-
-            # If checking out a specific commit, fetch the latest changes and unshallow the repository if necessary
-            elif self._commit_sha:
-                if await self.is_shallow_clone():
-                    cmd += ["fetch", "origin", "--unshallow"]
-                else:
-                    cmd += ["fetch", "origin", self._commit_sha]
-                try:
-                    await run_process(cmd, cwd=self.destination)
-                    self._logger.debug("Successfully fetched latest changes")
-                except subprocess.CalledProcessError as exc:
-                    self._logger.error(
-                        f"Failed to fetch latest changes with exit code {exc}"
-                    )
-                    shutil.rmtree(self.destination)
-                    await self._clone_repo()
-
-                await run_process(
-                    ["git", "checkout", self._commit_sha],
-                    cwd=self.destination,
-                )
-                self._logger.debug(
-                    f"Successfully checked out commit {self._commit_sha}"
-                )
-
-            # Otherwise, pull the latest changes from the branch
-            else:
-                cmd += ["pull", "origin"]
-                if self._branch:
-                    cmd += [self._branch]
-                if self._include_submodules:
-                    cmd += ["--recurse-submodules"]
-                cmd += ["--depth", "1"]
-                try:
-                    await run_process(cmd, cwd=self.destination)
-                    self._logger.debug("Successfully pulled latest changes")
-                except subprocess.CalledProcessError as exc:
-                    self._logger.error(
-                        f"Failed to pull latest changes with exit code {exc}"
-                    )
-                    shutil.rmtree(self.destination)
-                    await self._clone_repo()
-
-        else:
-            await self._clone_repo()
+        pass
 
     async def _clone_repo(self):
         """
         Clones the repository into the local destination.
         """
-        self._logger.debug("Cloning repository %s", self._url)
-
-        repository_url = self._repository_url_with_credentials
-        cmd = ["git"]
-        # Add the git configuration, must be given after `git` and before the command
-        cmd += self._git_config
-        # Add the clone command and its parameters
-        cmd += ["clone", repository_url]
-
-        if self._include_submodules:
-            cmd += ["--recurse-submodules"]
-
-        # This will only checkout the top-level directory
-        if self._directories:
-            cmd += ["--sparse"]
-
-        if self._commit_sha:
-            cmd += ["--filter=blob:none", "--no-checkout"]
-
-        else:
-            if self._branch:
-                cmd += ["--branch", self._branch]
-
-            # Limit git history
-            cmd += ["--depth", "1"]
-
-        # Set path to clone to
-        cmd += [str(self.destination)]
-
-        try:
-            await run_process(cmd)
-        except subprocess.CalledProcessError as exc:
-            # Hide the command used to avoid leaking the access token
-            parsed_url = urlparse(self._url)
-            exc_chain = (
-                None
-                if self._credentials or parsed_url.password or parsed_url.username
-                else exc
-            )
-            safe_url = strip_auth_from_url(self._url)
-            error_message = (
-                f"Failed to clone repository {safe_url!r} with exit code"
-                f" {exc.returncode}."
-            )
-            hint = _get_git_clone_error_hint(exc)
-            if hint:
-                error_message += f" {hint}"
-            raise RuntimeError(error_message) from exc_chain
-
-        if self._commit_sha:
-            # Fetch the commit
-            await run_process(
-                ["git", "fetch", "origin", self._commit_sha],
-                cwd=self.destination,
-            )
-            # Checkout the specific commit
-            await run_process(
-                ["git", "checkout", self._commit_sha],
-                cwd=self.destination,
-            )
-            self._logger.debug(f"Successfully checked out commit {self._commit_sha}")
-
-        # Once repository is cloned and the repo is in sparse-checkout mode then grow the working directory
-        if self._directories:
-            self._logger.debug("Will add %s", self._directories)
-            await run_process(
-                ["git", "sparse-checkout", "set", *self._directories],
-                cwd=self.destination,
-            )
+        pass
 
     def __eq__(self, __value: Any) -> bool:
-        if isinstance(__value, GitRepository):
-            return (
-                self._url == __value._url
-                and self._branch == __value._branch
-                and self._name == __value._name
-            )
-        return False
+        pass
 
     def __repr__(self) -> str:
-        return (
-            f"GitRepository(name={self._name!r} repository={self._url!r},"
-            f" branch={self._branch!r})"
-        )
+        pass
 
     def to_pull_step(self) -> dict[str, Any]:
-        pull_step: dict[str, Any] = {
-            "prefect.deployments.steps.git_clone": {
-                "repository": self._url,
-                "branch": self._branch,
-            }
-        }
-
-        # Include clone_directory_name if it differs from auto-generated default
-        repo_name = urlparse(self._url).path.split("/")[-1].replace(".git", "")
-        safe_branch = self._branch.replace("/", "-") if self._branch else None
-        default_name = f"{repo_name}-{safe_branch}" if safe_branch else repo_name
-        if self._name != default_name:
-            pull_step["prefect.deployments.steps.git_clone"]["clone_directory_name"] = (
-                self._name
-            )
-
-        # Include directories if specified
-        if self._directories:
-            pull_step["prefect.deployments.steps.git_clone"]["directories"] = (
-                self._directories
-            )
-
-        if self._include_submodules:
-            pull_step["prefect.deployments.steps.git_clone"]["include_submodules"] = (
-                self._include_submodules
-            )
-        if self._commit_sha:
-            pull_step["prefect.deployments.steps.git_clone"]["commit_sha"] = (
-                self._commit_sha
-            )
-        if isinstance(self._credentials, Block):
-            pull_step["prefect.deployments.steps.git_clone"]["credentials"] = (
-                f"{{{{ {self._credentials.get_block_placeholder()} }}}}"
-            )
-        elif isinstance(self._credentials, dict):  # pyright: ignore[reportUnnecessaryIsInstance]
-            if isinstance(
-                access_token := self._credentials.get("access_token"), Secret
-            ):
-                pull_step["prefect.deployments.steps.git_clone"]["credentials"] = {
-                    **self._credentials,
-                    "access_token": (
-                        f"{{{{ {access_token.get_block_placeholder()} }}}}"
-                    ),
-                }
-            elif self._credentials.get("access_token") is not None:
-                raise ValueError(
-                    "Please save your access token as a Secret block before converting"
-                    " this storage object to a pull step."
-                )
-
-        return pull_step
+        pass
 
 
 class RemoteStorage:
@@ -619,42 +281,14 @@ class RemoteStorage:
     def _get_required_package_for_scheme(scheme: str) -> Optional[str]:
         # attempt to discover the package name for the given scheme
         # from fsspec's registry
-        known_implementation = fsspec.registry.get(scheme)
-        if known_implementation:
-            return known_implementation.__module__.split(".")[0]
-        # if we don't know the implementation, try to guess it for some
-        # common schemes
-        elif scheme == "s3":
-            return "s3fs"
-        elif scheme == "gs" or scheme == "gcs":
-            return "gcsfs"
-        elif scheme == "abfs" or scheme == "az":
-            return "adlfs"
-        else:
-            return None
+        pass
 
     @property
     def _filesystem(self) -> fsspec.AbstractFileSystem:
-        scheme, _, _, _, _ = urlsplit(self._url)
-
-        def replace_blocks_with_values(obj: Any) -> Any:
-            if isinstance(obj, Block):
-                if get := getattr(obj, "get", None):
-                    return get()
-                if hasattr(obj, "value"):
-                    return getattr(obj, "value")
-                else:
-                    return obj.model_dump()
-            return obj
-
-        settings_with_block_values = visit_collection(
-            self._settings, replace_blocks_with_values, return_data=True
-        )
-
-        return fsspec.filesystem(scheme, **settings_with_block_values)  # pyright: ignore[reportUnknownMemberType] missing type stubs
+        pass
 
     def set_base_path(self, path: Path) -> None:
-        self._storage_base_path = path
+        pass
 
     @property
     def pull_interval(self) -> Optional[int]:
@@ -662,96 +296,43 @@ class RemoteStorage:
         The interval at which contents from remote storage should be pulled to
         local storage. If None, remote storage will perform a one-time sync.
         """
-        return self._pull_interval
+        pass
 
     @property
     def destination(self) -> Path:
         """
         The local file path to pull contents from remote storage to.
         """
-        return self._storage_base_path / self._remote_path
+        pass
 
     @property
     def _remote_path(self) -> Path:
         """
         The remote file path to pull contents from remote storage to.
         """
-        _, netloc, urlpath, _, _ = urlsplit(self._url)
-        return Path(netloc) / Path(urlpath.lstrip("/"))
+        pass
 
     async def pull_code(self) -> None:
         """
         Pulls contents from remote storage to the local filesystem.
         """
-        self._logger.debug(
-            "Pulling contents from remote storage '%s' to '%s'...",
-            self._url,
-            self.destination,
-        )
-
-        if not self.destination.exists():
-            self.destination.mkdir(parents=True, exist_ok=True)
-
-        remote_path = str(self._remote_path) + "/"
-
-        try:
-            await from_async.wait_for_call_in_new_thread(
-                create_call(
-                    self._filesystem.get,  # pyright: ignore[reportUnknownArgumentType, reportUnknownMemberType] missing type stubs
-                    remote_path,
-                    str(self.destination),
-                    recursive=True,
-                )
-            )
-        except Exception as exc:
-            error_message = (
-                f"Failed to pull contents from remote storage {self._url!r} to"
-                f" {self.destination!r}"
-            )
-            hint = _get_remote_storage_error_hint(exc)
-            if hint:
-                error_message += f". {hint}"
-            raise RuntimeError(error_message) from exc
+        pass
 
     def to_pull_step(self) -> dict[str, Any]:
         """
         Returns a dictionary representation of the storage object that can be
         used as a deployment pull step.
         """
-
-        def replace_block_with_placeholder(obj: Any) -> Any:
-            if isinstance(obj, Block):
-                return f"{{{{ {obj.get_block_placeholder()} }}}}"
-            return obj
-
-        settings_with_placeholders = visit_collection(
-            self._settings, replace_block_with_placeholder, return_data=True
-        )
-        required_package = self._get_required_package_for_scheme(
-            urlparse(self._url).scheme
-        )
-        step = {
-            "prefect.deployments.steps.pull_from_remote_storage": {
-                "url": self._url,
-                **settings_with_placeholders,
-            }
-        }
-        if required_package:
-            step["prefect.deployments.steps.pull_from_remote_storage"]["requires"] = (
-                required_package
-            )
-        return step
+        pass
 
     def __eq__(self, __value: Any) -> bool:
         """
         Equality check for runner storage objects.
         """
-        if isinstance(__value, RemoteStorage):
-            return self._url == __value._url and self._settings == __value._settings
-        return False
+        pass
 
     def __repr__(self) -> str:
-        return f"RemoteStorage(url={self._url!r})"
+        pass
 
 
 class BlockStorageAdapter:
@@ -765,55 +346,28 @@ class BlockStorageAdapter:
         block: Union[ReadableDeploymentStorage, WritableDeploymentStorage],
         pull_interval: Optional[int] = 60,
     ):
-        self._block = block
-        self._pull_interval = pull_interval
-        self._storage_base_path = Path.cwd()
-        if not isinstance(block, Block):  # pyright: ignore[reportUnnecessaryIsInstance]
-            raise TypeError(
-                f"Expected a block object. Received a {type(block).__name__!r} object."
-            )
-        if not hasattr(block, "get_directory"):
-            raise ValueError("Provided block must have a `get_directory` method.")
-
-        self._name = f"{block.get_block_type_slug()}-{getattr(block, '_block_document_name', uuid4())}"
+        pass
 
     def set_base_path(self, path: Path) -> None:
-        self._storage_base_path = path
+        pass
 
     @property
     def pull_interval(self) -> Optional[int]:
-        return self._pull_interval
+        pass
 
     @property
     def destination(self) -> Path:
-        return self._storage_base_path / self._name
+        pass
 
     async def pull_code(self) -> None:
-        if not self.destination.exists():
-            self.destination.mkdir(parents=True, exist_ok=True)
-        await self._block.get_directory(local_path=str(self.destination))
+        pass
 
     def to_pull_step(self) -> dict[str, Any]:
         # Give blocks the chance to implement their own pull step
-        if hasattr(self._block, "get_pull_step"):
-            return getattr(self._block, "get_pull_step")()
-        else:
-            if getattr(self._block, "_block_document_name", None) is None:
-                raise BlockNotSavedError(
-                    "Block must be saved with `.save()` before it can be converted to a"
-                    " pull step."
-                )
-            return {
-                "prefect.deployments.steps.pull_with_block": {
-                    "block_type_slug": self._block.get_block_type_slug(),
-                    "block_document_name": getattr(self._block, "_block_document_name"),
-                }
-            }
+        pass
 
     def __eq__(self, __value: Any) -> bool:
-        if isinstance(__value, BlockStorageAdapter):
-            return self._block == __value._block
-        return False
+        pass
 
 
 class LocalStorage:
@@ -843,14 +397,14 @@ class LocalStorage:
 
     @property
     def destination(self) -> Path:
-        return self._path
+        pass
 
     def set_base_path(self, path: Path) -> None:
-        self._storage_base_path = path
+        pass
 
     @property
     def pull_interval(self) -> Optional[int]:
-        return self._pull_interval
+        pass
 
     async def pull_code(self) -> None:
         # Local storage assumes the code already exists on the local filesystem
@@ -862,20 +416,13 @@ class LocalStorage:
         Returns a dictionary representation of the storage object that can be
         used as a deployment pull step.
         """
-        step = {
-            "prefect.deployments.steps.set_working_directory": {
-                "directory": str(self.destination)
-            }
-        }
-        return step
+        pass
 
     def __eq__(self, __value: Any) -> bool:
-        if isinstance(__value, LocalStorage):
-            return self._path == __value._path
-        return False
+        pass
 
     def __repr__(self) -> str:
-        return f"LocalStorage(path={self._path!r})"
+        pass
 
 
 def create_storage_from_source(
@@ -893,18 +440,7 @@ def create_storage_from_source(
     Returns:
         RunnerStorage: A runner storage compatible object
     """
-    logger = get_logger("runner.storage")
-    parsed_source = urlparse(source)
-    if parsed_source.scheme == "git" or parsed_source.path.endswith(".git"):
-        return GitRepository(url=source, pull_interval=pull_interval)
-    elif parsed_source.scheme in ("file", "local"):
-        source_path = source.split("://", 1)[-1]
-        return LocalStorage(path=source_path, pull_interval=pull_interval)
-    elif parsed_source.scheme in fsspec.available_protocols():
-        return RemoteStorage(url=source, pull_interval=pull_interval)
-    else:
-        logger.debug("No valid fsspec protocol found for URL, assuming local storage.")
-        return LocalStorage(path=source, pull_interval=pull_interval)
+    pass
 
 
 # Pattern-based error hints for git clone failures
@@ -942,17 +478,7 @@ _GIT_CLONE_ERROR_HINTS: list[tuple[str, str]] = [
 
 def _get_git_clone_error_hint(exc: subprocess.CalledProcessError) -> str | None:
     """Extract a resolution hint from a git clone CalledProcessError's stderr."""
-    stderr = ""
-    if exc.stderr:
-        stderr = (
-            exc.stderr.decode("utf-8", errors="replace")
-            if isinstance(exc.stderr, bytes)
-            else str(exc.stderr)
-        )
-    for pattern, hint in _GIT_CLONE_ERROR_HINTS:
-        if pattern.lower() in stderr.lower():
-            return hint
-    return None
+    pass
 
 
 # Pattern-based error hints for remote storage failures
@@ -990,11 +516,7 @@ _REMOTE_STORAGE_ERROR_HINTS: list[tuple[str, str]] = [
 
 def _get_remote_storage_error_hint(exc: Exception) -> str | None:
     """Extract a resolution hint from a remote storage exception."""
-    error_str = str(exc).lower()
-    for pattern, hint in _REMOTE_STORAGE_ERROR_HINTS:
-        if pattern.lower() in error_str:
-            return hint
-    return None
+    pass
 
 
 def _format_token_from_credentials(
@@ -1013,57 +535,4 @@ def _format_token_from_credentials(
         credentials: Dictionary containing credential information
         block: Optional Block object that may implement the formatter protocol
     """
-    if block is not None and isinstance(block, _GitCredentialsFormatter):
-        # Reconstruct full URL for context (scheme doesn't matter for formatting)
-        url = f"https://{netloc}"
-        return block.format_git_credentials(url)
-    username = credentials.get("username") if credentials else None
-    password = credentials.get("password") if credentials else None
-    token = credentials.get("token") if credentials else None
-    access_token = credentials.get("access_token") if credentials else None
-
-    user_provided_token: str | Secret[str] | None = access_token or token or password
-
-    if isinstance(user_provided_token, Secret):
-        user_provided_token = user_provided_token.get()
-
-    if not user_provided_token:
-        raise ValueError(
-            "Please provide a `token` or `password` in your Credentials block to clone"
-            " a repo."
-        )
-
-    if username:
-        return f"{username}:{user_provided_token}"
-
-    # Netloc-based provider detection for dict credentials (e.g., from YAML block references).
-    # When credentials come from deployment YAML like:
-    #   credentials: "{{ prefect.blocks.gitlab-credentials.my-block }}"
-    # they resolve to dicts, not Block instances, so the protocol check above doesn't apply.
-    # This provides sensible defaults for common git providers.
-    if "bitbucketserver" in netloc:
-        if ":" not in user_provided_token:
-            raise ValueError(
-                "Please provide a `username` and a `password` or `token` in your"
-                " BitBucketCredentials block to clone a repo from BitBucket Server."
-            )
-        return user_provided_token
-
-    elif "bitbucket" in netloc:
-        if (
-            user_provided_token.startswith("x-token-auth:")
-            or ":" in user_provided_token
-        ):
-            return user_provided_token
-        return f"x-token-auth:{user_provided_token}"
-
-    elif "gitlab" in netloc:
-        if user_provided_token.startswith("oauth2:"):
-            return user_provided_token
-        # Deploy tokens contain ":" (username:token format) and should not get oauth2: prefix
-        if ":" in user_provided_token:
-            return user_provided_token
-        return f"oauth2:{user_provided_token}"
-
-    # GitHub and other providers: plain token
-    return user_provided_token
+    pass

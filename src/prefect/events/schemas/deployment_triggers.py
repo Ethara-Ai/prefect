@@ -113,22 +113,7 @@ class DeploymentSequenceTrigger(BaseDeploymentTrigger, SequenceTrigger):
 
 def deployment_trigger_discriminator(value: Any) -> str:
     """Custom discriminator for deployment triggers that defaults to 'event' if no type is specified."""
-    if isinstance(value, dict):
-        # Check for explicit type first
-        if "type" in value:
-            return value["type"]
-        # Infer from posture for backward compatibility
-        posture = value.get("posture")
-        if posture == "Metric":
-            return "metric"
-        # Check for compound/sequence specific fields
-        if "triggers" in value and "require" in value:
-            return "compound"
-        if "triggers" in value and "require" not in value:
-            return "sequence"
-        # Default to event
-        return "event"
-    return getattr(value, "type", "event")
+    pass
 
 
 # Concrete deployment trigger types

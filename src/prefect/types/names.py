@@ -26,13 +26,7 @@ def raise_on_name_alphanumeric_dashes_only(
 def raise_on_name_alphanumeric_dashes_only(
     value: str | None, field_name: str = "value"
 ) -> str | None:
-    if value is not None and not bool(
-        re.match(LOWERCASE_LETTERS_NUMBERS_AND_DASHES_ONLY_REGEX, value)
-    ):
-        raise ValueError(
-            f"{field_name} must only contain lowercase letters, numbers, and dashes."
-        )
-    return value
+    pass
 
 
 @overload
@@ -50,25 +44,13 @@ def raise_on_name_alphanumeric_underscores_only(
 def raise_on_name_alphanumeric_underscores_only(
     value: str | None, field_name: str = "value"
 ) -> str | None:
-    if value is not None and not re.match(
-        LOWERCASE_LETTERS_NUMBERS_AND_UNDERSCORES_REGEX, value
-    ):
-        raise ValueError(
-            f"{field_name} must only contain lowercase letters, numbers, and"
-            " underscores."
-        )
-    return value
+    pass
 
 
 def raise_on_name_alphanumeric_dashes_underscores_only(
     value: str, field_name: str = "value"
 ) -> str:
-    if not re.match(LOWERCASE_LETTERS_NUMBERS_AND_DASHES_OR_UNDERSCORES_REGEX, value):
-        raise ValueError(
-            f"{field_name} must only contain lowercase letters, numbers, and"
-            " dashes or underscores."
-        )
-    return value
+    pass
 
 
 BANNED_CHARACTERS = ["/", "%", "&", ">", "<"]
@@ -81,10 +63,7 @@ NameOrEmpty = Annotated[str, Field(pattern=WITHOUT_BANNED_CHARACTERS_EMPTY_OK)]
 
 
 def non_emptyish(value: str) -> str:
-    if not value.strip("' \""):
-        raise ValueError("name cannot be an empty string")
-
-    return value
+    pass
 
 
 NonEmptyishName = Annotated[
@@ -145,11 +124,7 @@ URI_REGEX = re.compile(r"^[a-z0-9]+://")
 
 def validate_uri(value: str) -> str:
     """Validate that a string is a valid URI with lowercase protocol."""
-    if not URI_REGEX.match(value):
-        raise ValueError(
-            "Key must be a valid URI, e.g. storage://bucket/folder/asset.csv"
-        )
-    return value
+    pass
 
 
 URILike = Annotated[
@@ -191,14 +166,7 @@ RESTRICTED_ASSET_CHARACTERS = [
 
 def validate_valid_asset_key(value: str) -> str:
     """Validate asset key with character restrictions and length limit."""
-    for char in RESTRICTED_ASSET_CHARACTERS:
-        if char in value:
-            raise ValueError(f"Asset key cannot contain '{char}'")
-
-    if len(value) > MAX_ASSET_KEY_LENGTH:
-        raise ValueError(f"Asset key cannot exceed {MAX_ASSET_KEY_LENGTH} characters")
-
-    return validate_uri(value)
+    pass
 
 
 ValidAssetKey = Annotated[

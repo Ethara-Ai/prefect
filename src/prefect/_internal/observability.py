@@ -67,31 +67,4 @@ def configure_logfire() -> Any | None:
 
     can be called multiple times safely - logfire.configure is idempotent.
     """
-    # load logfire settings from env vars
-    settings = LogfireSettings()
-
-    if not settings.enabled:
-        return None
-
-    if settings.write_token is None:
-        raise ValueError(
-            "PREFECT_LOGFIRE_WRITE_TOKEN must be set when PREFECT_LOGFIRE_ENABLED is true"
-        )
-
-    try:
-        import logfire  # pyright: ignore
-    except ImportError as exc:
-        raise ImportError(
-            "logfire is not installed. install it with: uv add logfire"
-        ) from exc
-
-    # build sampling options
-    sampling_options = logfire.SamplingOptions.level_or_duration(
-        head=settings.sampling_head_rate,
-        level_threshold=settings.sampling_level_threshold,
-        duration_threshold=settings.sampling_duration_threshold,
-        background_rate=settings.sampling_background_rate,
-    )
-
-    logfire.configure(token=settings.write_token, sampling=sampling_options)  # pyright: ignore
-    return logfire
+    pass

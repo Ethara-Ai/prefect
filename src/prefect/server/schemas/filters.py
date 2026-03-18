@@ -36,7 +36,7 @@ else:
 
 
 def _as_array(elems: Sequence[str]) -> sa.ColumnElement[Sequence[str]]:
-    return sa.cast(postgresql.array(elems), type_=postgresql.ARRAY(sa.String()))
+    pass
 
 
 class Operator(AutoEnum):
@@ -53,13 +53,7 @@ class PrefectFilterBaseModel(PrefectBaseModel):
 
     def as_sql_filter(self) -> sa.ColumnElement[bool]:
         """Generate SQL filter from provided filter parameters. If no filters parameters are available, return a TRUE filter."""
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        filters = self._get_filter_list(db)
-        if not filters:
-            return sa.true()
-        return sa.and_(*filters)
+        pass
 
     def _get_filter_list(
         self, db: "PrefectDBInterface"
@@ -77,13 +71,7 @@ class PrefectOperatorFilterBaseModel(PrefectFilterBaseModel):
     )
 
     def as_sql_filter(self) -> sa.ColumnElement[bool]:
-        from prefect.server.database.dependencies import provide_database_interface
-
-        db = provide_database_interface()
-        filters = self._get_filter_list(db)
-        if not filters:
-            return sa.true()
-        return sa.and_(*filters) if self.operator == Operator.and_ else sa.or_(*filters)
+        pass
 
 
 class FlowFilterId(PrefectFilterBaseModel):
@@ -99,12 +87,7 @@ class FlowFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Flow.id.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.Flow.id.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class FlowFilterDeployment(PrefectOperatorFilterBaseModel):
@@ -118,23 +101,7 @@ class FlowFilterDeployment(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.is_null_ is not None:
-            deployments_subquery = (
-                sa.select(db.Deployment.flow_id).distinct().subquery()
-            )
-
-            if self.is_null_:
-                filters.append(
-                    db.Flow.id.not_in(sa.select(deployments_subquery.c.flow_id))
-                )
-            else:
-                filters.append(
-                    db.Flow.id.in_(sa.select(deployments_subquery.c.flow_id))
-                )
-
-        return filters
+        pass
 
 
 class FlowFilterName(PrefectFilterBaseModel):
@@ -159,12 +126,7 @@ class FlowFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Flow.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.Flow.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class FlowFilterTags(PrefectOperatorFilterBaseModel):
@@ -185,12 +147,7 @@ class FlowFilterTags(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.all_:
-            filters.append(db.Flow.tags.has_all(_as_array(self.all_)))
-        if self.is_null_ is not None:
-            filters.append(db.Flow.tags == [] if self.is_null_ else db.Flow.tags != [])
-        return filters
+        pass
 
 
 class FlowFilter(PrefectOperatorFilterBaseModel):
@@ -212,18 +169,7 @@ class FlowFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.deployment is not None:
-            filters.append(self.deployment.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.tags is not None:
-            filters.append(self.tags.as_sql_filter())
-
-        return filters
+        pass
 
 
 class FlowRunFilterId(PrefectFilterBaseModel):
@@ -239,12 +185,7 @@ class FlowRunFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.id.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.FlowRun.id.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class FlowRunFilterName(PrefectFilterBaseModel):
@@ -269,12 +210,7 @@ class FlowRunFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.FlowRun.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class FlowRunFilterTags(PrefectOperatorFilterBaseModel):
@@ -302,19 +238,7 @@ class FlowRunFilterTags(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        def as_array(elems: Sequence[str]) -> sa.ColumnElement[Sequence[str]]:
-            return sa.cast(postgresql.array(elems), type_=postgresql.ARRAY(sa.String()))
-
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.all_:
-            filters.append(db.FlowRun.tags.has_all(as_array(self.all_)))
-        if self.any_ is not None:
-            filters.append(db.FlowRun.tags.has_any(as_array(self.any_)))
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.tags == [] if self.is_null_ else db.FlowRun.tags != []
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterDeploymentId(PrefectOperatorFilterBaseModel):
@@ -331,16 +255,7 @@ class FlowRunFilterDeploymentId(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.deployment_id.in_(self.any_))
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.deployment_id.is_(None)
-                if self.is_null_
-                else db.FlowRun.deployment_id.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterWorkQueueName(PrefectOperatorFilterBaseModel):
@@ -359,16 +274,7 @@ class FlowRunFilterWorkQueueName(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.work_queue_name.in_(self.any_))
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.work_queue_name.is_(None)
-                if self.is_null_
-                else db.FlowRun.work_queue_name.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterStateType(PrefectFilterBaseModel):
@@ -384,12 +290,7 @@ class FlowRunFilterStateType(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.state_type.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.FlowRun.state_type.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class FlowRunFilterStateName(PrefectFilterBaseModel):
@@ -405,12 +306,7 @@ class FlowRunFilterStateName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.state_name.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.FlowRun.state_name.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class FlowRunFilterState(PrefectOperatorFilterBaseModel):
@@ -426,16 +322,7 @@ class FlowRunFilterState(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.type is not None:
-            filter = self.type.as_sql_filter()
-            if isinstance(filter, sa.BinaryExpression):
-                filters.append(filter)
-        if self.name is not None:
-            filter = self.name.as_sql_filter()
-            if isinstance(filter, sa.BinaryExpression):
-                filters.append(filter)
-        return filters
+        pass
 
 
 class FlowRunFilterFlowVersion(PrefectFilterBaseModel):
@@ -448,10 +335,7 @@ class FlowRunFilterFlowVersion(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.flow_version.in_(self.any_))
-        return filters
+        pass
 
 
 class FlowRunFilterStartTime(PrefectFilterBaseModel):
@@ -472,24 +356,7 @@ class FlowRunFilterStartTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(
-                coalesce(db.FlowRun.start_time, db.FlowRun.expected_start_time)
-                <= self.before_
-            )
-        if self.after_ is not None:
-            filters.append(
-                coalesce(db.FlowRun.start_time, db.FlowRun.expected_start_time)
-                >= self.after_
-            )
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.start_time.is_(None)
-                if self.is_null_
-                else db.FlowRun.start_time.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterEndTime(PrefectFilterBaseModel):
@@ -510,18 +377,7 @@ class FlowRunFilterEndTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.FlowRun.end_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.FlowRun.end_time >= self.after_)
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.end_time.is_(None)
-                if self.is_null_
-                else db.FlowRun.end_time.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterExpectedStartTime(PrefectFilterBaseModel):
@@ -539,12 +395,7 @@ class FlowRunFilterExpectedStartTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.FlowRun.expected_start_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.FlowRun.expected_start_time >= self.after_)
-        return filters
+        pass
 
 
 class FlowRunFilterNextScheduledStartTime(PrefectFilterBaseModel):
@@ -568,12 +419,7 @@ class FlowRunFilterNextScheduledStartTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.FlowRun.next_scheduled_start_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.FlowRun.next_scheduled_start_time >= self.after_)
-        return filters
+        pass
 
 
 class FlowRunFilterParentFlowRunId(PrefectOperatorFilterBaseModel):
@@ -586,21 +432,7 @@ class FlowRunFilterParentFlowRunId(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(
-                db.FlowRun.id.in_(
-                    sa.select(db.FlowRun.id)
-                    .join(
-                        db.TaskRun,
-                        sa.and_(
-                            db.TaskRun.id == db.FlowRun.parent_task_run_id,
-                        ),
-                    )
-                    .where(db.TaskRun.flow_run_id.in_(self.any_))
-                )
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterParentTaskRunId(PrefectOperatorFilterBaseModel):
@@ -617,16 +449,7 @@ class FlowRunFilterParentTaskRunId(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.parent_task_run_id.in_(self.any_))
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.parent_task_run_id.is_(None)
-                if self.is_null_
-                else db.FlowRun.parent_task_run_id.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilterIdempotencyKey(PrefectFilterBaseModel):
@@ -642,12 +465,7 @@ class FlowRunFilterIdempotencyKey(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.FlowRun.idempotency_key.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.FlowRun.idempotency_key.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class FlowRunFilterCreatedBy(PrefectOperatorFilterBaseModel):
@@ -673,20 +491,7 @@ class FlowRunFilterCreatedBy(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.id_ is not None:
-            # JSON stores UUIDs as strings, use astext for text extraction
-            id_strings = [str(id_val) for id_val in self.id_]
-            filters.append(db.FlowRun.created_by["id"].astext.in_(id_strings))
-        if self.type_ is not None:
-            filters.append(db.FlowRun.created_by["type"].astext.in_(self.type_))
-        if self.is_null_ is not None:
-            filters.append(
-                db.FlowRun.created_by.is_(None)
-                if self.is_null_
-                else db.FlowRun.created_by.is_not(None)
-            )
-        return filters
+        pass
 
 
 class FlowRunFilter(PrefectOperatorFilterBaseModel):
@@ -740,62 +545,12 @@ class FlowRunFilter(PrefectOperatorFilterBaseModel):
     )
 
     def only_filters_on_id(self) -> bool:
-        return bool(
-            self.id is not None
-            and (self.id.any_ and not self.id.not_any_)
-            and self.name is None
-            and self.tags is None
-            and self.deployment_id is None
-            and self.work_queue_name is None
-            and self.state is None
-            and self.flow_version is None
-            and self.start_time is None
-            and self.end_time is None
-            and self.expected_start_time is None
-            and self.next_scheduled_start_time is None
-            and self.parent_flow_run_id is None
-            and self.parent_task_run_id is None
-            and self.idempotency_key is None
-            and self.created_by is None
-        )
+        pass
 
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.tags is not None:
-            filters.append(self.tags.as_sql_filter())
-        if self.deployment_id is not None:
-            filters.append(self.deployment_id.as_sql_filter())
-        if self.work_queue_name is not None:
-            filters.append(self.work_queue_name.as_sql_filter())
-        if self.flow_version is not None:
-            filters.append(self.flow_version.as_sql_filter())
-        if self.state is not None:
-            filters.append(self.state.as_sql_filter())
-        if self.start_time is not None:
-            filters.append(self.start_time.as_sql_filter())
-        if self.end_time is not None:
-            filters.append(self.end_time.as_sql_filter())
-        if self.expected_start_time is not None:
-            filters.append(self.expected_start_time.as_sql_filter())
-        if self.next_scheduled_start_time is not None:
-            filters.append(self.next_scheduled_start_time.as_sql_filter())
-        if self.parent_flow_run_id is not None:
-            filters.append(self.parent_flow_run_id.as_sql_filter())
-        if self.parent_task_run_id is not None:
-            filters.append(self.parent_task_run_id.as_sql_filter())
-        if self.idempotency_key is not None:
-            filters.append(self.idempotency_key.as_sql_filter())
-        if self.created_by is not None:
-            filters.append(self.created_by.as_sql_filter())
-
-        return filters
+        pass
 
 
 class TaskRunFilterFlowRunId(PrefectOperatorFilterBaseModel):
@@ -812,15 +567,7 @@ class TaskRunFilterFlowRunId(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.is_null_ is True:
-            filters.append(db.TaskRun.flow_run_id.is_(None))
-        elif self.is_null_ is False and self.any_ is None:
-            filters.append(db.TaskRun.flow_run_id.is_not(None))
-        else:
-            if self.any_ is not None:
-                filters.append(db.TaskRun.flow_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class TaskRunFilterId(PrefectFilterBaseModel):
@@ -833,10 +580,7 @@ class TaskRunFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.TaskRun.id.in_(self.any_))
-        return filters
+        pass
 
 
 class TaskRunFilterName(PrefectFilterBaseModel):
@@ -861,12 +605,7 @@ class TaskRunFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.TaskRun.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.TaskRun.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class TaskRunFilterTags(PrefectOperatorFilterBaseModel):
@@ -887,14 +626,7 @@ class TaskRunFilterTags(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.all_:
-            filters.append(db.TaskRun.tags.has_all(_as_array(self.all_)))
-        if self.is_null_ is not None:
-            filters.append(
-                db.TaskRun.tags == [] if self.is_null_ else db.TaskRun.tags != []
-            )
-        return filters
+        pass
 
 
 class TaskRunFilterStateType(PrefectFilterBaseModel):
@@ -907,10 +639,7 @@ class TaskRunFilterStateType(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.TaskRun.state_type.in_(self.any_))
-        return filters
+        pass
 
 
 class TaskRunFilterStateName(PrefectFilterBaseModel):
@@ -923,10 +652,7 @@ class TaskRunFilterStateName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.TaskRun.state_name.in_(self.any_))
-        return filters
+        pass
 
 
 class TaskRunFilterState(PrefectOperatorFilterBaseModel):
@@ -942,16 +668,7 @@ class TaskRunFilterState(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.type is not None:
-            filter = self.type.as_sql_filter()
-            if isinstance(filter, sa.BinaryExpression):
-                filters.append(filter)
-        if self.name is not None:
-            filter = self.name.as_sql_filter()
-            if isinstance(filter, sa.BinaryExpression):
-                filters.append(filter)
-        return filters
+        pass
 
 
 class TaskRunFilterSubFlowRuns(PrefectFilterBaseModel):
@@ -968,12 +685,7 @@ class TaskRunFilterSubFlowRuns(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.exists_ is True:
-            filters.append(db.TaskRun.subflow_run.has())
-        elif self.exists_ is False:
-            filters.append(sa.not_(db.TaskRun.subflow_run.has()))
-        return filters
+        pass
 
 
 class TaskRunFilterStartTime(PrefectFilterBaseModel):
@@ -994,18 +706,7 @@ class TaskRunFilterStartTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.TaskRun.start_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.TaskRun.start_time >= self.after_)
-        if self.is_null_ is not None:
-            filters.append(
-                db.TaskRun.start_time.is_(None)
-                if self.is_null_
-                else db.TaskRun.start_time.is_not(None)
-            )
-        return filters
+        pass
 
 
 class TaskRunFilterEndTime(PrefectFilterBaseModel):
@@ -1026,18 +727,7 @@ class TaskRunFilterEndTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.TaskRun.end_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.TaskRun.end_time >= self.after_)
-        if self.is_null_ is not None:
-            filters.append(
-                db.TaskRun.end_time.is_(None)
-                if self.is_null_
-                else db.TaskRun.end_time.is_not(None)
-            )
-        return filters
+        pass
 
 
 class TaskRunFilterExpectedStartTime(PrefectFilterBaseModel):
@@ -1055,12 +745,7 @@ class TaskRunFilterExpectedStartTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.TaskRun.expected_start_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.TaskRun.expected_start_time >= self.after_)
-        return filters
+        pass
 
 
 class TaskRunFilter(PrefectOperatorFilterBaseModel):
@@ -1097,28 +782,7 @@ class TaskRunFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.tags is not None:
-            filters.append(self.tags.as_sql_filter())
-        if self.state is not None:
-            filters.append(self.state.as_sql_filter())
-        if self.start_time is not None:
-            filters.append(self.start_time.as_sql_filter())
-        if self.end_time is not None:
-            filters.append(self.end_time.as_sql_filter())
-        if self.expected_start_time is not None:
-            filters.append(self.expected_start_time.as_sql_filter())
-        if self.subflow_runs is not None:
-            filters.append(self.subflow_runs.as_sql_filter())
-        if self.flow_run_id is not None:
-            filters.append(self.flow_run_id.as_sql_filter())
-
-        return filters
+        pass
 
 
 class DeploymentFilterId(PrefectFilterBaseModel):
@@ -1134,12 +798,7 @@ class DeploymentFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Deployment.id.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.Deployment.id.not_in(self.not_any_))
-        return filters
+        pass
 
 
 class DeploymentFilterName(PrefectFilterBaseModel):
@@ -1164,12 +823,7 @@ class DeploymentFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Deployment.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.Deployment.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class DeploymentOrFlowNameFilter(PrefectFilterBaseModel):
@@ -1186,15 +840,7 @@ class DeploymentOrFlowNameFilter(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.like_:
-            deployment_name_filter = db.Deployment.name.ilike(f"%{self.like_}%")
-
-            flow_name_filter = db.Deployment.flow.has(
-                db.Flow.name.ilike(f"%{self.like_}%")
-            )
-            filters.append(sa.or_(deployment_name_filter, flow_name_filter))
-        return filters
+        pass
 
 
 class DeploymentFilterPaused(PrefectFilterBaseModel):
@@ -1208,10 +854,7 @@ class DeploymentFilterPaused(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.eq_ is not None:
-            filters.append(db.Deployment.paused.is_(self.eq_))
-        return filters
+        pass
 
 
 class DeploymentFilterWorkQueueName(PrefectFilterBaseModel):
@@ -1226,10 +869,7 @@ class DeploymentFilterWorkQueueName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Deployment.work_queue_name.in_(self.any_))
-        return filters
+        pass
 
 
 class DeploymentFilterConcurrencyLimit(PrefectFilterBaseModel):
@@ -1254,7 +894,7 @@ class DeploymentFilterConcurrencyLimit(PrefectFilterBaseModel):
     ) -> list[sa.ColumnElement[bool]]:
         # This used to filter on an `int` column that was moved to a `ForeignKey` relationship
         # This filter is now deprecated rather than support filtering on the new relationship
-        return []
+        pass
 
 
 class DeploymentFilterTags(PrefectOperatorFilterBaseModel):
@@ -1281,18 +921,7 @@ class DeploymentFilterTags(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        from prefect.server.database import orm_models
-
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.all_:
-            filters.append(orm_models.Deployment.tags.has_all(_as_array(self.all_)))
-        if self.any_ is not None:
-            filters.append(orm_models.Deployment.tags.has_any(_as_array(self.any_)))
-        if self.is_null_ is not None:
-            filters.append(
-                db.Deployment.tags == [] if self.is_null_ else db.Deployment.tags != []
-            )
-        return filters
+        pass
 
 
 class DeploymentFilter(PrefectOperatorFilterBaseModel):
@@ -1325,21 +954,7 @@ class DeploymentFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.flow_or_deployment_name is not None:
-            filters.append(self.flow_or_deployment_name.as_sql_filter())
-        if self.paused is not None:
-            filters.append(self.paused.as_sql_filter())
-        if self.tags is not None:
-            filters.append(self.tags.as_sql_filter())
-        if self.work_queue_name is not None:
-            filters.append(self.work_queue_name.as_sql_filter())
-
-        return filters
+        pass
 
 
 class DeploymentScheduleFilterActive(PrefectFilterBaseModel):
@@ -1353,10 +968,7 @@ class DeploymentScheduleFilterActive(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.eq_ is not None:
-            filters.append(db.DeploymentSchedule.active.is_(self.eq_))
-        return filters
+        pass
 
 
 class DeploymentScheduleFilter(PrefectOperatorFilterBaseModel):
@@ -1369,12 +981,7 @@ class DeploymentScheduleFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.active is not None:
-            filters.append(self.active.as_sql_filter())
-
-        return filters
+        pass
 
 
 class LogFilterName(PrefectFilterBaseModel):
@@ -1389,10 +996,7 @@ class LogFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Log.name.in_(self.any_))
-        return filters
+        pass
 
 
 class LogFilterLevel(PrefectFilterBaseModel):
@@ -1413,12 +1017,7 @@ class LogFilterLevel(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.ge_ is not None:
-            filters.append(db.Log.level >= self.ge_)
-        if self.le_ is not None:
-            filters.append(db.Log.level <= self.le_)
-        return filters
+        pass
 
 
 class LogFilterTimestamp(PrefectFilterBaseModel):
@@ -1436,12 +1035,7 @@ class LogFilterTimestamp(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.Log.timestamp <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.Log.timestamp >= self.after_)
-        return filters
+        pass
 
 
 class LogFilterFlowRunId(PrefectFilterBaseModel):
@@ -1454,10 +1048,7 @@ class LogFilterFlowRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Log.flow_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class LogFilterTaskRunId(PrefectFilterBaseModel):
@@ -1475,16 +1066,7 @@ class LogFilterTaskRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Log.task_run_id.in_(self.any_))
-        if self.is_null_ is not None:
-            filters.append(
-                db.Log.task_run_id.is_(None)
-                if self.is_null_
-                else db.Log.task_run_id.is_not(None)
-            )
-        return filters
+        pass
 
 
 class LogFilterTextSearch(PrefectFilterBaseModel):
@@ -1503,91 +1085,13 @@ class LogFilterTextSearch(PrefectFilterBaseModel):
 
     def includes(self, log: "Log") -> bool:
         """Check if this text filter includes the given log."""
-        from prefect.server.schemas.core import Log
-
-        if not isinstance(log, Log):
-            raise TypeError(f"Expected Log object, got {type(log)}")
-
-        # Parse query into components
-        parsed = parse_text_search_query(self.query)
-
-        # Build searchable text from message and logger name
-        searchable_text = f"{log.message} {log.name}".lower()
-
-        # Check include terms (OR logic)
-        if parsed.include:
-            include_match = any(
-                term.lower() in searchable_text for term in parsed.include
-            )
-            if not include_match:
-                return False
-
-        # Check exclude terms (NOT logic)
-        if parsed.exclude:
-            exclude_match = any(
-                term.lower() in searchable_text for term in parsed.exclude
-            )
-            if exclude_match:
-                return False
-
-        # Check required terms (AND logic - future feature)
-        if parsed.required:
-            required_match = all(
-                term.lower() in searchable_text for term in parsed.required
-            )
-            if not required_match:
-                return False
-
-        return True
+        pass
 
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
         """Build SQLAlchemy WHERE clauses for text search"""
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if not self.query.strip():
-            return filters
-
-        parsed = parse_text_search_query(self.query)
-
-        # Build combined searchable text field (message + name)
-        searchable_field = sa.func.concat(db.Log.message, " ", db.Log.name)
-
-        # Handle include terms (OR logic)
-        if parsed.include:
-            include_conditions = []
-            for term in parsed.include:
-                include_conditions.append(
-                    sa.func.lower(searchable_field).contains(term.lower())
-                )
-
-            if include_conditions:
-                filters.append(sa.or_(*include_conditions))
-
-        # Handle exclude terms (NOT logic)
-        if parsed.exclude:
-            exclude_conditions = []
-            for term in parsed.exclude:
-                exclude_conditions.append(
-                    ~sa.func.lower(searchable_field).contains(term.lower())
-                )
-
-            if exclude_conditions:
-                filters.append(sa.and_(*exclude_conditions))
-
-        # Handle required terms (AND logic - future feature)
-        if parsed.required:
-            required_conditions = []
-            for term in parsed.required:
-                required_conditions.append(
-                    sa.func.lower(searchable_field).contains(term.lower())
-                )
-
-            if required_conditions:
-                filters.append(sa.and_(*required_conditions))
-
-        return filters
+        pass
 
 
 class LogFilter(PrefectOperatorFilterBaseModel):
@@ -1612,20 +1116,7 @@ class LogFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.level is not None:
-            filters.append(self.level.as_sql_filter())
-        if self.timestamp is not None:
-            filters.append(self.timestamp.as_sql_filter())
-        if self.flow_run_id is not None:
-            filters.append(self.flow_run_id.as_sql_filter())
-        if self.task_run_id is not None:
-            filters.append(self.task_run_id.as_sql_filter())
-        if self.text is not None:
-            filters.extend(self.text._get_filter_list(db))
-
-        return filters
+        pass
 
 
 class FilterSet(PrefectBaseModel):
@@ -1662,10 +1153,7 @@ class BlockTypeFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.like_:
-            filters.append(db.BlockType.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class BlockTypeFilterSlug(PrefectFilterBaseModel):
@@ -1678,11 +1166,7 @@ class BlockTypeFilterSlug(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockType.slug.in_(self.any_))
-
-        return filters
+        pass
 
 
 class BlockTypeFilter(PrefectFilterBaseModel):
@@ -1699,14 +1183,7 @@ class BlockTypeFilter(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.slug is not None:
-            filters.append(self.slug.as_sql_filter())
-
-        return filters
+        pass
 
 
 class BlockSchemaFilterBlockTypeId(PrefectFilterBaseModel):
@@ -1719,10 +1196,7 @@ class BlockSchemaFilterBlockTypeId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockSchema.block_type_id.in_(self.any_))
-        return filters
+        pass
 
 
 class BlockSchemaFilterId(PrefectFilterBaseModel):
@@ -1735,10 +1209,7 @@ class BlockSchemaFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockSchema.id.in_(self.any_))
-        return filters
+        pass
 
 
 class BlockSchemaFilterCapabilities(PrefectFilterBaseModel):
@@ -1756,10 +1227,7 @@ class BlockSchemaFilterCapabilities(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.all_:
-            filters.append(db.BlockSchema.capabilities.has_all(_as_array(self.all_)))
-        return filters
+        pass
 
 
 class BlockSchemaFilterVersion(PrefectFilterBaseModel):
@@ -1774,10 +1242,7 @@ class BlockSchemaFilterVersion(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockSchema.version.in_(self.any_))
-        return filters
+        pass
 
 
 class BlockSchemaFilter(PrefectOperatorFilterBaseModel):
@@ -1799,18 +1264,7 @@ class BlockSchemaFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.block_type_id is not None:
-            filters.append(self.block_type_id.as_sql_filter())
-        if self.block_capabilities is not None:
-            filters.append(self.block_capabilities.as_sql_filter())
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.version is not None:
-            filters.append(self.version.as_sql_filter())
-
-        return filters
+        pass
 
 
 class BlockDocumentFilterIsAnonymous(PrefectFilterBaseModel):
@@ -1826,10 +1280,7 @@ class BlockDocumentFilterIsAnonymous(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.eq_ is not None:
-            filters.append(db.BlockDocument.is_anonymous.is_(self.eq_))
-        return filters
+        pass
 
 
 class BlockDocumentFilterBlockTypeId(PrefectFilterBaseModel):
@@ -1842,10 +1293,7 @@ class BlockDocumentFilterBlockTypeId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockDocument.block_type_id.in_(self.any_))
-        return filters
+        pass
 
 
 class BlockDocumentFilterId(PrefectFilterBaseModel):
@@ -1858,10 +1306,7 @@ class BlockDocumentFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockDocument.id.in_(self.any_))
-        return filters
+        pass
 
 
 class BlockDocumentFilterName(PrefectFilterBaseModel):
@@ -1882,12 +1327,7 @@ class BlockDocumentFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.BlockDocument.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.BlockDocument.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class BlockDocumentFilter(PrefectOperatorFilterBaseModel):
@@ -1914,16 +1354,7 @@ class BlockDocumentFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.is_anonymous is not None:
-            filters.append(self.is_anonymous.as_sql_filter())
-        if self.block_type_id is not None:
-            filters.append(self.block_type_id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        return filters
+        pass
 
 
 class WorkQueueFilterId(PrefectFilterBaseModel):
@@ -1937,10 +1368,7 @@ class WorkQueueFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.WorkQueue.id.in_(self.any_))
-        return filters
+        pass
 
 
 class WorkQueueFilterName(PrefectFilterBaseModel):
@@ -1965,16 +1393,7 @@ class WorkQueueFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.WorkQueue.name.in_(self.any_))
-        if self.startswith_ is not None:
-            filters.append(
-                sa.or_(
-                    *[db.WorkQueue.name.ilike(f"{item}%") for item in self.startswith_]
-                )
-            )
-        return filters
+        pass
 
 
 class WorkQueueFilter(PrefectOperatorFilterBaseModel):
@@ -1992,14 +1411,7 @@ class WorkQueueFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-
-        return filters
+        pass
 
 
 class WorkPoolFilterId(PrefectFilterBaseModel):
@@ -2012,10 +1424,7 @@ class WorkPoolFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.WorkPool.id.in_(self.any_))
-        return filters
+        pass
 
 
 class WorkPoolFilterName(PrefectFilterBaseModel):
@@ -2028,10 +1437,7 @@ class WorkPoolFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.WorkPool.name.in_(self.any_))
-        return filters
+        pass
 
 
 class WorkPoolFilterType(PrefectFilterBaseModel):
@@ -2044,10 +1450,7 @@ class WorkPoolFilterType(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.WorkPool.type.in_(self.any_))
-        return filters
+        pass
 
 
 class WorkPoolFilter(PrefectOperatorFilterBaseModel):
@@ -2066,16 +1469,7 @@ class WorkPoolFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.type is not None:
-            filters.append(self.type.as_sql_filter())
-
-        return filters
+        pass
 
 
 class WorkerFilterWorkPoolId(PrefectFilterBaseModel):
@@ -2088,10 +1482,7 @@ class WorkerFilterWorkPoolId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Worker.work_pool_id.in_(self.any_))
-        return filters
+        pass
 
 
 class WorkerFilterStatus(PrefectFilterBaseModel):
@@ -2107,12 +1498,7 @@ class WorkerFilterStatus(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Worker.status.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.Worker.status.notin_(self.not_any_))
-        return filters
+        pass
 
 
 class WorkerFilterLastHeartbeatTime(PrefectFilterBaseModel):
@@ -2134,12 +1520,7 @@ class WorkerFilterLastHeartbeatTime(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.before_ is not None:
-            filters.append(db.Worker.last_heartbeat_time <= self.before_)
-        if self.after_ is not None:
-            filters.append(db.Worker.last_heartbeat_time >= self.after_)
-        return filters
+        pass
 
 
 class WorkerFilter(PrefectOperatorFilterBaseModel):
@@ -2161,15 +1542,7 @@ class WorkerFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.last_heartbeat_time is not None:
-            filters.append(self.last_heartbeat_time.as_sql_filter())
-
-        if self.status is not None:
-            filters.append(self.status.as_sql_filter())
-
-        return filters
+        pass
 
 
 class ArtifactFilterId(PrefectFilterBaseModel):
@@ -2182,10 +1555,7 @@ class ArtifactFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Artifact.id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactFilterKey(PrefectFilterBaseModel):
@@ -2215,18 +1585,7 @@ class ArtifactFilterKey(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Artifact.key.in_(self.any_))
-        if self.like_:
-            filters.append(db.Artifact.key.ilike(f"%{self.like_}%"))
-        if self.exists_ is not None:
-            filters.append(
-                db.Artifact.key.isnot(None)
-                if self.exists_
-                else db.Artifact.key.is_(None)
-            )
-        return filters
+        pass
 
 
 class ArtifactFilterFlowRunId(PrefectFilterBaseModel):
@@ -2239,10 +1598,7 @@ class ArtifactFilterFlowRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Artifact.flow_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactFilterTaskRunId(PrefectFilterBaseModel):
@@ -2255,10 +1611,7 @@ class ArtifactFilterTaskRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Artifact.task_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactFilterType(PrefectFilterBaseModel):
@@ -2274,12 +1627,7 @@ class ArtifactFilterType(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Artifact.type.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.Artifact.type.notin_(self.not_any_))
-        return filters
+        pass
 
 
 class ArtifactFilter(PrefectOperatorFilterBaseModel):
@@ -2304,20 +1652,7 @@ class ArtifactFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.key is not None:
-            filters.append(self.key.as_sql_filter())
-        if self.flow_run_id is not None:
-            filters.append(self.flow_run_id.as_sql_filter())
-        if self.task_run_id is not None:
-            filters.append(self.task_run_id.as_sql_filter())
-        if self.type is not None:
-            filters.append(self.type.as_sql_filter())
-
-        return filters
+        pass
 
 
 class ArtifactCollectionFilterLatestId(PrefectFilterBaseModel):
@@ -2330,10 +1665,7 @@ class ArtifactCollectionFilterLatestId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.ArtifactCollection.latest_id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactCollectionFilterKey(PrefectFilterBaseModel):
@@ -2364,18 +1696,7 @@ class ArtifactCollectionFilterKey(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.ArtifactCollection.key.in_(self.any_))
-        if self.like_:
-            filters.append(db.ArtifactCollection.key.ilike(f"%{self.like_}%"))
-        if self.exists_ is not None:
-            filters.append(
-                db.ArtifactCollection.key.isnot(None)
-                if self.exists_
-                else db.ArtifactCollection.key.is_(None)
-            )
-        return filters
+        pass
 
 
 class ArtifactCollectionFilterFlowRunId(PrefectFilterBaseModel):
@@ -2388,10 +1709,7 @@ class ArtifactCollectionFilterFlowRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.ArtifactCollection.flow_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactCollectionFilterTaskRunId(PrefectFilterBaseModel):
@@ -2404,10 +1722,7 @@ class ArtifactCollectionFilterTaskRunId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.ArtifactCollection.task_run_id.in_(self.any_))
-        return filters
+        pass
 
 
 class ArtifactCollectionFilterType(PrefectFilterBaseModel):
@@ -2423,12 +1738,7 @@ class ArtifactCollectionFilterType(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.ArtifactCollection.type.in_(self.any_))
-        if self.not_any_:
-            filters.append(db.ArtifactCollection.type.notin_(self.not_any_))
-        return filters
+        pass
 
 
 class ArtifactCollectionFilter(PrefectOperatorFilterBaseModel):
@@ -2453,20 +1763,7 @@ class ArtifactCollectionFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.latest_id is not None:
-            filters.append(self.latest_id.as_sql_filter())
-        if self.key is not None:
-            filters.append(self.key.as_sql_filter())
-        if self.flow_run_id is not None:
-            filters.append(self.flow_run_id.as_sql_filter())
-        if self.task_run_id is not None:
-            filters.append(self.task_run_id.as_sql_filter())
-        if self.type is not None:
-            filters.append(self.type.as_sql_filter())
-
-        return filters
+        pass
 
 
 class VariableFilterId(PrefectFilterBaseModel):
@@ -2479,10 +1776,7 @@ class VariableFilterId(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Variable.id.in_(self.any_))
-        return filters
+        pass
 
 
 class VariableFilterName(PrefectFilterBaseModel):
@@ -2503,12 +1797,7 @@ class VariableFilterName(PrefectFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-        if self.any_ is not None:
-            filters.append(db.Variable.name.in_(self.any_))
-        if self.like_:
-            filters.append(db.Variable.name.ilike(f"%{self.like_}%"))
-        return filters
+        pass
 
 
 class VariableFilterTags(PrefectOperatorFilterBaseModel):
@@ -2529,14 +1818,7 @@ class VariableFilterTags(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnElement[bool]] = []
-        if self.all_:
-            filters.append(db.Variable.tags.has_all(_as_array(self.all_)))
-        if self.is_null_ is not None:
-            filters.append(
-                db.Variable.tags == [] if self.is_null_ else db.Variable.tags != []
-            )
-        return filters
+        pass
 
 
 class VariableFilter(PrefectOperatorFilterBaseModel):
@@ -2555,12 +1837,4 @@ class VariableFilter(PrefectOperatorFilterBaseModel):
     def _get_filter_list(
         self, db: "PrefectDBInterface"
     ) -> Iterable[sa.ColumnExpressionArgument[bool]]:
-        filters: list[sa.ColumnExpressionArgument[bool]] = []
-
-        if self.id is not None:
-            filters.append(self.id.as_sql_filter())
-        if self.name is not None:
-            filters.append(self.name.as_sql_filter())
-        if self.tags is not None:
-            filters.append(self.tags.as_sql_filter())
-        return filters
+        pass

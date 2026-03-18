@@ -54,10 +54,7 @@ class CredentialsBlock(Block, ABC):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     def get_client(self, *args: Any, **kwargs: Any) -> Any:
@@ -96,10 +93,7 @@ class NotificationBlock(Block, ABC):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def notify(self, body: str, subject: str | None = None) -> None:
@@ -119,11 +113,7 @@ class NotificationBlock(Block, ABC):
         Context manager that, while active, causes the block to raise errors if it
         encounters a failure sending notifications.
         """
-        self._raise_on_failure = True
-        try:
-            yield
-        finally:
-            self._raise_on_failure = False
+        pass
 
 
 class JobRun(ABC, Generic[T]):  # not a block
@@ -143,10 +133,7 @@ class JobRun(ABC, Generic[T]):  # not a block
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def wait_for_completion(self) -> Logger:
@@ -178,10 +165,7 @@ class JobBlock(Block, ABC, Generic[T]):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def trigger(self) -> JobRun[T]:
@@ -222,10 +206,7 @@ class DatabaseBlock(Block, ABC):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def fetch_one(
@@ -375,10 +356,7 @@ class ObjectStorageBlock(Block, ABC):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def download_object_to_path(
@@ -507,10 +485,7 @@ class SecretBlock(Block, ABC):
         Returns:
             The run logger or a default logger with the class's name.
         """
-        try:
-            return get_run_logger()
-        except MissingContextError:
-            return get_logger(self.__class__.__name__)
+        pass
 
     @abstractmethod
     async def read_secret(self) -> bytes:

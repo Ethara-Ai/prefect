@@ -58,39 +58,7 @@ async def read_flow_run_history(
     work_pools: schemas.filters.WorkPoolFilter = None,
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> List[SimpleFlowRun]:
-    columns = [
-        db.FlowRun.id,
-        db.FlowRun.state_type,
-        db.FlowRun.start_time,
-        db.FlowRun.expected_start_time,
-        db.FlowRun.total_run_time,
-        # Although it isn't returned, we need to select
-        # this field in order to compute `estimated_run_time`
-        db.FlowRun.state_timestamp,
-    ]
-    async with db.session_context() as session:
-        result = await models.flow_runs.read_flow_runs(
-            columns=columns,
-            flow_filter=flows,
-            flow_run_filter=flow_runs,
-            task_run_filter=task_runs,
-            deployment_filter=deployments,
-            work_pool_filter=work_pools,
-            sort=sort,
-            limit=limit,
-            offset=offset,
-            session=session,
-        )
-    return [
-        SimpleFlowRun(
-            id=r.id,
-            state_type=r.state_type,
-            timestamp=r.start_time or r.expected_start_time,
-            duration=r.estimated_run_time,
-            lateness=r.estimated_start_time_delta,
-        )
-        for r in result
-    ]
+    pass
 
 
 @router.post("/count-task-runs")
@@ -101,28 +69,4 @@ async def count_task_runs_by_flow_run(
     """
     Get task run counts by flow run id.
     """
-    async with db.session_context() as session:
-        query = (
-            sa.select(
-                db.TaskRun.flow_run_id,
-                sa.func.count(db.TaskRun.id).label("task_run_count"),
-            )
-            .where(
-                sa.and_(
-                    db.TaskRun.flow_run_id.in_(flow_run_ids),
-                    sa.not_(db.TaskRun.subflow_run.has()),
-                )
-            )
-            .group_by(db.TaskRun.flow_run_id)
-        )
-
-        results = await session.execute(query)
-
-        task_run_counts_by_flow_run = {
-            flow_run_id: task_run_count for flow_run_id, task_run_count in results.t
-        }
-
-        return {
-            flow_run_id: task_run_counts_by_flow_run.get(flow_run_id, 0)
-            for flow_run_id in flow_run_ids
-        }
+    pass

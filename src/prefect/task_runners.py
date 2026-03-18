@@ -78,7 +78,7 @@ class TaskRunner(abc.ABC, Generic[F]):
     @property
     def name(self) -> str:
         """The name of this task runner"""
-        return type(self).__name__.lower().replace("taskrunner", "")
+        pass
 
     @abc.abstractmethod
     def duplicate(self) -> Self:
@@ -132,108 +132,13 @@ class TaskRunner(abc.ABC, Generic[F]):
             An iterable of future objects that can be used to wait for the tasks to
             complete and retrieve the results.
         """
-        if not self._started:
-            raise RuntimeError(
-                "The task runner must be started before submitting work."
-            )
-
-        from prefect.utilities.engine import (
-            collect_task_run_inputs_sync,
-            resolve_inputs_sync,
-        )
-
-        # We need to resolve some futures to map over their data, collect the upstream
-        # links beforehand to retain relationship tracking.
-        task_inputs = {
-            k: collect_task_run_inputs_sync(v, max_depth=0)
-            for k, v in parameters.items()
-        }
-
-        # Resolve the top-level parameters in order to get mappable data of a known length.
-        # Nested parameters will be resolved in each mapped child where their relationships
-        # will also be tracked.
-        parameters = resolve_inputs_sync(parameters, max_depth=0)
-
-        # Ensure that any parameters in kwargs are expanded before this check
-        parameters = explode_variadic_parameter(task.fn, parameters)
-
-        iterable_parameters: dict[str, Any] = {}
-        static_parameters: dict[str, Any] = {}
-        annotated_parameters: dict[str, Any] = {}
-        for key, val in parameters.items():
-            if isinstance(val, (allow_failure, opaque, quote)):
-                # Unwrap annotated parameters to determine if they are iterable
-                annotated_parameters[key] = val
-                val = val.unwrap()
-
-            if isinstance(val, unmapped):
-                static_parameters[key] = val.value
-            elif isiterable(val):
-                iterable_parameters[key] = list(val)
-            else:
-                static_parameters[key] = val
-
-        if not len(iterable_parameters):
-            raise MappingMissingIterable(
-                "No iterable parameters were received. Parameters for map must "
-                f"include at least one iterable. Parameters: {parameters}"
-            )
-
-        iterable_parameter_lengths = {
-            key: len(val) for key, val in iterable_parameters.items()
-        }
-        lengths = set(iterable_parameter_lengths.values())
-        if len(lengths) > 1:
-            raise MappingLengthMismatch(
-                "Received iterable parameters with different lengths. Parameters for map"
-                f" must all be the same length. Got lengths: {iterable_parameter_lengths}"
-            )
-
-        map_length = list(lengths)[0]
-
-        futures: list[PrefectFuture[Any]] = []
-        for i in range(map_length):
-            call_parameters: dict[str, Any] = {
-                key: value[i] for key, value in iterable_parameters.items()
-            }
-            call_parameters.update(
-                {key: value for key, value in static_parameters.items()}
-            )
-
-            # Add default values for parameters; these are skipped earlier since they should
-            # not be mapped over
-            for key, value in get_parameter_defaults(task.fn).items():
-                call_parameters.setdefault(key, value)
-
-            # Re-apply annotations to each key again
-            for key, annotation in annotated_parameters.items():
-                call_parameters[key] = annotation.rewrap(call_parameters[key])
-
-            # Collapse any previously exploded kwargs
-            call_parameters = collapse_variadic_parameters(task.fn, call_parameters)
-
-            futures.append(
-                self.submit(
-                    task=task,
-                    parameters=call_parameters,
-                    wait_for=wait_for,
-                    dependencies=task_inputs,
-                )
-            )
-
-        return PrefectFutureList(futures)
+        pass
 
     def __enter__(self) -> Self:
-        if self._started:
-            raise RuntimeError("This task runner is already started")
-
-        self.logger.debug("Starting task runner")
-        self._started = True
-        return self
+        pass
 
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
-        self.logger.debug("Stopping task runner")
-        self._started = False
+        pass
 
 
 class ThreadPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[R]]):
@@ -311,18 +216,10 @@ class ThreadPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[R]]):
     """
 
     def __init__(self, max_workers: int | None = None):
-        super().__init__()
-        current_settings = get_current_settings()
-        self._executor: ThreadPoolExecutor | None = None
-        self._max_workers = (
-            (current_settings.tasks.runner.thread_pool_max_workers or sys.maxsize)
-            if max_workers is None
-            else max_workers
-        )
-        self._cancel_events: dict[uuid.UUID, threading.Event] = {}
+        pass
 
     def duplicate(self) -> "ThreadPoolTaskRunner[R]":
-        return type(self)(max_workers=self._max_workers)
+        pass
 
     @overload
     def submit(
@@ -361,59 +258,7 @@ class ThreadPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[R]]):
             A future object that can be used to wait for the task to complete and
             retrieve the result.
         """
-        if not self._started or self._executor is None:
-            raise RuntimeError("Task runner is not started")
-
-        if wait_for and task.tags and (self._max_workers <= len(task.tags)):
-            self.logger.warning(
-                f"Task {task.name} has {len(task.tags)} tags but only {self._max_workers} workers available"
-                "This may lead to dead-locks. Consider increasing the value of `PREFECT_TASK_RUNNER_THREAD_POOL_MAX_WORKERS` or `max_workers`."
-            )
-
-        from prefect.context import FlowRunContext
-        from prefect.task_engine import run_task_async, run_task_sync
-
-        task_run_id = uuid7()
-        cancel_event = threading.Event()
-        self._cancel_events[task_run_id] = cancel_event
-        context = copy_context()
-
-        flow_run_ctx = FlowRunContext.get()
-        if flow_run_ctx:
-            get_run_logger(flow_run_ctx).debug(
-                f"Submitting task {task.name} to thread pool executor..."
-            )
-        else:
-            self.logger.debug(f"Submitting task {task.name} to thread pool executor...")
-
-        submit_kwargs: dict[str, Any] = dict(
-            task=task,
-            task_run_id=task_run_id,
-            parameters=parameters,
-            wait_for=wait_for,
-            return_type="state",
-            dependencies=dependencies,
-            context=dict(cancel_event=cancel_event),
-        )
-
-        if task.isasync:
-            # TODO: Explore possibly using a long-lived thread with an event loop
-            # for better performance
-            future = self._executor.submit(
-                context.run,
-                asyncio.run,
-                run_task_async(**submit_kwargs),
-            )
-        else:
-            future = self._executor.submit(
-                context.run,
-                run_task_sync,
-                **submit_kwargs,
-            )
-        prefect_future = PrefectConcurrentFuture(
-            task_run_id=task_run_id, wrapped_future=future
-        )
-        return prefect_future
+        pass
 
     @overload
     def map(
@@ -437,33 +282,19 @@ class ThreadPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[R]]):
         parameters: dict[str, Any],
         wait_for: Iterable[PrefectFuture[Any]] | None = None,
     ) -> PrefectFutureList[PrefectConcurrentFuture[R]]:
-        return super().map(task, parameters, wait_for)
+        pass
 
     def cancel_all(self) -> None:
-        for event in self._cancel_events.values():
-            event.set()
-            self.logger.debug("Set cancel event")
-
-        if self._executor is not None:
-            self._executor.shutdown(cancel_futures=True)
-            self._executor = None
+        pass
 
     def __enter__(self) -> Self:
-        super().__enter__()
-        self._executor = ThreadPoolExecutor(max_workers=self._max_workers)
-        return self
+        pass
 
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
-        self.cancel_all()
-        if self._executor is not None:
-            self._executor.shutdown(cancel_futures=True)
-            self._executor = None
-        super().__exit__(exc_type, exc_value, traceback)
+        pass
 
     def __eq__(self, value: object) -> bool:
-        if not isinstance(value, ThreadPoolTaskRunner):
-            return False
-        return self._max_workers == value._max_workers
+        pass
 
 
 # Here, we alias ConcurrentTaskRunner to ThreadPoolTaskRunner for backwards compatibility
@@ -487,7 +318,7 @@ class _SubprocessMessageProcessorFactory(Protocol):
 
 
 def _enqueue_process_pool_log(message_queue: Any, log_payload: dict[str, Any]) -> None:
-    message_queue.put((_PROCESS_POOL_MESSAGE_TYPE_LOG, log_payload))
+    pass
 
 
 def _initialize_process_pool_worker(message_queue: Any | None = None) -> None:
@@ -495,17 +326,7 @@ def _initialize_process_pool_worker(message_queue: Any | None = None) -> None:
     Configure process-pool workers to forward emitted events and API logs back to
     the parent process.
     """
-    if message_queue is None:
-        EventsWorker.set_client_override(None)
-        set_api_log_sink(None)
-        return
-
-    EventsWorker.set_client_override(
-        ProcessPoolForwardingEventsClient,
-        event_queue=message_queue,
-        item_type=_PROCESS_POOL_MESSAGE_TYPE_EVENT,
-    )
-    set_api_log_sink(partial(_enqueue_process_pool_log, message_queue))
+    pass
 
 
 def _run_task_in_subprocess(
@@ -516,54 +337,7 @@ def _run_task_in_subprocess(
     """
     Wrapper function to update environment variables and settings before running a task in a subprocess.
     """
-    from prefect.context import hydrated_context
-    from prefect.engine import handle_engine_signals
-    from prefect.task_engine import run_task_async, run_task_sync
-
-    # Update environment variables
-    os.environ.update(env or {})
-
-    # Extract context from kwargs
-    context = kwargs.pop("context", None)
-
-    with hydrated_context(context):
-        with handle_engine_signals(kwargs.get("task_run_id")):
-            # Determine if this is an async task
-            task = kwargs.get("task")
-            if task and task.isasync:
-                # For async tasks, we need to create a new event loop
-                import asyncio
-
-                maybe_coro = run_task_async(*args, **kwargs)
-                result = asyncio.run(maybe_coro)
-            else:
-                result = run_task_sync(*args, **kwargs)
-
-            # Flush the subprocess's EventsWorker so that any events emitted
-            # during the task are forwarded to the parent process's
-            # multiprocessing queue before this function returns.  Without
-            # this, the process pool may shut down the worker before the
-            # async EventsWorker processing completes, causing events to be
-            # silently lost.
-            #
-            # Only flush when a worker already exists (i.e. events were
-            # actually emitted) to avoid instantiating a new EventsWorker
-            # and its associated orchestration client for tasks that never
-            # emit events.
-            with EventsWorker._instance_lock:
-                has_events_worker = bool(EventsWorker._instances)
-            if has_events_worker:
-                try:
-                    EventsWorker.instance().wait_until_empty()
-                except Exception:
-                    get_logger("task_runner").debug(
-                        "Failed to flush subprocess EventsWorker; "
-                        "some events may not have been forwarded to the parent"
-                        " process",
-                        exc_info=True,
-                    )
-
-            return result
+    pass
 
 
 class _ChainedFuture(concurrent.futures.Future[bytes]):
@@ -573,42 +347,13 @@ class _ChainedFuture(concurrent.futures.Future[bytes]):
         self,
         resolution_future: concurrent.futures.Future[concurrent.futures.Future[bytes]],
     ):
-        super().__init__()
-        self._resolution_future = resolution_future
-        self._process_future: concurrent.futures.Future[bytes] | None = None
-
-        # When resolution completes, hook up to the process future
-        def on_resolution_done(
-            fut: concurrent.futures.Future[concurrent.futures.Future[bytes]],
-        ) -> None:
-            try:
-                self._process_future = fut.result()
-
-                # Forward process future result to this future
-                def on_process_done(
-                    process_fut: concurrent.futures.Future[bytes],
-                ) -> None:
-                    try:
-                        result = process_fut.result()
-                        self.set_result(result)
-                    except Exception as e:
-                        self.set_exception(e)
-
-                self._process_future.add_done_callback(on_process_done)
-            except Exception as e:
-                self.set_exception(e)
-
-        resolution_future.add_done_callback(on_resolution_done)
+        pass
 
     def cancel(self) -> bool:
-        if self._process_future:
-            return self._process_future.cancel()
-        return self._resolution_future.cancel()
+        pass
 
     def cancelled(self) -> bool:
-        if self._process_future:
-            return self._process_future.cancelled()
-        return self._resolution_future.cancelled()
+        pass
 
 
 class _UnpicklingFuture(concurrent.futures.Future[R]):
@@ -618,33 +363,24 @@ class _UnpicklingFuture(concurrent.futures.Future[R]):
         self.wrapped_future = wrapped_future
 
     def result(self, timeout: float | None = None) -> R:
-        pickled_result = self.wrapped_future.result(timeout)
-        import cloudpickle
-
-        return cloudpickle.loads(pickled_result)
+        pass
 
     def exception(self, timeout: float | None = None) -> BaseException | None:
-        return self.wrapped_future.exception(timeout)
+        pass
 
     def done(self) -> bool:
-        return self.wrapped_future.done()
+        pass
 
     def cancelled(self) -> bool:
-        return self.wrapped_future.cancelled()
+        pass
 
     def cancel(self) -> bool:
-        return self.wrapped_future.cancel()
+        pass
 
     def add_done_callback(
         self, fn: Callable[[concurrent.futures.Future[R]], object]
     ) -> None:
-        def _fn(wrapped_future: concurrent.futures.Future[bytes]) -> None:
-            import cloudpickle
-
-            result = cloudpickle.loads(wrapped_future.result())
-            fn(result)
-
-        return self.wrapped_future.add_done_callback(_fn)
+        pass
 
 
 class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
@@ -734,36 +470,16 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
             Iterable[_SubprocessMessageProcessorFactory] | None
         ) = None,
     ):
-        super().__init__()
-        current_settings = get_current_settings()
-        self._executor: ProcessPoolExecutor | None = None
-        self._resolver_executor: ThreadPoolExecutor | None = None
-        self._max_workers = (
-            max_workers
-            or current_settings.tasks.runner.process_pool_max_workers
-            or multiprocessing.cpu_count()
-        )
-        self._cancel_events: dict[uuid.UUID, multiprocessing.Event] = {}
-        self._subprocess_message_queue: Any | None = None
-        self._message_forwarding_thread: threading.Thread | None = None
-        self._subprocess_message_processor_factories: tuple[
-            _SubprocessMessageProcessorFactory, ...
-        ] = tuple(subprocess_message_processor_factories or ())
-        self._cached_context: dict[str, Any] | None = None
-        self._cached_env: dict[str, str] | None = None
+        pass
 
     def duplicate(self) -> Self:
-        duplicate_runner = type(self)(max_workers=self._max_workers)
-        duplicate_runner.subprocess_message_processor_factories = (
-            self._subprocess_message_processor_factories
-        )
-        return duplicate_runner
+        pass
 
     @property
     def subprocess_message_processor_factories(
         self,
     ) -> tuple[_SubprocessMessageProcessorFactory, ...]:
-        return self._subprocess_message_processor_factories
+        pass
 
     @subprocess_message_processor_factories.setter
     def subprocess_message_processor_factories(
@@ -772,13 +488,7 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
             Iterable[_SubprocessMessageProcessorFactory] | None
         ) = None,
     ) -> None:
-        if self._started:
-            raise RuntimeError(
-                "Cannot configure subprocess message processor factories while task runner is started"
-            )
-        self._subprocess_message_processor_factories = tuple(
-            subprocess_message_processor_factories or ()
-        )
+        pass
 
     def set_subprocess_message_processor_factories(
         self,
@@ -786,9 +496,7 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
             Iterable[_SubprocessMessageProcessorFactory] | None
         ) = None,
     ) -> None:
-        self.subprocess_message_processor_factories = (
-            subprocess_message_processor_factories
-        )
+        pass
 
     def _process_subprocess_message(
         self,
@@ -796,163 +504,13 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
         message_payload: Any,
         message_processors: tuple[_SubprocessMessageProcessor, ...],
     ) -> tuple[str, Any] | None:
-        processed_message_type = message_type
-        processed_message_payload = message_payload
-
-        for processor in message_processors:
-            try:
-                processed_message = processor(
-                    processed_message_type, processed_message_payload
-                )
-            except Exception:
-                self.logger.exception(
-                    "Dropping subprocess message because processor %r raised an exception.",
-                    processor,
-                )
-                return None
-
-            if processed_message is None:
-                return None
-            if (
-                not isinstance(processed_message, tuple)
-                or len(processed_message) != 2
-                or not isinstance(processed_message[0], str)
-            ):
-                self.logger.warning(
-                    "Dropping subprocess message because processor %r returned invalid payload: %r",
-                    processor,
-                    processed_message,
-                )
-                return None
-
-            processed_message_type, processed_message_payload = processed_message
-
-        return processed_message_type, processed_message_payload
+        pass
 
     def _forward_subprocess_messages(self) -> None:
-        message_queue = self._subprocess_message_queue
-        if message_queue is None:
-            return
-
-        events_worker: EventsWorker | None = None
-        api_log_worker: APILogWorker | None = None
-        disable_event_forwarding = False
-        disable_log_forwarding = False
-        message_processors: list[_SubprocessMessageProcessor] = []
-        for processor_factory in self._subprocess_message_processor_factories:
-            try:
-                message_processors.append(processor_factory())
-            except Exception:
-                self.logger.exception(
-                    "Ignoring subprocess message processor factory %r after initialization failure.",
-                    processor_factory,
-                )
-        message_processor_tuple = tuple(message_processors)
-
-        while True:
-            try:
-                queued_item = message_queue.get()
-            except (EOFError, OSError):
-                return
-
-            if queued_item == _PROCESS_POOL_MESSAGE_QUEUE_SHUTDOWN:
-                return
-
-            if (
-                not isinstance(queued_item, tuple)
-                or len(queued_item) != 2
-                or not isinstance(queued_item[0], str)
-            ):
-                self.logger.warning(
-                    "Ignoring unexpected subprocess message payload: %r",
-                    queued_item,
-                )
-                continue
-
-            message_type, message_payload = queued_item
-            processed_message = self._process_subprocess_message(
-                message_type,
-                message_payload,
-                message_processor_tuple,
-            )
-            if processed_message is None:
-                continue
-            message_type, message_payload = processed_message
-
-            try:
-                if message_type == _PROCESS_POOL_MESSAGE_TYPE_EVENT:
-                    if not isinstance(message_payload, Event):
-                        self.logger.warning(
-                            "Ignoring unexpected subprocess event payload type: %r",
-                            type(message_payload),
-                        )
-                        continue
-                    if disable_event_forwarding:
-                        continue
-                    if events_worker is None:
-                        events_worker = EventsWorker.instance()
-                    events_worker.send(message_payload)
-                elif message_type == _PROCESS_POOL_MESSAGE_TYPE_LOG:
-                    if not isinstance(message_payload, dict):
-                        self.logger.warning(
-                            "Ignoring unexpected subprocess log payload type: %r",
-                            type(message_payload),
-                        )
-                        continue
-                    if disable_log_forwarding:
-                        continue
-                    if api_log_worker is None:
-                        api_log_worker = APILogWorker.instance()
-                    api_log_worker.send(message_payload)
-                else:
-                    self.logger.warning(
-                        "Ignoring unknown subprocess message type: %r", message_type
-                    )
-            except RuntimeError:
-                if message_type == _PROCESS_POOL_MESSAGE_TYPE_EVENT:
-                    disable_event_forwarding = True
-                    events_worker = None
-                elif message_type == _PROCESS_POOL_MESSAGE_TYPE_LOG:
-                    disable_log_forwarding = True
-                    api_log_worker = None
-
-                self.logger.debug(
-                    "Disabling subprocess %s forwarding after worker runtime error.",
-                    message_type,
-                    exc_info=True,
-                )
-            except Exception:
-                self.logger.exception(
-                    "Failed to forward subprocess-emitted message to parent worker."
-                )
+        pass
 
     def _stop_message_forwarding(self) -> None:
-        message_queue = self._subprocess_message_queue
-        forwarding_thread = self._message_forwarding_thread
-
-        if message_queue is not None:
-            try:
-                message_queue.put_nowait(_PROCESS_POOL_MESSAGE_QUEUE_SHUTDOWN)
-            except (ValueError, OSError):
-                pass
-
-        if forwarding_thread is not None:
-            forwarding_thread.join(timeout=5)
-            if forwarding_thread.is_alive():
-                self.logger.warning(
-                    "Timed out waiting for process-pool message forwarding to stop."
-                )
-                # Leave references intact so we don't race with a live thread.
-                return
-            self._message_forwarding_thread = None
-
-        if message_queue is not None:
-            try:
-                message_queue.close()
-                message_queue.join_thread()
-            except (AttributeError, OSError, ValueError):
-                pass
-            self._subprocess_message_queue = None
+        pass
 
     def _resolve_futures_and_submit(
         self,
@@ -972,44 +530,7 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
 
         This method runs in a background thread to keep submit() non-blocking.
         """
-        from prefect.utilities.engine import resolve_inputs_sync
-
-        # Wait for all futures in wait_for to complete and collect their
-        # terminal states.  Futures themselves are not picklable, but State
-        # objects are, and the subprocess task engine's _wait_for_dependencies
-        # handles State objects via resolve_to_final_result — correctly raising
-        # UpstreamTaskError for non-completed upstreams.
-        wait_for_states = None
-        if wait_for:
-            wait_for_list = list(wait_for)
-            wait(wait_for_list)
-            wait_for_states = [f.state for f in wait_for_list]
-
-        # Resolve any futures in parameters to their actual values
-        resolved_parameters = resolve_inputs_sync(
-            parameters, return_data=True, max_depth=-1
-        )
-
-        # Now submit to the process pool with resolved values
-        submit_kwargs: dict[str, Any] = dict(
-            task=task,
-            task_run_id=task_run_id,
-            parameters=resolved_parameters,
-            wait_for=wait_for_states,
-            return_type="state",
-            dependencies=dependencies,
-            context=context,
-        )
-
-        # Prepare the cloudpickle wrapped call for subprocess execution
-        wrapped_call = cloudpickle_wrapped_call(
-            _run_task_in_subprocess,
-            env=env,
-            **submit_kwargs,
-        )
-
-        # Submit to executor
-        return self._executor.submit(wrapped_call)
+        pass
 
     @overload
     def submit(
@@ -1049,67 +570,7 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
             A future object that can be used to wait for the task to complete and
             retrieve the result.
         """
-        if (
-            not self._started
-            or self._executor is None
-            or self._resolver_executor is None
-        ):
-            raise RuntimeError("Task runner is not started")
-
-        if wait_for and task.tags and (self._max_workers <= len(task.tags)):
-            self.logger.warning(
-                f"Task {task.name} has {len(task.tags)} tags but only {self._max_workers} workers available"
-                "This may lead to dead-locks. Consider increasing the value of `PREFECT_TASKS_RUNNER_PROCESS_POOL_MAX_WORKERS` or `max_workers`."
-            )
-
-        from prefect.context import FlowRunContext
-
-        task_run_id = uuid7()
-
-        flow_run_ctx = FlowRunContext.get()
-        if flow_run_ctx:
-            get_run_logger(flow_run_ctx).debug(
-                f"Submitting task {task.name} to process pool executor..."
-            )
-        else:
-            self.logger.debug(
-                f"Submitting task {task.name} to process pool executor..."
-            )
-
-        # Serialize the current context for the subprocess (cached per runner lifecycle)
-        if self._cached_context is None:
-            from prefect.context import serialize_context
-
-            self._cached_context = serialize_context()
-            self._cached_env = (
-                get_current_settings().to_environment_variables(exclude_unset=True)
-                | os.environ
-            )
-        context = self._cached_context
-        env = self._cached_env
-
-        # Submit the resolution and subprocess execution to a background thread
-        # This keeps submit() non-blocking while still resolving futures before pickling
-        resolution_future = self._resolver_executor.submit(
-            self._resolve_futures_and_submit,
-            task=task,
-            task_run_id=task_run_id,
-            parameters=parameters,
-            wait_for=wait_for,
-            dependencies=dependencies,
-            context=context,
-            env=env,
-        )
-
-        # Create a future that chains: thread resolution -> process execution -> unpickling
-        # We need to wrap the resolution_future's result (which will be a process future)
-        chained_future = _ChainedFuture(resolution_future)
-
-        # Create a PrefectConcurrentFuture that handles unpickling
-        prefect_future: PrefectConcurrentFuture[R] = PrefectConcurrentFuture(
-            task_run_id=task_run_id, wrapped_future=_UnpicklingFuture(chained_future)
-        )
-        return prefect_future
+        pass
 
     @overload
     def map(
@@ -1133,76 +594,20 @@ class ProcessPoolTaskRunner(TaskRunner[PrefectConcurrentFuture[Any]]):
         parameters: dict[str, Any],
         wait_for: Iterable[PrefectFuture[Any]] | None = None,
     ) -> PrefectFutureList[PrefectConcurrentFuture[R]]:
-        return super().map(task, parameters, wait_for)
+        pass
 
     def cancel_all(self) -> None:
         # Invalidate cached context and env so they are recomputed on next start
-        self._cached_context = None
-        self._cached_env = None
-
-        # Clear cancel events first to avoid resource tracking issues
-        events_to_set = list(self._cancel_events.values())
-        self._cancel_events.clear()
-
-        for event in events_to_set:
-            try:
-                event.set()
-                self.logger.debug("Set cancel event")
-            except (OSError, ValueError):
-                # Ignore errors if event is already closed/invalid
-                pass
-
-        if self._executor is not None:
-            self._executor.shutdown(cancel_futures=True, wait=True)
-            self._executor = None
-
-        self._stop_message_forwarding()
+        pass
 
     def __enter__(self) -> Self:
-        super().__enter__()
-        # Use spawn method for cross-platform consistency and avoiding shared state issues
-        mp_context = multiprocessing.get_context("spawn")
-        self._subprocess_message_queue = mp_context.Queue()
-        self._message_forwarding_thread = threading.Thread(
-            target=self._forward_subprocess_messages,
-            name="ProcessPoolTaskRunnerMessageForwarder",
-            daemon=True,
-        )
-        self._message_forwarding_thread.start()
-
-        try:
-            self._executor = ProcessPoolExecutor(
-                max_workers=self._max_workers,
-                mp_context=mp_context,
-                initializer=_initialize_process_pool_worker,
-                initargs=(self._subprocess_message_queue,),
-            )
-            # Create a thread pool for resolving futures before submitting to process pool
-            self._resolver_executor = ThreadPoolExecutor(max_workers=self._max_workers)
-        except Exception:
-            if self._executor is not None:
-                self._executor.shutdown(cancel_futures=True, wait=True)
-                self._executor = None
-            self._stop_message_forwarding()
-            raise
-
-        return self
+        pass
 
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> None:
-        self.cancel_all()
-        # cancel_all() already shuts down the executor, but double-check
-        if self._executor is not None:
-            self._executor.shutdown(cancel_futures=True, wait=True)
-            self._executor = None
-        if self._resolver_executor is not None:
-            self._resolver_executor.shutdown(cancel_futures=True, wait=True)
-            self._resolver_executor = None
-        super().__exit__(exc_type, exc_value, traceback)
+        pass
 
     def __eq__(self, value: object) -> bool:
-        if not isinstance(value, ProcessPoolTaskRunner):
-            return False
-        return self._max_workers == value._max_workers
+        pass
 
 
 class PrefectTaskRunner(TaskRunner[PrefectDistributedFuture[R]]):
@@ -1210,7 +615,7 @@ class PrefectTaskRunner(TaskRunner[PrefectDistributedFuture[R]]):
         super().__init__()
 
     def duplicate(self) -> "PrefectTaskRunner[R]":
-        return type(self)()
+        pass
 
     @overload
     def submit(
@@ -1249,23 +654,7 @@ class PrefectTaskRunner(TaskRunner[PrefectDistributedFuture[R]]):
             A future object that can be used to wait for the task to complete and
             retrieve the result.
         """
-        if not self._started:
-            raise RuntimeError("Task runner is not started")
-        from prefect.context import FlowRunContext
-
-        flow_run_ctx = FlowRunContext.get()
-        if flow_run_ctx:
-            get_run_logger(flow_run_ctx).info(
-                f"Submitting task {task.name} to for execution by a Prefect task worker..."
-            )
-        else:
-            self.logger.info(
-                f"Submitting task {task.name} to for execution by a Prefect task worker..."
-            )
-
-        return task.apply_async(
-            kwargs=parameters, wait_for=wait_for, dependencies=dependencies
-        )
+        pass
 
     @overload
     def map(
@@ -1289,4 +678,4 @@ class PrefectTaskRunner(TaskRunner[PrefectDistributedFuture[R]]):
         parameters: dict[str, Any],
         wait_for: Iterable[PrefectFuture[Any]] | None = None,
     ) -> PrefectFutureList[PrefectDistributedFuture[R]]:
-        return super().map(task, parameters, wait_for)
+        pass

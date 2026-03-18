@@ -11,10 +11,4 @@ _public_api: dict[str, tuple[str, str]] = {
 
 
 def __getattr__(name: str) -> object:
-    from importlib import import_module
-
-    if name in _public_api:
-        module, attr = _public_api[name]
-        return getattr(import_module(module), attr)
-
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    pass

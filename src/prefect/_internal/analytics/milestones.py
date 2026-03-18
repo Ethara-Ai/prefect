@@ -43,34 +43,22 @@ _EXISTING_USER_INDICATORS = [
 
 def _get_telemetry_dir() -> Path:
     """Get the path to the telemetry directory."""
-    settings = get_current_settings()
-    return settings.home / ".sdk_telemetry"
+    pass
 
 
 def _get_milestones_path() -> Path:
     """Get the path to the milestones file."""
-    return _get_telemetry_dir() / "milestones.json"
+    pass
 
 
 def _read_milestones() -> dict[str, bool]:
     """Read milestones from disk."""
-    milestones_path = _get_milestones_path()
-    if milestones_path.exists():
-        try:
-            return json.loads(milestones_path.read_text())
-        except Exception:
-            pass
-    return {}
+    pass
 
 
 def _write_milestones(milestones: dict[str, bool]) -> None:
     """Write milestones to disk."""
-    milestones_path = _get_milestones_path()
-    try:
-        milestones_path.parent.mkdir(parents=True, exist_ok=True)
-        milestones_path.write_text(json.dumps(milestones, indent=2))
-    except Exception:
-        pass
+    pass
 
 
 def _is_existing_user() -> bool:
@@ -83,17 +71,7 @@ def _is_existing_user() -> bool:
     Returns:
         True if existing user indicators are found
     """
-    settings = get_current_settings()
-    prefect_home = settings.home
-
-    if not prefect_home.exists():
-        return False
-
-    for indicator in _EXISTING_USER_INDICATORS:
-        if (prefect_home / indicator).exists():
-            return True
-
-    return False
+    pass
 
 
 def _mark_existing_user_milestones() -> bool:
@@ -106,20 +84,7 @@ def _mark_existing_user_milestones() -> bool:
     Returns:
         True if milestones were pre-marked (existing user detected)
     """
-    telemetry_dir = _get_telemetry_dir()
-
-    # If telemetry directory already exists, we've already handled this
-    if telemetry_dir.exists():
-        return False
-
-    # Check if this is an existing user
-    if not _is_existing_user():
-        return False
-
-    # Pre-mark all milestones for existing users
-    milestones = {milestone: True for milestone in ALL_MILESTONES}
-    _write_milestones(milestones)
-    return True
+    pass
 
 
 def has_reached_milestone(milestone: MilestoneName) -> bool:
@@ -132,8 +97,7 @@ def has_reached_milestone(milestone: MilestoneName) -> bool:
     Returns:
         True if the milestone has been recorded
     """
-    milestones = _read_milestones()
-    return milestones.get(milestone, False)
+    pass
 
 
 def mark_milestone(milestone: MilestoneName) -> None:
@@ -143,9 +107,7 @@ def mark_milestone(milestone: MilestoneName) -> None:
     Args:
         milestone: The milestone name to mark
     """
-    milestones = _read_milestones()
-    milestones[milestone] = True
-    _write_milestones(milestones)
+    pass
 
 
 def try_mark_milestone(milestone: MilestoneName) -> bool:
@@ -164,14 +126,4 @@ def try_mark_milestone(milestone: MilestoneName) -> bool:
     Returns:
         True if this was the first time reaching the milestone
     """
-    # Only emit events in interactive terminals
-    # This prevents deployed flow runs from being counted as new users
-    if not _is_interactive_terminal():
-        return False
-
-    if has_reached_milestone(milestone):
-        return False
-
-    mark_milestone(milestone)
-    emit_sdk_event(milestone)
-    return True
+    pass

@@ -17,37 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "automation_event_follower", sa.Column("scope", sa.String(), nullable=False)
-    )
-    op.drop_constraint(
-        "uq_automation_event_follower__follower_event_id",
-        "automation_event_follower",
-        type_="unique",
-    )
-    op.create_index(
-        op.f("ix_automation_event_follower__scope"),
-        "automation_event_follower",
-        ["scope"],
-        unique=False,
-    )
-    op.create_index(
-        "uq_follower_for_scope",
-        "automation_event_follower",
-        ["scope", "follower_event_id"],
-        unique=True,
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index("uq_follower_for_scope", table_name="automation_event_follower")
-    op.drop_index(
-        op.f("ix_automation_event_follower__scope"),
-        table_name="automation_event_follower",
-    )
-    op.create_unique_constraint(
-        "uq_automation_event_follower__follower_event_id",
-        "automation_event_follower",
-        ["follower_event_id"],
-    )
-    op.drop_column("automation_event_follower", "scope")
+    pass

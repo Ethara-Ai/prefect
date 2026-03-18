@@ -19,24 +19,7 @@ class BlocksSchemaClient(BaseClient):
         """
         Create a block schema in the Prefect API.
         """
-        try:
-            response = self.request(
-                "POST",
-                "/block_schemas/",
-                json=block_schema.model_dump(
-                    mode="json",
-                    exclude_unset=True,
-                    exclude={"id", "block_type", "checksum"},
-                ),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate(response.json())
+        pass
 
     def read_block_schema_by_checksum(
         self, checksum: str, version: str | None = None
@@ -44,21 +27,7 @@ class BlocksSchemaClient(BaseClient):
         """
         Look up a block schema checksum
         """
-        try:
-            response = self.request(
-                "GET",
-                "/block_schemas/checksum/{checksum}",
-                path_params={"checksum": checksum},
-                **({"params": {"version": version}} if version else {}),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate(response.json())
+        pass
 
     def read_block_schemas(self) -> "list[BlockSchema]":
         """
@@ -69,10 +38,7 @@ class BlocksSchemaClient(BaseClient):
         Returns:
             A BlockSchema.
         """
-        response = self.request("POST", "/block_schemas/filter", json={})
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate_list(response.json())
+        pass
 
     def get_most_recent_block_schema_for_block_type(
         self,
@@ -90,20 +56,7 @@ class BlocksSchemaClient(BaseClient):
         Returns:
             The most recent block schema or None.
         """
-        try:
-            response = self.request(
-                "POST",
-                "/block_schemas/filter",
-                json={
-                    "block_schemas": {"block_type_id": {"any_": [str(block_type_id)]}},
-                    "limit": 1,
-                },
-            )
-        except HTTPStatusError:
-            raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return next(iter(BlockSchema.model_validate_list(response.json())), None)
+        pass
 
 
 class BlocksSchemaAsyncClient(BaseAsyncClient):
@@ -113,24 +66,7 @@ class BlocksSchemaAsyncClient(BaseAsyncClient):
         """
         Create a block schema in the Prefect API.
         """
-        try:
-            response = await self.request(
-                "POST",
-                "/block_schemas/",
-                json=block_schema.model_dump(
-                    mode="json",
-                    exclude_unset=True,
-                    exclude={"id", "block_type", "checksum"},
-                ),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate(response.json())
+        pass
 
     async def read_block_schema_by_checksum(
         self, checksum: str, version: str | None = None
@@ -138,21 +74,7 @@ class BlocksSchemaAsyncClient(BaseAsyncClient):
         """
         Look up a block schema checksum
         """
-        try:
-            response = await self.request(
-                "GET",
-                "/block_schemas/checksum/{checksum}",
-                path_params={"checksum": checksum},
-                **({"params": {"version": version}} if version else {}),
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate(response.json())
+        pass
 
     async def read_block_schemas(self) -> "list[BlockSchema]":
         """
@@ -163,10 +85,7 @@ class BlocksSchemaAsyncClient(BaseAsyncClient):
         Returns:
             A BlockSchema.
         """
-        response = await self.request("POST", "/block_schemas/filter", json={})
-        from prefect.client.schemas.objects import BlockSchema
-
-        return BlockSchema.model_validate_list(response.json())
+        pass
 
     async def get_most_recent_block_schema_for_block_type(
         self,
@@ -184,17 +103,4 @@ class BlocksSchemaAsyncClient(BaseAsyncClient):
         Returns:
             The most recent block schema or None.
         """
-        try:
-            response = await self.request(
-                "POST",
-                "/block_schemas/filter",
-                json={
-                    "block_schemas": {"block_type_id": {"any_": [str(block_type_id)]}},
-                    "limit": 1,
-                },
-            )
-        except HTTPStatusError:
-            raise
-        from prefect.client.schemas.objects import BlockSchema
-
-        return next(iter(BlockSchema.model_validate_list(response.json())), None)
+        pass

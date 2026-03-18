@@ -56,14 +56,7 @@ class BaseOrchestrationPolicy(ABC, Generic[T, RP]):
         """
         Returns rules in policy that are valid for the specified state transition.
         """
-
-        transition_rules: list[
-            type[BaseUniversalTransform[T, RP] | BaseOrchestrationRule[T, RP]]
-        ] = []
-        for rule in cls.priority():
-            if from_state in rule.FROM_STATES and to_state in rule.TO_STATES:
-                transition_rules.append(rule)
-        return transition_rules
+        pass
 
 
 class TaskRunOrchestrationPolicy(

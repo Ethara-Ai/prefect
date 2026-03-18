@@ -31,46 +31,4 @@ class CsrfMiddleware(BaseHTTPMiddleware):
         present or does not match, the request will be rejected with a 403
         status code.
         """
-
-        request_needs_csrf_protection = request.method in {
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE",
-        }
-
-        if (
-            settings.PREFECT_SERVER_CSRF_PROTECTION_ENABLED.value()
-            and request_needs_csrf_protection
-        ):
-            incoming_token = request.headers.get("Prefect-Csrf-Token")
-            incoming_client = request.headers.get("Prefect-Csrf-Client")
-
-            if incoming_token is None:
-                return JSONResponse(
-                    {"detail": "Missing CSRF token."},
-                    status_code=status.HTTP_403_FORBIDDEN,
-                )
-
-            if incoming_client is None:
-                return JSONResponse(
-                    {"detail": "Missing client identifier."},
-                    status_code=status.HTTP_403_FORBIDDEN,
-                )
-
-            db = provide_database_interface()
-            async with db.session_context() as session:
-                token = await models.csrf_token.read_token_for_client(
-                    session=session, client=incoming_client
-                )
-
-                if token is None or not hmac.compare_digest(
-                    token.token, incoming_token
-                ):
-                    return JSONResponse(
-                        {"detail": "Invalid CSRF token or client identifier."},
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        headers={"Access-Control-Allow-Origin": "*"},
-                    )
-
-        return await call_next(request)
+        pass

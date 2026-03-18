@@ -17,41 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.get_context().autocommit_block():
-        op.add_column(
-            "deployment_schedule",
-            sa.Column("slug", sa.String, nullable=True),
-        )
-
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_deployment_schedule__slug
-            ON deployment_schedule(slug)
-            """
-        )
-
-        op.execute(
-            """
-            CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS
-            ix_deployment_schedule__deployment_id__slug
-            ON deployment_schedule(deployment_id, slug)
-            WHERE slug IS NOT NULL;
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            DROP INDEX CONCURRENTLY IF EXISTS ix_deployment_schedule__deployment_id__slug
-            """
-        )
-
-        op.execute(
-            """
-            DROP INDEX CONCURRENTLY IF EXISTS ix_deployment_schedule__slug
-            """
-        )
-
-        op.drop_column("deployment_schedule", "slug")
+    pass

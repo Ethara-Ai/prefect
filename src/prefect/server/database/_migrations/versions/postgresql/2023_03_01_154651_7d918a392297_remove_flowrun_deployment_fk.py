@@ -16,18 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            ALTER TABLE flow_run DROP CONSTRAINT IF EXISTS fk_flow_run__deployment_id__deployment
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            ALTER TABLE flow_run ADD CONSTRAINT fk_flow_run__deployment_id__deployment FOREIGN KEY(deployment_id) REFERENCES deployment (id) ON DELETE SET NULL;
-            """
-        )
+    pass

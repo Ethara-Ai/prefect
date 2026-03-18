@@ -18,16 +18,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "flow_run",
-        sa.Column(
-            "job_variables",
-            postgresql.JSONB(astext_type=sa.Text()),
-            server_default="{}",
-            nullable=True,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("flow_run", "job_variables")
+    pass

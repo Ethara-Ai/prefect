@@ -44,21 +44,12 @@ class PrefectLogAdapter(LoggingAdapter):
     def process(
         self, msg: str, kwargs: MutableMapping[str, Any]
     ) -> tuple[str, MutableMapping[str, Any]]:
-        kwargs["extra"] = {**(self.extra or {}), **(kwargs.get("extra") or {})}
-        return (msg, kwargs)
+        pass
 
     def getChild(
         self, suffix: str, extra: dict[str, Any] | None = None
     ) -> "PrefectLogAdapter":
-        _extra: Mapping[str, object] = extra or {}
-
-        return PrefectLogAdapter(
-            self.logger.getChild(suffix),
-            extra={
-                **(self.extra or {}),
-                **_extra,
-            },
-        )
+        pass
 
 
 @lru_cache()
@@ -70,23 +61,7 @@ def get_logger(name: str | None = None) -> logging.Logger:
     See `get_run_logger` for retrieving loggers for use within task or flow runs.
     By default, only run-related loggers are connected to the `APILogHandler`.
     """
-    parent_logger = logging.getLogger("prefect")
-
-    if name:
-        # Append the name if given but allow explicit full names e.g. "prefect.test"
-        # should not become "prefect.prefect.test"
-        if not name.startswith(parent_logger.name + "."):
-            logger = parent_logger.getChild(name)
-        else:
-            logger = logging.getLogger(name)
-    else:
-        logger = parent_logger
-
-    # Prevent the current API key from being logged in plain text
-    obfuscate_api_key_filter = ObfuscateApiKeyFilter()
-    logger.addFilter(obfuscate_api_key_filter)
-
-    return logger
+    pass
 
 
 def get_run_logger(
@@ -110,69 +85,7 @@ def get_run_logger(
     Raises:
         MissingContextError: If no context can be found
     """
-    from prefect.context import FlowRunContext, TaskRunContext
-
-    # Check for existing contexts
-    task_run_context = TaskRunContext.get()
-    flow_run_context = FlowRunContext.get()
-
-    # Apply the context override
-    if context:
-        if isinstance(context, FlowRunContext):
-            flow_run_context = context
-        elif isinstance(context, TaskRunContext):
-            task_run_context = context
-        else:
-            raise TypeError(
-                f"Received unexpected type {type(context).__name__!r} for context. "
-                "Expected one of 'None', 'FlowRunContext', or 'TaskRunContext'."
-            )
-
-    # Determine if this is a task or flow run logger
-    if task_run_context:
-        logger = task_run_logger(
-            task_run=task_run_context.task_run,
-            task=task_run_context.task,
-            flow_run=flow_run_context.flow_run if flow_run_context else None,
-            flow=flow_run_context.flow if flow_run_context else None,
-            **kwargs,
-        )
-    elif flow_run_context:
-        flow_run_obj = flow_run_context.flow_run
-        if flow_run_obj is not None:
-            logger = flow_run_logger(
-                flow_run=flow_run_obj,
-                flow=flow_run_context.flow,
-                **kwargs,
-            )
-        else:
-            # flow_run is None and we have no ID — build a fallback
-            # logger directly to avoid the ValueError from flow_run_logger.
-            logger = PrefectLogAdapter(
-                get_logger("prefect.flow_runs"),
-                extra={
-                    **{
-                        "flow_run_name": "<unknown>",
-                        "flow_run_id": "<unknown>",
-                        "flow_name": (
-                            flow_run_context.flow.name
-                            if flow_run_context.flow
-                            else "<unknown>"
-                        ),
-                    },
-                    **kwargs,
-                },
-            )
-    elif (
-        get_logger("prefect.flow_runs").disabled
-        and get_logger("prefect.task_runs").disabled
-    ):
-        logger = logging.getLogger("null")
-        logger.disabled = True
-    else:
-        raise MissingContextError("There is no active flow or task run context.")
-
-    return logger
+    pass
 
 
 def flow_run_logger(
@@ -197,26 +110,7 @@ def flow_run_logger(
     Raises:
         ValueError: If neither `flow_run` nor `flow_run_id` is provided.
     """
-    if flow_run is None and flow_run_id is None:
-        raise ValueError("Either 'flow_run' or 'flow_run_id' must be provided.")
-
-    resolved_id: str
-    if flow_run is not None:
-        resolved_id = str(flow_run.id)
-    else:
-        resolved_id = str(flow_run_id)
-
-    return PrefectLogAdapter(
-        get_logger("prefect.flow_runs"),
-        extra={
-            **{
-                "flow_run_name": flow_run.name if flow_run else "<unknown>",
-                "flow_run_id": resolved_id,
-                "flow_name": flow.name if flow else "<unknown>",
-            },
-            **kwargs,
-        },
-    )
+    pass
 
 
 def task_run_logger(
@@ -237,30 +131,7 @@ def task_run_logger(
     If only the flow run context is available, it will be used for default values
     of `flow_run` and `flow`.
     """
-    from prefect.context import FlowRunContext
-
-    if not flow_run or not flow:
-        flow_run_context = FlowRunContext.get()
-        if flow_run_context:
-            flow_run = flow_run or flow_run_context.flow_run
-            flow = flow or flow_run_context.flow
-
-    return PrefectLogAdapter(
-        get_logger("prefect.task_runs"),
-        extra={
-            **{
-                "task_run_id": str(task_run.id),
-                "flow_run_id": str(task_run.flow_run_id)
-                if task_run.flow_run_id is not None
-                else None,
-                "task_run_name": task_run.name,
-                "task_name": task.name if task else "<unknown>",
-                "flow_run_name": flow_run.name if flow_run else "<unknown>",
-                "flow_name": flow.name if flow else "<unknown>",
-            },
-            **kwargs,
-        },
-    )
+    pass
 
 
 def get_worker_logger(
@@ -273,19 +144,7 @@ def get_worker_logger(
     If the worker does not have a backend_id a basic logger will be returned.
     If the worker does not have a backend_id attribute, a basic logger will be returned.
     """
-
-    worker_log_name = name or f"workers.{worker.__class__.type}.{worker.name.lower()}"
-
-    worker_id = getattr(worker, "backend_id", None)
-    if worker_id:
-        return PrefectLogAdapter(
-            get_logger(worker_log_name),
-            extra={
-                "worker_id": str(worker.backend_id),
-            },
-        )
-    else:
-        return get_logger(worker_log_name)
+    pass
 
 
 @contextmanager
@@ -295,17 +154,7 @@ def disable_logger(name: str):
     Upon exiting the context manager, the logger is returned to its
     original state.
     """
-    logger = logging.getLogger(name=name)
-
-    # determine if it's already disabled
-    base_state = logger.disabled
-    try:
-        # disable the logger
-        logger.disabled = True
-        yield
-    finally:
-        # return to base state
-        logger.disabled = base_state
+    pass
 
 
 @contextmanager
@@ -315,8 +164,7 @@ def disable_run_logger():
     within the context manager. Upon exiting the context manager, both loggers
     are returned to their original state.
     """
-    with disable_logger("prefect.flow_runs"), disable_logger("prefect.task_runs"):
-        yield
+    pass
 
 
 def print_as_log(*args: Any, **kwargs: Any) -> None:
@@ -328,52 +176,7 @@ def print_as_log(*args: Any, **kwargs: Any) -> None:
     If `print` sends data to a file other than `sys.stdout` or `sys.stderr`, it will
     not be forwarded to the Prefect logger either.
     """
-    from prefect.context import FlowRunContext, TaskRunContext
-
-    # When both contexts exist, we need to determine which one represents the
-    # currently executing code:
-    # - If we're in a subflow that's wrapped by a task, FlowRunContext represents
-    #   the subflow and should take precedence
-    # - If we're in a regular task, TaskRunContext represents the task
-    #
-    # We can distinguish by checking flow_run_id:
-    # - Regular task: flow_ctx.flow_run.id == task_ctx.task_run.flow_run_id
-    # - Subflow in task: flow_ctx.flow_run.id != task_ctx.task_run.flow_run_id
-    flow_ctx = FlowRunContext.get()
-    task_ctx = TaskRunContext.get()
-
-    if flow_ctx and task_ctx:
-        # If the flow_run_id from the flow context differs from the task's flow_run_id,
-        # we're in a subflow that's running inside a task, so prefer the flow context
-        if flow_ctx.flow_run and flow_ctx.flow_run.id != task_ctx.task_run.flow_run_id:
-            context = flow_ctx
-        else:
-            # We're in a regular task within the flow
-            context = task_ctx
-    else:
-        context = flow_ctx or task_ctx
-
-    if (
-        not context
-        or not context.log_prints
-        or kwargs.get("file") not in {None, sys.stdout, sys.stderr}
-    ):
-        return print(*args, **kwargs)
-
-    logger = get_run_logger()
-
-    # Print to an in-memory buffer; so we do not need to implement `print`
-    buffer = io.StringIO()
-    kwargs["file"] = buffer
-    print(*args, **kwargs)
-
-    msg = buffer.getvalue().rstrip()
-
-    if isinstance(logger, logging.LoggerAdapter) and sys.version_info < (3, 11):
-        if logger.isEnabledFor(logging.INFO):
-            logger.logger._log(logging.INFO, msg, (), extra=logger.extra, stacklevel=1)
-    else:
-        logger.info(msg, stacklevel=2)
+    pass
 
 
 @contextmanager
@@ -381,15 +184,7 @@ def patch_print():
     """
     Patches the Python builtin `print` method to use `print_as_log`
     """
-    import builtins
-
-    original = builtins.print
-
-    try:
-        builtins.print = print_as_log
-        yield
-    finally:
-        builtins.print = original
+    pass
 
 
 class LogEavesdropper(logging.Handler):
@@ -433,22 +228,15 @@ class LogEavesdropper(logging.Handler):
         )
 
     def __enter__(self) -> Self:
-        self._target_logger = logging.getLogger(self.eavesdrop_on)
-        self._original_level = self._target_logger.level
-        self._target_logger.level = self.level
-        self._target_logger.addHandler(self)
-        self._lines = []
-        return self
+        pass
 
     def __exit__(self, *_: Any) -> None:
-        if self._target_logger:
-            self._target_logger.removeHandler(self)
-            self._target_logger.level = self._original_level
+        pass
 
     def emit(self, record: LogRecord) -> None:
         """The logging.Handler implementation, not intended to be called directly."""
-        self._lines.append(self.format(record))
+        pass
 
     def text(self) -> str:
         """Return the collected logs as a single newline-delimited string"""
-        return "\n".join(self._lines)
+        pass

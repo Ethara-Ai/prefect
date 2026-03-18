@@ -16,16 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("task_run") as batch_op:
-        batch_op.alter_column("flow_run_id", nullable=True)
-
-    with op.batch_alter_table("log") as batch_op:
-        batch_op.alter_column("flow_run_id", nullable=True)
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("task_run") as batch_op:
-        batch_op.alter_column("flow_run_id", nullable=False)
-
-    with op.batch_alter_table("log") as batch_op:
-        batch_op.alter_column("flow_run_id", nullable=False)
+    pass

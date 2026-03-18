@@ -17,43 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "status",
-                sa.Enum("READY", "NOT_READY", name="deployment_status"),
-                nullable=False,
-                server_default="NOT_READY",
-            )
-        )
-
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "status",
-                sa.Enum("READY", "NOT_READY", "PAUSED", name="work_pool_status"),
-                nullable=False,
-                server_default="NOT_READY",
-            )
-        )
-
-    with op.batch_alter_table("work_queue", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "status",
-                sa.Enum("READY", "NOT_READY", "PAUSED", name="work_queue_status"),
-                nullable=False,
-                server_default="NOT_READY",
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("work_queue", schema=None) as batch_op:
-        batch_op.drop_column("status")
-
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.drop_column("status")
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("status")
+    pass

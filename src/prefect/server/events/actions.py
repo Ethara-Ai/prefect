@@ -128,203 +128,14 @@ class Action(PrefectBaseModel, abc.ABC):
         """Perform the requested Action"""
 
     async def fail(self, triggered_action: "TriggeredAction", reason: str) -> None:
-        from prefect.server.events.schemas.automations import EventTrigger
-
-        automation = triggered_action.automation
-        action = triggered_action.action
-        action_index = triggered_action.action_index
-
-        automation_resource_id = f"prefect.automation.{automation.id}"
-
-        action_details = {
-            "action_index": action_index,
-            "action_type": action.type,
-            "invocation": str(triggered_action.id),
-        }
-        resource = Resource(
-            {
-                "prefect.resource.id": automation_resource_id,
-                "prefect.resource.name": automation.name,
-                "prefect.trigger-type": automation.trigger.type,
-            }
-        )
-        if isinstance(automation.trigger, EventTrigger):
-            resource["prefect.posture"] = automation.trigger.posture
-
-        logger.warning(
-            "Action failed: %r",
-            reason,
-            extra={**self.logging_context(triggered_action)},
-        )
-
-        async with PrefectServerEventsClient() as events:
-            triggered_event_id = uuid7()
-            # Link to the triggering event if available and recent to establish causal chain.
-            # Only set follows if timing is tight (within 5 minutes) to avoid unnecessary
-            # waiting at CausalOrdering when events arrive >15 min after their follows event.
-            follows_id = None
-            if (
-                triggered_action.triggering_event
-                and triggered_action.triggering_event.occurred
-            ):
-                time_since_trigger = (
-                    triggered_action.triggered
-                    - triggered_action.triggering_event.occurred
-                )
-                TIGHT_TIMING = timedelta(minutes=5)
-                if abs(time_since_trigger) < TIGHT_TIMING:
-                    follows_id = triggered_action.triggering_event.id
-
-            # Build related resources including automation.triggered and triggering event
-            related_resources = list(self._resulting_related_resources)
-            if triggered_action.automation_triggered_event_id:
-                related_resources.append(
-                    RelatedResource(
-                        {
-                            "prefect.resource.id": f"prefect.event.{triggered_action.automation_triggered_event_id}",
-                            "prefect.resource.role": "automation-triggered-event",
-                        }
-                    )
-                )
-            if triggered_action.triggering_event:
-                related_resources.append(
-                    RelatedResource(
-                        {
-                            "prefect.resource.id": f"prefect.event.{triggered_action.triggering_event.id}",
-                            "prefect.resource.role": "triggering-event",
-                        }
-                    )
-                )
-            await events.emit(
-                Event(
-                    occurred=triggered_action.triggered,
-                    event="prefect.automation.action.triggered",
-                    resource=resource,
-                    related=related_resources,
-                    payload=action_details,
-                    id=triggered_event_id,
-                    follows=follows_id,
-                )
-            )
-            await events.emit(
-                Event(
-                    occurred=now("UTC"),
-                    event="prefect.automation.action.failed",
-                    resource=resource,
-                    related=related_resources,
-                    payload={
-                        **action_details,
-                        "reason": reason,
-                        **self._result_details,
-                    },
-                    follows=triggered_event_id,
-                    id=uuid7(),
-                )
-            )
+        pass
 
     async def succeed(self, triggered_action: "TriggeredAction") -> None:
-        from prefect.server.events.schemas.automations import EventTrigger
-
-        automation = triggered_action.automation
-        action = triggered_action.action
-        action_index = triggered_action.action_index
-
-        automation_resource_id = f"prefect.automation.{automation.id}"
-
-        action_details = {
-            "action_index": action_index,
-            "action_type": action.type,
-            "invocation": str(triggered_action.id),
-        }
-        resource = Resource(
-            {
-                "prefect.resource.id": automation_resource_id,
-                "prefect.resource.name": automation.name,
-                "prefect.trigger-type": automation.trigger.type,
-            }
-        )
-        if isinstance(automation.trigger, EventTrigger):
-            resource["prefect.posture"] = automation.trigger.posture
-
-        async with PrefectServerEventsClient() as events:
-            triggered_event_id = uuid7()
-            # Link to the triggering event if available and recent to establish causal chain.
-            # Only set follows if timing is tight (within 5 minutes) to avoid unnecessary
-            # waiting at CausalOrdering when events arrive >15 min after their follows event.
-            follows_id = None
-            if (
-                triggered_action.triggering_event
-                and triggered_action.triggering_event.occurred
-            ):
-                time_since_trigger = (
-                    triggered_action.triggered
-                    - triggered_action.triggering_event.occurred
-                )
-                TIGHT_TIMING = timedelta(minutes=5)
-                if abs(time_since_trigger) < TIGHT_TIMING:
-                    follows_id = triggered_action.triggering_event.id
-
-            # Build related resources including automation.triggered and triggering event
-            related_resources = list(self._resulting_related_resources)
-            if triggered_action.automation_triggered_event_id:
-                related_resources.append(
-                    RelatedResource(
-                        {
-                            "prefect.resource.id": f"prefect.event.{triggered_action.automation_triggered_event_id}",
-                            "prefect.resource.role": "automation-triggered-event",
-                        }
-                    )
-                )
-            if triggered_action.triggering_event:
-                related_resources.append(
-                    RelatedResource(
-                        {
-                            "prefect.resource.id": f"prefect.event.{triggered_action.triggering_event.id}",
-                            "prefect.resource.role": "triggering-event",
-                        }
-                    )
-                )
-            await events.emit(
-                Event(
-                    occurred=triggered_action.triggered,
-                    event="prefect.automation.action.triggered",
-                    resource=resource,
-                    related=related_resources,
-                    payload=action_details,
-                    id=triggered_event_id,
-                    follows=follows_id,
-                )
-            )
-            await events.emit(
-                Event(
-                    occurred=now("UTC"),
-                    event="prefect.automation.action.executed",
-                    resource=resource,
-                    related=related_resources,
-                    payload={
-                        **action_details,
-                        **self._result_details,
-                    },
-                    id=uuid7(),
-                    follows=triggered_event_id,
-                )
-            )
+        pass
 
     def logging_context(self, triggered_action: "TriggeredAction") -> Dict[str, Any]:
         """Common logging context for all actions"""
-        return {
-            "automation": str(triggered_action.automation.id),
-            "action": self.model_dump(mode="json"),
-            "triggering_event": (
-                {
-                    "id": triggered_action.triggering_event.id,
-                    "event": triggered_action.triggering_event.event,
-                }
-                if triggered_action.triggering_event
-                else None
-            ),
-            "triggering_labels": triggered_action.triggering_labels,
-        }
+        pass
 
 
 class DoNothing(Action):
@@ -333,20 +144,12 @@ class DoNothing(Action):
     type: Literal["do-nothing"] = "do-nothing"
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        logger.info(
-            "Doing nothing",
-            extra={**self.logging_context(triggered_action)},
-        )
+        pass
 
 
 class EmitEventAction(Action):
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        event = await self.create_event(triggered_action)
-
-        self._result_details["emitted_event"] = str(event.id)
-
-        async with PrefectServerEventsClient() as events:
-            await events.emit(event)
+        pass
 
     @abc.abstractmethod
     async def create_event(self, triggered_action: "TriggeredAction") -> "Event":
@@ -360,87 +163,33 @@ class ExternalDataAction(Action):
     async def orchestration_client(
         self, triggered_action: "TriggeredAction"
     ) -> "OrchestrationClient":
-        from prefect.server.api.clients import OrchestrationClient
-
-        return OrchestrationClient(
-            additional_headers={
-                "Prefect-Automation-ID": str(triggered_action.automation.id),
-                "Prefect-Automation-Name": (
-                    b64encode(triggered_action.automation.name.encode()).decode()
-                ),
-            },
-        )
+        pass
 
     async def events_api_client(
         self, triggered_action: "TriggeredAction"
     ) -> PrefectServerEventsAPIClient:
-        return PrefectServerEventsAPIClient(
-            additional_headers={
-                "Prefect-Automation-ID": str(triggered_action.automation.id),
-                "Prefect-Automation-Name": (
-                    b64encode(triggered_action.automation.name.encode()).decode()
-                ),
-            },
-        )
+        pass
 
     def reason_from_response(self, response: Response) -> str:
-        error_detail = None
-        if response.status_code in {409, 422}:
-            try:
-                error_detail = response.json().get("detail")
-            except Exception:
-                pass
-
-            if response.status_code == 422 or error_detail:
-                return f"Validation error occurred for {self.type!r}" + (
-                    f" - {error_detail}" if error_detail else ""
-                )
-            else:
-                return f"Conflict (409) occurred for {self.type!r} - {error_detail or response.text!r}"
-        else:
-            return (
-                f"Unexpected status from {self.type!r} action: {response.status_code}"
-            )
+        pass
 
 
 def _first_resource_of_kind(event: "Event", expected_kind: str) -> Optional["Resource"]:
-    for resource in event.involved_resources:
-        kind, _, _ = resource.id.rpartition(".")
-        if kind == expected_kind:
-            return resource
-
-    return None
+    pass
 
 
 def _kind_and_id_from_resource(
     resource: Resource,
 ) -> tuple[str, UUID] | tuple[None, None]:
-    kind, _, id = resource.id.rpartition(".")
-
-    try:
-        return kind, UUID(id)
-    except ValueError:
-        pass
-
-    return None, None
+    pass
 
 
 def _id_from_resource_id(resource_id: str, expected_kind: str) -> Optional[UUID]:
-    kind, _, id = resource_id.rpartition(".")
-    if kind == expected_kind:
-        try:
-            return UUID(id)
-        except ValueError:
-            pass
-    return None
+    pass
 
 
 def _id_of_first_resource_of_kind(event: "Event", expected_kind: str) -> Optional[UUID]:
-    resource = _first_resource_of_kind(event, expected_kind)
-    if resource:
-        if id := _id_from_resource_id(resource.id, expected_kind):
-            return id
-    return None
+    pass
 
 
 WorkspaceVariables: TypeAlias = Dict[str, StrictVariableValue]
@@ -458,45 +207,17 @@ class JinjaTemplateAction(ExternalDataAction):
 
     @classmethod
     def _register_filters_if_needed(cls) -> None:
-        if not cls._registered_filters:
-            # Register our event-related filters
-            from prefect.server.events.jinja_filters import all_filters
-
-            register_user_template_filters(all_filters)
-            cls._registered_filters = True
+        pass
 
     @classmethod
     def validate_template(cls, template: str, field_name: str) -> str:
-        cls._register_filters_if_needed()
-
-        try:
-            validate_user_template(template)
-        except (jinja2.exceptions.TemplateSyntaxError, TemplateSecurityError) as exc:
-            raise ValueError(f"{field_name!r} is not a valid template: {exc}")
-
-        return template
+        pass
 
     @classmethod
     def templates_in_dictionary(
         cls, dict_: dict[Any, Any | dict[Any, Any]]
     ) -> list[tuple[dict[Any, Any], dict[Any, str]]]:
-        to_traverse: list[dict[Any, Any]] = []
-        templates_at_layer: dict[Any, str] = {}
-        for key, value in dict_.items():
-            if isinstance(value, str) and maybe_template(value):
-                templates_at_layer[key] = value
-            elif isinstance(value, dict):
-                to_traverse.append(value)
-
-        templates: list[tuple[dict[Any, Any], dict[Any, str]]] = []
-
-        if templates_at_layer:
-            templates.append((dict_, templates_at_layer))
-
-        for item in to_traverse:
-            templates += cls.templates_in_dictionary(item)
-
-        return templates
+        pass
 
     def instantiate_object(
         self,
@@ -505,42 +226,7 @@ class JinjaTemplateAction(ExternalDataAction):
         triggered_action: "TriggeredAction",
         resource: Optional["Resource"] = None,
     ) -> PrefectBaseModel:
-        object = model.model_validate(data)
-
-        if isinstance(object, FlowRunResponse) or isinstance(object, TaskRun):
-            # The flow/task run was fetched from the API, but between when its
-            # state changed and now it's possible that the state in the API has
-            # changed again from what's contained in the event. Use the event's
-            # data to rebuild the state object and attach it to the object
-            # received from the API.
-            # https://github.com/PrefectHQ/nebula/issues/3310
-            state_fields = [
-                "prefect.state-message",
-                "prefect.state-name",
-                "prefect.state-timestamp",
-                "prefect.state-type",
-            ]
-
-            if resource and all(field in resource for field in state_fields):
-                try:
-                    timestamp = parse_datetime(resource["prefect.state-timestamp"])
-                    if TYPE_CHECKING:
-                        assert isinstance(timestamp, DateTime)
-                    object.state = State(
-                        message=resource["prefect.state-message"],
-                        name=resource["prefect.state-name"],
-                        timestamp=timestamp,
-                        type=StateType(resource["prefect.state-type"]),
-                    )
-                except Exception:
-                    logger.exception(
-                        "Failed to parse state from event resource",
-                        extra={
-                            **self.logging_context(triggered_action),
-                        },
-                    )
-
-        return object
+        pass
 
     async def _get_object_from_prefect_api(
         self,
@@ -548,153 +234,22 @@ class JinjaTemplateAction(ExternalDataAction):
         triggered_action: "TriggeredAction",
         resource: Optional["Resource"],
     ) -> Optional[PrefectBaseModel]:
-        if not resource:
-            return None
-
-        kind, obj_id = _kind_and_id_from_resource(resource)
-
-        if not obj_id:
-            return None
-
-        kind_to_model_and_methods: Dict[
-            str,
-            Tuple[
-                Type[PrefectBaseModel],
-                List[Callable[..., Coroutine[Any, Any, Response]]],
-            ],
-        ] = {
-            "prefect.deployment": (
-                DeploymentResponse,
-                [orchestration_client.read_deployment_raw],
-            ),
-            "prefect.flow": (Flow, [orchestration_client.read_flow_raw]),
-            "prefect.flow-run": (
-                FlowRunResponse,
-                [orchestration_client.read_flow_run_raw],
-            ),
-            "prefect.task-run": (TaskRun, [orchestration_client.read_task_run_raw]),
-            "prefect.work-pool": (
-                WorkPool,
-                [orchestration_client.read_work_pool_raw],
-            ),
-            "prefect.work-queue": (
-                WorkQueueWithStatus,
-                [
-                    orchestration_client.read_work_queue_raw,
-                    orchestration_client.read_work_queue_status_raw,
-                ],
-            ),
-            "prefect.concurrency-limit": (
-                ConcurrencyLimitV2,
-                [orchestration_client.read_concurrency_limit_v2_raw],
-            ),
-        }
-
-        if kind not in kind_to_model_and_methods:
-            return None
-
-        model, client_methods = kind_to_model_and_methods[kind]
-
-        responses = await asyncio.gather(
-            *[client_method(obj_id) for client_method in client_methods]
-        )
-
-        if any(response.status_code >= 300 for response in responses):
-            return None
-
-        combined_response: dict[Any, Any] = {}
-        for response in responses:
-            data: Any | list[Any] = response.json()
-
-            # Sometimes we have to call filter endpoints that return a list of 0..1
-            if isinstance(data, list):
-                if len(data) == 0:
-                    return None
-                data = data[0]
-
-            combined_response.update(data)
-
-        return self.instantiate_object(
-            model, combined_response, triggered_action, resource=resource
-        )
+        pass
 
     async def _relevant_native_objects(
         self, templates: List[str], triggered_action: "TriggeredAction"
     ) -> Dict[str, TemplateContextObject]:
-        if not triggered_action.triggering_event:
-            return {}
-
-        orchestration_types = {
-            "deployment",
-            "flow",
-            "flow_run",
-            "task_run",
-            "work_pool",
-            "work_queue",
-            "concurrency_limit",
-        }
-        special_types = {"variables"}
-
-        types = matching_types_in_templates(
-            templates, types=orchestration_types | special_types
-        )
-        if not types:
-            return {}
-
-        needed_types = list(set(types) - set(self._object_cache.keys()))
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            calls: List[Awaitable[TemplateContextObject]] = []
-            for type_ in needed_types:
-                if type_ in orchestration_types:
-                    calls.append(
-                        self._get_object_from_prefect_api(
-                            orchestration,
-                            triggered_action,
-                            _first_resource_of_kind(
-                                triggered_action.triggering_event,
-                                f"prefect.{type_.replace('_', '-')}",
-                            ),
-                        )
-                    )
-                elif type_ == "variables":
-                    calls.append(orchestration.read_workspace_variables())
-
-            objects = await asyncio.gather(*calls)
-
-        self._object_cache.update(dict(zip(needed_types, objects)))
-
-        return self._object_cache
+        pass
 
     async def _template_context(
         self, templates: List[str], triggered_action: "TriggeredAction"
     ) -> dict[str, Any]:
-        context: dict[str, Any] = {
-            "automation": triggered_action.automation,
-            "event": triggered_action.triggering_event,
-            "labels": LabelDiver(triggered_action.triggering_labels),
-            "firing": triggered_action.firing,
-            "firings": triggered_action.all_firings(),
-            "events": triggered_action.all_events(),
-        }
-        context.update(await self._relevant_native_objects(templates, triggered_action))
-        return context
+        pass
 
     async def _render(
         self, templates: List[str], triggered_action: "TriggeredAction"
     ) -> List[str]:
-        self._register_filters_if_needed()
-
-        context = await self._template_context(templates, triggered_action)
-
-        try:
-            return await asyncio.gather(
-                *[render_user_template(template, context) for template in templates]
-            )
-        except TemplateRenderError as e:
-            self._result_details["template_error"] = str(e)
-            self._result_details["template_source"] = e.template
-            raise ActionFailed(f"Template rendering failed: {e.error!r}") from e
+        pass
 
 
 class DeploymentAction(Action):
@@ -717,29 +272,10 @@ class DeploymentAction(Action):
 
     @model_validator(mode="after")
     def selected_deployment_requires_id(self) -> Self:
-        wants_selected_deployment = self.source == "selected"
-        has_deployment_id = bool(self.deployment_id)
-        if wants_selected_deployment != has_deployment_id:
-            raise ValueError(
-                "deployment_id is "
-                + ("not allowed" if has_deployment_id else "required")
-            )
-        return self
+        pass
 
     async def deployment_id_to_use(self, triggered_action: "TriggeredAction") -> UUID:
-        if self.source == "selected":
-            assert self.deployment_id
-            return self.deployment_id
-
-        event = triggered_action.triggering_event
-        if not event:
-            raise ActionFailed("No event to infer the deployment")
-
-        assert event
-        if id := _id_of_first_resource_of_kind(event, "prefect.deployment"):
-            return id
-
-        raise ActionFailed("No deployment could be inferred")
+        pass
 
 
 class DeploymentCommandAction(DeploymentAction, ExternalDataAction):
@@ -748,33 +284,7 @@ class DeploymentCommandAction(DeploymentAction, ExternalDataAction):
     _action_description: ClassVar[str]
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        deployment_id = await self.deployment_id_to_use(triggered_action)
-
-        self._resulting_related_resources.append(
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.deployment.{deployment_id}",
-                    "prefect.resource.role": "target",
-                }
-            )
-        )
-
-        logger.info(
-            self._action_description,
-            extra={
-                "deployment_id": deployment_id,
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            response = await self.command(
-                orchestration, deployment_id, triggered_action
-            )
-
-            self._result_details["status_code"] = response.status_code
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
+        pass
 
     @abc.abstractmethod
     async def command(
@@ -822,82 +332,11 @@ class RunDeployment(JinjaTemplateAction, DeploymentCommandAction):
         triggered_action: "TriggeredAction",
     ) -> Response:
         # Calculate when to schedule the deployment
-        scheduled_time = datetime.now(timezone.utc) + self.schedule_after
-        state = Scheduled(scheduled_time=scheduled_time)
-
-        try:
-            flow_run_create = DeploymentFlowRunCreate(  # type: ignore
-                state=StateCreate(
-                    type=state.type,
-                    name=state.name,
-                    message=state.message,
-                    state_details=state.state_details,
-                ),
-                parameters=await self.render_parameters(triggered_action),
-                idempotency_key=triggered_action.idempotency_key(),
-                job_variables=self.job_variables,
-            )
-        except Exception as exc:
-            raise ActionFailed(f"Unable to create flow run from deployment: {exc!r}")
-
-        response = await orchestration.create_flow_run(deployment_id, flow_run_create)
-
-        if response.status_code < 300:
-            flow_run = FlowRunResponse.model_validate(response.json())
-
-            self._resulting_related_resources.append(
-                RelatedResource.model_validate(
-                    {
-                        "prefect.resource.id": f"prefect.flow-run.{flow_run.id}",
-                        "prefect.resource.role": "flow-run",
-                        "prefect.resource.name": flow_run.name,
-                    }
-                )
-            )
-
-            logger.info(
-                "Started flow run",
-                extra={
-                    "flow_run": {
-                        "id": str(flow_run.id),
-                        "name": flow_run.name,
-                    },
-                    **self.logging_context(triggered_action),
-                },
-            )
-
-        if response.status_code == 409:
-            self._result_details["validation_error"] = response.json().get("detail")
-
-        return response
+        pass
 
     @field_validator("parameters")
     def validate_parameters(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-        if not value:
-            return value
-
-        for_testing = copy.deepcopy(value) or {}
-        cls._upgrade_v1_templates(for_testing)
-
-        problems = cls._collect_errors(
-            hydrate(
-                for_testing,
-                HydrationContext(
-                    raise_on_error=False,
-                    render_workspace_variables=False,
-                    render_jinja=False,
-                ),
-            )
-        )
-        if not problems:
-            return value
-
-        raise ValueError(
-            "Invalid parameters: \n"
-            + "\n  ".join(
-                f"{k + ':' if k else ''} {e.message}" for k, e in problems.items()
-            )
-        )
+        pass
 
     @classmethod
     def _collect_errors(
@@ -905,79 +344,12 @@ class RunDeployment(JinjaTemplateAction, DeploymentCommandAction):
         hydrated: Union[dict[str, Any | dict[str, Any] | list[Any]], Placeholder],
         prefix: str = "",
     ) -> dict[str, HydrationError]:
-        problems: dict[str, HydrationError] = {}
-
-        if isinstance(hydrated, HydrationError):
-            problems[prefix] = hydrated
-
-        if isinstance(hydrated, Placeholder):
-            return problems
-
-        for key, value in hydrated.items():
-            if isinstance(value, dict):
-                problems.update(cls._collect_errors(value, f"{prefix}{key}."))
-            elif isinstance(value, list):
-                for item, index in enumerate(value):
-                    if isinstance(item, dict):
-                        problems.update(
-                            cls._collect_errors(item, f"{prefix}{key}[{index}].")
-                        )
-                    elif isinstance(item, HydrationError):
-                        problems[f"{prefix}{key}[{index}]"] = item
-            elif isinstance(value, HydrationError):
-                problems[f"{prefix}{key}"] = value
-
-        return problems
+        pass
 
     async def render_parameters(
         self, triggered_action: "TriggeredAction"
     ) -> Dict[str, Any]:
-        parameters = copy.deepcopy(self.parameters) or {}
-
-        # pre-process the parameters to upgrade any v1-style template values to v2
-        self._upgrade_v1_templates(parameters)
-
-        # first-pass, hydrate parameters without rendering in order to collect all of
-        # the embedded Jinja templates, workspace variables, etc
-        placeholders = self._collect_placeholders(
-            hydrate(
-                parameters,
-                HydrationContext(
-                    raise_on_error=False,
-                    render_jinja=False,
-                    render_workspace_variables=False,
-                ),
-            )
-        )
-
-        # collect all templates so we can build up the context variables they need
-        templates = [p.template for p in placeholders if isinstance(p, ValidJinja)]
-        template_context = await self._template_context(templates, triggered_action)
-
-        # collect any referenced workspace variables so we can fetch them
-        variable_names = [
-            p.variable_name for p in placeholders if isinstance(p, WorkspaceVariable)
-        ]
-        workspace_variables: Dict[str, StrictVariableValue] = {}
-        if variable_names:
-            async with await self.orchestration_client(triggered_action) as client:
-                workspace_variables = await client.read_workspace_variables(
-                    variable_names
-                )
-
-        # second-pass, render the parameters with the full context
-        parameters = hydrate(
-            parameters,
-            HydrationContext(
-                raise_on_error=True,
-                render_jinja=True,
-                jinja_context=template_context,
-                render_workspace_variables=True,
-                workspace_variables=workspace_variables,
-            ),
-        )
-
-        return parameters
+        pass
 
     @classmethod
     def _upgrade_v1_templates(cls, parameters: Parameters):
@@ -986,20 +358,7 @@ class RunDeployment(JinjaTemplateAction, DeploymentCommandAction):
         the values in the given dictionary.  v1-style templates are any plain strings
         that include Jinja2 template syntax.
         """
-        for key, value in parameters.items():
-            if isinstance(value, dict):
-                # if we already have a __prefect_kind, don't upgrade or recurse
-                if "__prefect_kind" in value:
-                    continue
-                cls._upgrade_v1_templates(value)
-            elif isinstance(value, list):
-                for i, item in enumerate(value):
-                    if isinstance(item, dict):
-                        cls._upgrade_v1_templates(item)
-                    elif isinstance(item, str) and maybe_template(item):
-                        value[i] = {"__prefect_kind": "jinja", "template": item}
-            elif isinstance(value, str) and maybe_template(value):  # pyright: ignore[reportUnnecessaryIsInstance]
-                parameters[key] = {"__prefect_kind": "jinja", "template": value}
+        pass
 
     def _collect_placeholders(
         self, parameters: Parameters | Placeholder
@@ -1008,23 +367,7 @@ class RunDeployment(JinjaTemplateAction, DeploymentCommandAction):
         Recursively collects all placeholder values embedded within the parameters
         dictionary, including templates and workspace variables
         """
-        placeholders: list[Placeholder] = []
-
-        if isinstance(parameters, Placeholder):
-            return [parameters]
-
-        for _, value in parameters.items():
-            if isinstance(value, dict):
-                placeholders += self._collect_placeholders(value)
-            elif isinstance(value, list):
-                for item in value:
-                    if isinstance(item, dict):
-                        placeholders += self._collect_placeholders(item)
-                    elif isinstance(item, Placeholder):
-                        placeholders.append(item)
-            elif isinstance(value, Placeholder):
-                placeholders.append(value)
-        return placeholders
+        pass
 
 
 class PauseDeployment(DeploymentCommandAction):
@@ -1040,7 +383,7 @@ class PauseDeployment(DeploymentCommandAction):
         deployment_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.pause_deployment(deployment_id)
+        pass
 
 
 class ResumeDeployment(DeploymentCommandAction):
@@ -1056,7 +399,7 @@ class ResumeDeployment(DeploymentCommandAction):
         deployment_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.resume_deployment(deployment_id)
+        pass
 
 
 class FlowRunAction(ExternalDataAction):
@@ -1065,17 +408,7 @@ class FlowRunAction(ExternalDataAction):
     async def flow_run(self, triggered_action: "TriggeredAction") -> UUID:
         # Proactive triggers won't have an event, but they might be tracking
         # buckets per-resource, so check for that first
-        labels = triggered_action.triggering_labels
-        if triggering_resource_id := labels.get("prefect.resource.id"):
-            if id := _id_from_resource_id(triggering_resource_id, "prefect.flow-run"):
-                return id
-
-        event = triggered_action.triggering_event
-        if event:
-            if id := _id_of_first_resource_of_kind(event, "prefect.flow-run"):
-                return id
-
-        raise ActionFailed("No flow run could be inferred")
+        pass
 
 
 class FlowRunStateChangeAction(FlowRunAction):
@@ -1086,39 +419,7 @@ class FlowRunStateChangeAction(FlowRunAction):
         """Return the new state for the flow run"""
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        flow_run_id = await self.flow_run(triggered_action)
-
-        self._resulting_related_resources.append(
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.flow-run.{flow_run_id}",
-                    "prefect.resource.role": "target",
-                }
-            )
-        )
-
-        logger.info(
-            "Changing flow run state",
-            extra={
-                "flow_run_id": str(flow_run_id),
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            response = await orchestration.set_flow_run_state(
-                flow_run_id,
-                await self.new_state(triggered_action=triggered_action),
-                force=getattr(self, "force", False),
-            )
-
-            self._result_details["status_code"] = response.status_code
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
-
-            result = OrchestrationResult.model_validate(response.json())
-            if not isinstance(result.details, StateAcceptDetails):
-                raise ActionFailed(f"Failed to set state: {result.details.reason}")
+        pass
 
 
 class ChangeFlowRunState(FlowRunStateChangeAction):
@@ -1144,16 +445,7 @@ class ChangeFlowRunState(FlowRunStateChangeAction):
     )
 
     async def new_state(self, triggered_action: "TriggeredAction") -> StateCreate:
-        message = (
-            self.message
-            or f"State changed by Automation {triggered_action.automation.id}"
-        )
-
-        return StateCreate(
-            name=self.name,
-            type=self.state,
-            message=message,
-        )
+        pass
 
 
 class CancelFlowRun(FlowRunStateChangeAction):
@@ -1162,10 +454,7 @@ class CancelFlowRun(FlowRunStateChangeAction):
     type: Literal["cancel-flow-run"] = "cancel-flow-run"
 
     async def new_state(self, triggered_action: "TriggeredAction") -> StateCreate:
-        return StateCreate(
-            type=StateType.CANCELLING,
-            message=f"Cancelled by Automation {triggered_action.automation.id}",
-        )
+        pass
 
 
 class SuspendFlowRun(FlowRunStateChangeAction):
@@ -1174,17 +463,7 @@ class SuspendFlowRun(FlowRunStateChangeAction):
     type: Literal["suspend-flow-run"] = "suspend-flow-run"
 
     async def new_state(self, triggered_action: "TriggeredAction") -> StateCreate:
-        state = Suspended(
-            timeout_seconds=3600,
-            message=f"Suspended by Automation {triggered_action.automation.id}",
-        )
-
-        return StateCreate(
-            type=state.type,
-            name=state.name,
-            message=state.message,
-            state_details=state.state_details,
-        )
+        pass
 
 
 class ResumeFlowRun(FlowRunAction):
@@ -1193,32 +472,7 @@ class ResumeFlowRun(FlowRunAction):
     type: Literal["resume-flow-run"] = "resume-flow-run"
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        flow_run_id = await self.flow_run(triggered_action)
-
-        self._resulting_related_resources.append(
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.flow-run.{flow_run_id}",
-                    "prefect.resource.role": "target",
-                }
-            )
-        )
-
-        logger.debug(
-            "Resuming flow run",
-            extra={
-                "flow_run_id": str(flow_run_id),
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            result = await orchestration.resume_flow_run(flow_run_id)
-
-            if not isinstance(result.details, StateAcceptDetails):
-                raise ActionFailed(
-                    f"Failed to resume flow run: {result.details.reason}"
-                )
+        pass
 
 
 class CallWebhook(JinjaTemplateAction):
@@ -1242,13 +496,7 @@ class CallWebhook(JinjaTemplateAction):
         a string template.  This covers both reading from the database where values
         may currently be a dictionary, as well as the API, where older versions of the
         frontend may be sending a JSON object with the single `"message"` key."""
-        if value is None:
-            return value
-
-        if isinstance(value, str):
-            return value
-
-        return orjson.dumps(value, option=orjson.OPT_INDENT_2).decode()
+        pass
 
     @field_validator("payload")
     @classmethod
@@ -1256,69 +504,13 @@ class CallWebhook(JinjaTemplateAction):
         """
         Validate user-provided payload template.
         """
-        if not value:
-            return value
-
-        cls.validate_template(value, "payload")
-
-        return value
+        pass
 
     async def _get_webhook_block(self, triggered_action: "TriggeredAction") -> Webhook:
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            response = await orchestration.read_block_document_raw(
-                self.block_document_id
-            )
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
-
-            try:
-                block_document = BlockDocument.model_validate(response.json())
-                block = await _load_block_from_block_document(block_document)
-            except Exception as e:
-                raise ActionFailed(f"The webhook block was invalid: {e!r}")
-
-            if not isinstance(block, Webhook):
-                raise ActionFailed("The referenced block was not a webhook block")
-
-            self._resulting_related_resources += [
-                RelatedResource.model_validate(
-                    {
-                        "prefect.resource.id": f"prefect.block-document.{self.block_document_id}",
-                        "prefect.resource.role": "block",
-                        "prefect.resource.name": block_document.name,
-                    }
-                ),
-                RelatedResource.model_validate(
-                    {
-                        "prefect.resource.id": f"prefect.block-type.{block.get_block_type_slug()}",
-                        "prefect.resource.role": "block-type",
-                    }
-                ),
-            ]
-
-            return block
+        pass
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        block = await self._get_webhook_block(triggered_action=triggered_action)
-
-        (payload,) = await self._render([self.payload], triggered_action)
-
-        try:
-            response = await block.call(payload=payload)
-
-            ok_headers = {
-                k: v for k, v in response.headers.items() if not should_redact_header(k)
-            }
-
-            self._result_details.update(
-                {
-                    "status_code": response.status_code,
-                    "response_body": truncated_to(1000, response.text),
-                    "response_headers": {**(ok_headers or {})},
-                }
-            )
-        except Exception as e:
-            raise ActionFailed(f"Webhook call failed: {e!r}")
+        pass
 
 
 class SendNotification(JinjaTemplateAction):
@@ -1333,59 +525,18 @@ class SendNotification(JinjaTemplateAction):
 
     @field_validator("subject", "body")
     def is_valid_template(cls, value: str, info: ValidationInfo) -> str:
-        if TYPE_CHECKING:
-            assert isinstance(info.field_name, str)
-        return cls.validate_template(value, info.field_name)
+        pass
 
     async def _get_notification_block(
         self, triggered_action: "TriggeredAction"
     ) -> NotificationBlock:
-        async with await self.orchestration_client(triggered_action) as orion:
-            response = await orion.read_block_document_raw(self.block_document_id)
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
-
-            try:
-                block_document = BlockDocument.model_validate(response.json())
-                block = await _load_block_from_block_document(block_document)
-            except Exception as e:
-                raise ActionFailed(f"The notification block was invalid: {e!r}")
-
-            if "notify" not in block.get_block_capabilities():
-                raise ActionFailed("The referenced block was not a notification block")
-
-            self._resulting_related_resources += [
-                RelatedResource.model_validate(
-                    {
-                        "prefect.resource.id": f"prefect.block-document.{self.block_document_id}",
-                        "prefect.resource.role": "block",
-                        "prefect.resource.name": block_document.name,
-                    }
-                ),
-                RelatedResource.model_validate(
-                    {
-                        "prefect.resource.id": f"prefect.block-type.{block.get_block_type_slug()}",
-                        "prefect.resource.role": "block-type",
-                    }
-                ),
-            ]
-
-            return cast(NotificationBlock, block)
+        pass
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        block = await self._get_notification_block(triggered_action=triggered_action)
-
-        subject, body = await self.render(triggered_action)
-
-        with block.raise_on_failure():
-            try:
-                await block.notify(subject=subject, body=body)
-            except NotificationError as e:
-                self._result_details["notification_log"] = e.log
-                raise ActionFailed("Notification failed")
+        pass
 
     async def render(self, triggered_action: "TriggeredAction") -> List[str]:
-        return await self._render([self.subject, self.body], triggered_action)
+        pass
 
 
 class WorkPoolAction(Action):
@@ -1409,28 +560,10 @@ class WorkPoolAction(Action):
 
     @model_validator(mode="after")
     def selected_work_pool_requires_id(self) -> Self:
-        wants_selected_work_pool = self.source == "selected"
-        has_work_pool_id = bool(self.work_pool_id)
-        if wants_selected_work_pool != has_work_pool_id:
-            raise ValueError(
-                "work_pool_id is " + ("not allowed" if has_work_pool_id else "required")
-            )
-        return self
+        pass
 
     async def work_pool_id_to_use(self, triggered_action: "TriggeredAction") -> UUID:
-        if self.source == "selected":
-            assert self.work_pool_id
-            return self.work_pool_id
-
-        event = triggered_action.triggering_event
-        if not event:
-            raise ActionFailed("No event to infer the work pool")
-
-        assert event
-        if id := _id_of_first_resource_of_kind(event, "prefect.work-pool"):
-            return id
-
-        raise ActionFailed("No work pool could be inferred")
+        pass
 
 
 class WorkPoolCommandAction(WorkPoolAction, ExternalDataAction):
@@ -1439,46 +572,10 @@ class WorkPoolCommandAction(WorkPoolAction, ExternalDataAction):
     _target_work_pool: Optional[WorkPool] = PrivateAttr(default=None)
 
     async def target_work_pool(self, triggered_action: "TriggeredAction") -> WorkPool:
-        if not self._target_work_pool:
-            work_pool_id = await self.work_pool_id_to_use(triggered_action)
-
-            async with await self.orchestration_client(
-                triggered_action
-            ) as orchestration:
-                work_pool = await orchestration.read_work_pool(work_pool_id)
-
-                if not work_pool:
-                    raise ActionFailed(f"Work pool {work_pool_id} not found")
-                self._target_work_pool = work_pool
-        return self._target_work_pool
+        pass
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        work_pool = await self.target_work_pool(triggered_action)
-
-        self._resulting_related_resources += [
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.work-pool.{work_pool.id}",
-                    "prefect.resource.name": work_pool.name,
-                    "prefect.resource.role": "target",
-                }
-            )
-        ]
-
-        logger.info(
-            self._action_description,
-            extra={
-                "work_pool_id": work_pool.id,
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            response = await self.command(orchestration, work_pool, triggered_action)
-
-            self._result_details["status_code"] = response.status_code
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
+        pass
 
     @abc.abstractmethod
     async def command(
@@ -1503,7 +600,7 @@ class PauseWorkPool(WorkPoolCommandAction):
         work_pool: WorkPool,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.pause_work_pool(work_pool.name)
+        pass
 
 
 class ResumeWorkPool(WorkPoolCommandAction):
@@ -1519,7 +616,7 @@ class ResumeWorkPool(WorkPoolCommandAction):
         work_pool: WorkPool,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.resume_work_pool(work_pool.name)
+        pass
 
 
 class WorkQueueAction(Action):
@@ -1542,62 +639,17 @@ class WorkQueueAction(Action):
 
     @model_validator(mode="after")
     def selected_work_queue_requires_id(self) -> Self:
-        wants_selected_work_queue = self.source == "selected"
-        has_work_queue_id = bool(self.work_queue_id)
-        if wants_selected_work_queue != has_work_queue_id:
-            raise ValueError(
-                "work_queue_id is "
-                + ("not allowed" if has_work_queue_id else "required")
-            )
-        return self
+        pass
 
     async def work_queue_id_to_use(self, triggered_action: "TriggeredAction") -> UUID:
-        if self.source == "selected":
-            assert self.work_queue_id
-            return self.work_queue_id
-
-        event = triggered_action.triggering_event
-        if not event:
-            raise ActionFailed("No event to infer the work queue")
-
-        assert event
-        if id := _id_of_first_resource_of_kind(event, "prefect.work-queue"):
-            return id
-
-        raise ActionFailed("No work queue could be inferred")
+        pass
 
 
 class WorkQueueCommandAction(WorkQueueAction, ExternalDataAction):
     _action_description: ClassVar[str]
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        work_queue_id = await self.work_queue_id_to_use(triggered_action)
-
-        self._resulting_related_resources += [
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.work-queue.{work_queue_id}",
-                    "prefect.resource.role": "target",
-                }
-            )
-        ]
-
-        logger.info(
-            self._action_description,
-            extra={
-                "work_queue_id": work_queue_id,
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.orchestration_client(triggered_action) as orchestration:
-            response = await self.command(
-                orchestration, work_queue_id, triggered_action
-            )
-
-            self._result_details["status_code"] = response.status_code
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
+        pass
 
     @abc.abstractmethod
     async def command(
@@ -1622,7 +674,7 @@ class PauseWorkQueue(WorkQueueCommandAction):
         work_queue_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.pause_work_queue(work_queue_id)
+        pass
 
 
 class ResumeWorkQueue(WorkQueueCommandAction):
@@ -1638,7 +690,7 @@ class ResumeWorkQueue(WorkQueueCommandAction):
         work_queue_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await orchestration.resume_work_queue(work_queue_id)
+        pass
 
 
 class AutomationAction(Action):
@@ -1661,60 +713,17 @@ class AutomationAction(Action):
 
     @model_validator(mode="after")
     def selected_automation_requires_id(self) -> Self:
-        wants_selected_automation = self.source == "selected"
-        has_automation_id = bool(self.automation_id)
-        if wants_selected_automation != has_automation_id:
-            raise ValueError(
-                "automation_id is "
-                + ("not allowed" if has_automation_id else "required")
-            )
-        return self
+        pass
 
     async def automation_id_to_use(self, triggered_action: "TriggeredAction") -> UUID:
-        if self.source == "selected":
-            assert self.automation_id
-            return self.automation_id
-
-        event = triggered_action.triggering_event
-        if not event:
-            raise ActionFailed("No event to infer the automation")
-
-        assert event
-        if id := _id_of_first_resource_of_kind(event, "prefect.automation"):
-            return id
-
-        raise ActionFailed("No automation could be inferred")
+        pass
 
 
 class AutomationCommandAction(AutomationAction, ExternalDataAction):
     _action_description: ClassVar[str]
 
     async def act(self, triggered_action: "TriggeredAction") -> None:
-        automation_id = await self.automation_id_to_use(triggered_action)
-
-        self._resulting_related_resources += [
-            RelatedResource.model_validate(
-                {
-                    "prefect.resource.id": f"prefect.automation.{automation_id}",
-                    "prefect.resource.role": "target",
-                }
-            )
-        ]
-
-        logger.info(
-            self._action_description,
-            extra={
-                "automation_id": automation_id,
-                **self.logging_context(triggered_action),
-            },
-        )
-
-        async with await self.events_api_client(triggered_action) as events:
-            response = await self.command(events, automation_id, triggered_action)
-
-            self._result_details["status_code"] = response.status_code
-            if response.status_code >= 300:
-                raise ActionFailed(self.reason_from_response(response))
+        pass
 
     @abc.abstractmethod
     async def command(
@@ -1739,7 +748,7 @@ class PauseAutomation(AutomationCommandAction):
         automation_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await events.pause_automation(automation_id)
+        pass
 
 
 class ResumeAutomation(AutomationCommandAction):
@@ -1755,7 +764,7 @@ class ResumeAutomation(AutomationCommandAction):
         automation_id: UUID,
         triggered_action: "TriggeredAction",
     ) -> Response:
-        return await events.resume_automation(automation_id)
+        pass
 
 
 # The actual action types that we support.  It's important to update this
@@ -1786,74 +795,20 @@ _recent_actions: MutableMapping[UUID, bool] = TTLCache(maxsize=10000, ttl=3600)
 
 async def record_action_happening(id: UUID) -> None:
     """Record that an action has happened, with an expiration of an hour."""
-    _recent_actions[id] = True
+    pass
 
 
 async def action_has_already_happened(id: UUID) -> bool:
     """Check if the action has already happened"""
-    return _recent_actions.get(id, False)
+    pass
 
 
 @asynccontextmanager
 async def consumer() -> AsyncGenerator[MessageHandler, None]:
-    from prefect.server.events.schemas.automations import TriggeredAction
-
-    async def message_handler(message: Message):
-        if not message.data:
-            return
-
-        triggered_action = TriggeredAction.model_validate_json(message.data)
-        action = triggered_action.action
-
-        if await action_has_already_happened(triggered_action.id):
-            logger.info(
-                "Action %s has already been executed, skipping",
-                triggered_action.id,
-            )
-            return
-
-        try:
-            await action.act(triggered_action)
-        except ActionFailed as e:
-            # ActionFailed errors are expected errors and will not be retried
-            await action.fail(triggered_action, e.reason)
-        else:
-            await action.succeed(triggered_action)
-            await record_action_happening(triggered_action.id)
-
-    logger.info("Starting action message handler")
-    yield message_handler
+    pass
 
 
 async def _load_block_from_block_document(
     block_document: BlockDocument,
 ) -> Block:
-    if block_document.block_schema is None:
-        raise ValueError("Unable to determine block schema for provided block document")
-
-    block_cls = Block.get_block_class_from_schema(block_document.block_schema)
-
-    block = block_cls.model_validate(block_document.data)
-    block._block_document_id = block_document.id
-    block.__class__._block_schema_id = block_document.block_schema_id
-    block.__class__._block_type_id = block_document.block_type_id
-    block._block_document_name = block_document.name
-    block._is_anonymous = block_document.is_anonymous
-    block._define_metadata_on_nested_blocks(block_document.block_document_references)
-
-    resources = block._event_method_called_resources()
-    if resources:
-        kind = block._event_kind()
-        resource, related = resources
-        async with PrefectServerEventsClient() as events_client:
-            await events_client.emit(
-                Event(
-                    id=uuid7(),
-                    occurred=now("UTC"),
-                    event=f"{kind}.loaded",
-                    resource=Resource.model_validate(resource),
-                    related=[RelatedResource.model_validate(r) for r in related],
-                )
-            )
-
-    return block
+    pass

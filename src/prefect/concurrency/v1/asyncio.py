@@ -53,41 +53,4 @@ async def concurrency(
         await resource_heavy()
     ```
     """
-    if not names:
-        yield
-        return
-
-    names_normalized: list[str] = names if isinstance(names, list) else [names]
-
-    acquire_slots = acquire_concurrency_slots(
-        names_normalized,
-        task_run_id=task_run_id,
-        timeout_seconds=timeout_seconds,
-    )
-    if TYPE_CHECKING:
-        assert not isinstance(acquire_slots, list)
-    limits = await acquire_slots
-    acquisition_time = now("UTC")
-    emitted_events = emit_concurrency_acquisition_events(limits, task_run_id)
-
-    try:
-        yield
-    finally:
-        occupancy_period = now("UTC") - acquisition_time
-        try:
-            release_slots = release_concurrency_slots(
-                names_normalized, task_run_id, occupancy_period.total_seconds()
-            )
-            if TYPE_CHECKING:
-                assert not isinstance(release_slots, list)
-            await release_slots
-        except anyio.get_cancelled_exc_class():
-            # The task was cancelled before it could release the slots. Add the
-            # slots to the cleanup list so they can be released when the
-            # concurrency context is exited.
-            if ctx := ConcurrencyContext.get():
-                ctx.cleanup_slots.append(
-                    (names_normalized, occupancy_period.total_seconds(), task_run_id)
-                )
-
-        emit_concurrency_release_events(limits, emitted_events, task_run_id)
+    pass

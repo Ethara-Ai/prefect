@@ -19,33 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "infra_overrides",
-                prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-                server_default="{}",
-                nullable=False,
-            )
-        )
-        batch_op.add_column(
-            sa.Column(
-                "path",
-                sa.String(),
-                nullable=True,
-            )
-        )
-        batch_op.add_column(
-            sa.Column(
-                "entrypoint",
-                sa.String(),
-                nullable=True,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("entrypoint")
-        batch_op.drop_column("path")
-        batch_op.drop_column("infra_overrides")
+    pass

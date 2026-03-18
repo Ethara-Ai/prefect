@@ -49,31 +49,14 @@ class Asset(PrefectBaseModel):
     )
 
     def __repr__(self) -> str:
-        return f"Asset(key={self.key!r})"
+        pass
 
     def __hash__(self) -> int:
-        return hash(self.key)
+        pass
 
     def add_metadata(self, metadata: dict[str, Any]) -> None:
-        from prefect.context import AssetContext
-
-        asset_ctx = AssetContext.get()
-        if not asset_ctx:
-            raise RuntimeError(
-                "Unable add Asset metadata when not inside of an AssetContext"
-            )
-
-        asset_ctx.add_asset_metadata(self.key, metadata)
+        pass
 
 
 def add_asset_metadata(asset: str | Asset, metadata: dict[str, Any]) -> None:
-    from prefect.context import AssetContext
-
-    asset_ctx = AssetContext.get()
-    if not asset_ctx:
-        raise RuntimeError(
-            "Unable to call `add_asset_metadata` when not inside of an AssetContext"
-        )
-
-    asset_key = asset if isinstance(asset, str) else asset.key
-    asset_ctx.add_asset_metadata(asset_key, metadata)
+    pass

@@ -25,80 +25,52 @@ class LabelDiver:
     _labels: Dict[str, str]
 
     def __init__(self, labels: Dict[str, str], value: str = ""):
-        self._labels = labels.copy()
-        self._value = value
-
-        divers: Dict[str, Dict[str, str]] = {}
-        values: Dict[str, str] = {}
-
-        for key, value in labels.items():
-            head, _, tail = key.partition(".")
-            if tail:
-                if head not in divers:
-                    divers[head] = {}
-
-                divers[head][tail] = labels[key]
-            else:
-                values[head] = value
-
-        # start with keys that had sub-divers...
-        self._divers: Dict[str, LabelDiver] = {
-            k: LabelDiver(v, value=values.pop(k, "")) for k, v in divers.items()
-        }
-        # ...then mix in any remaining keys that _only_ had values
-        self._divers.update(**{k: LabelDiver({}, value=v) for k, v in values.items()})
+        pass
 
     def __str__(self) -> str:
-        return self._value or ""
+        pass
 
     def __repr__(self) -> str:
-        return f"LabelDiver(divers={self._divers!r}, value={self._value!r})"
+        pass
 
     def __len__(self) -> int:
-        return len(self._labels)
+        pass
 
     def __iter__(self) -> Iterator[Tuple[str, str]]:
-        return iter(self._labels.items())
+        pass
 
     def __getitem__(self, key: str) -> str:
-        return self._labels[key]
+        pass
 
     def __getattr__(self, name: str) -> "LabelDiver":
-        if name.startswith("_"):
-            raise AttributeError
-
-        try:
-            return self._divers[name]
-        except KeyError:
-            raise AttributeError
+        pass
 
 
 class Labelled(RootModel[Dict[str, str]]):
     def keys(self) -> Iterable[str]:
-        return self.root.keys()
+        pass
 
     def items(self) -> Iterable[Tuple[str, str]]:
-        return self.root.items()
+        pass
 
     def __getitem__(self, label: str) -> str:
-        return self.root[label]
+        pass
 
     def __setitem__(self, label: str, value: str) -> str:
-        self.root[label] = value
-        return value
+        pass
 
     def __contains__(self, key: str) -> bool:
-        return key in self.root
+        pass
 
     def get(self, label: str, default: Optional[str] = None) -> Optional[str]:
-        return self.root.get(label, default)
+        pass
 
     def as_label_value_array(self) -> List[Dict[str, str]]:
-        return [{"label": label, "value": value} for label, value in self.items()]
+        pass
 
     @property
     def labels(self) -> LabelDiver:
-        return LabelDiver(self.root)
+        pass
 
     def has_all_labels(self, labels: Dict[str, str]) -> bool:
-        return all(self.root.get(label) == value for label, value in labels.items())
+        pass

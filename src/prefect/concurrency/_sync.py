@@ -23,7 +23,7 @@ from prefect.utilities.asyncutils import run_coro_as_sync
 
 
 def release_concurrency_slots_with_lease(lease_id: UUID) -> None:
-    run_coro_as_sync(arelease_concurrency_slots_with_lease(lease_id))
+    pass
 
 
 def acquire_concurrency_slots(
@@ -34,12 +34,7 @@ def acquire_concurrency_slots(
     max_retries: Optional[int] = None,
     strict: bool = False,
 ) -> list[MinimalConcurrencyLimitResponse]:
-    result = run_coro_as_sync(
-        aacquire_concurrency_slots(
-            names, slots, mode, timeout_seconds, max_retries, strict
-        )
-    )
-    return result
+    pass
 
 
 def acquire_concurrency_slots_with_lease(
@@ -53,20 +48,7 @@ def acquire_concurrency_slots_with_lease(
     holder: "Optional[ConcurrencyLeaseHolder]" = None,
     suppress_warnings: bool = False,
 ) -> ConcurrencyLimitWithLeaseResponse:
-    result = run_coro_as_sync(
-        aacquire_concurrency_slots_with_lease(
-            names,
-            slots,
-            mode,
-            timeout_seconds,
-            max_retries,
-            lease_duration,
-            strict,
-            holder,
-            suppress_warnings,
-        )
-    )
-    return result
+    pass
 
 
 @contextmanager
@@ -112,41 +94,4 @@ def concurrency(
         resource_heavy()
     ```
     """
-    if not names:
-        yield
-        return
-
-    names = names if isinstance(names, list) else [names]
-
-    acquisition_response = acquire_concurrency_slots_with_lease(
-        names,
-        occupy,
-        timeout_seconds=timeout_seconds,
-        strict=strict,
-        lease_duration=lease_duration,
-        max_retries=max_retries,
-        holder=holder,
-        suppress_warnings=suppress_warnings,
-    )
-
-    if not acquisition_response.limits:
-        yield
-        return
-
-    emitted_events = emit_concurrency_acquisition_events(
-        acquisition_response.limits, occupy
-    )
-
-    try:
-        with maintain_concurrency_lease(
-            acquisition_response.lease_id,
-            lease_duration,
-            raise_on_lease_renewal_failure=strict,
-            suppress_warnings=suppress_warnings,
-        ):
-            yield
-    finally:
-        release_concurrency_slots_with_lease(acquisition_response.lease_id)
-        emit_concurrency_release_events(
-            acquisition_response.limits, occupy, emitted_events
-        )
+    pass

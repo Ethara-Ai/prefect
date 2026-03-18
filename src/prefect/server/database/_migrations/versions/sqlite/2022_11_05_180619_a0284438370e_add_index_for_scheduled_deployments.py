@@ -16,18 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        CREATE INDEX ix_flow_run__scheduler_deployment_id_auto_scheduled_next_scheduled_start_time 
-        ON flow_run (deployment_id, auto_scheduled, next_scheduled_start_time) 
-        WHERE state_type = 'SCHEDULED';
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        """
-        DROP INDEX ix_flow_run__scheduler_deployment_id_auto_scheduled_next_scheduled_start_time;
-        """
-    )
+    pass

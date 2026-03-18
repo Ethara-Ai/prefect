@@ -38,17 +38,7 @@ def COMMON_GLOBAL_TRANSFORMS() -> list[
         ]
     ]
 ]:
-    return [
-        SetRunStateType,
-        SetRunStateName,
-        SetRunStateTimestamp,
-        SetStartTime,
-        SetEndTime,
-        IncrementRunTime,
-        SetExpectedStartTime,
-        SetNextScheduledStartTime,
-        UpdateStateDetails,
-    ]
+    pass
 
 
 class GlobalFlowPolicy(BaseOrchestrationPolicy[orm_models.FlowRun, core.FlowRunPolicy]):
@@ -66,22 +56,7 @@ class GlobalFlowPolicy(BaseOrchestrationPolicy[orm_models.FlowRun, core.FlowRunP
             type[BaseOrchestrationRule[orm_models.FlowRun, core.FlowRunPolicy]],
         ]
     ]:
-        return cast(
-            list[
-                Union[
-                    type[
-                        BaseUniversalTransform[orm_models.FlowRun, core.FlowRunPolicy]
-                    ],
-                    type[BaseOrchestrationRule[orm_models.FlowRun, core.FlowRunPolicy]],
-                ]
-            ],
-            COMMON_GLOBAL_TRANSFORMS(),
-        ) + [
-            UpdateSubflowParentTask,
-            UpdateSubflowStateDetails,
-            IncrementFlowRunCount,
-            RemoveResumingIndicator,
-        ]
+        pass
 
 
 class GlobalTaskPolicy(BaseOrchestrationPolicy[orm_models.TaskRun, core.TaskRunPolicy]):
@@ -99,17 +74,7 @@ class GlobalTaskPolicy(BaseOrchestrationPolicy[orm_models.TaskRun, core.TaskRunP
             type[BaseOrchestrationRule[orm_models.TaskRun, core.TaskRunPolicy]],
         ]
     ]:
-        return cast(
-            list[
-                Union[
-                    type[
-                        BaseUniversalTransform[orm_models.TaskRun, core.TaskRunPolicy]
-                    ],
-                    type[BaseOrchestrationRule[orm_models.TaskRun, core.TaskRunPolicy]],
-                ]
-            ],
-            COMMON_GLOBAL_TRANSFORMS(),
-        ) + [IncrementTaskRunCount]
+        pass
 
 
 class SetRunStateType(
@@ -124,12 +89,7 @@ class SetRunStateType(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        # record the new state's type
-        if context.proposed_state is not None:
-            context.run.state_type = context.proposed_state.type
+        pass
 
 
 class SetRunStateName(
@@ -144,12 +104,7 @@ class SetRunStateName(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # record the new state's name
-            context.run.state_name = context.proposed_state.name
+        pass
 
 
 class SetStartTime(
@@ -164,14 +119,7 @@ class SetStartTime(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # if entering a running state and no start time is set...
-            if context.proposed_state.is_running() and context.run.start_time is None:
-                # set the start time
-                context.run.start_time = context.proposed_state.timestamp
+        pass
 
 
 class SetRunStateTimestamp(
@@ -186,12 +134,7 @@ class SetRunStateTimestamp(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # record the new state's timestamp
-            context.run.state_timestamp = context.proposed_state.timestamp
+        pass
 
 
 class SetEndTime(
@@ -210,26 +153,7 @@ class SetEndTime(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # if exiting a final state for a non-final state...
-            if (
-                context.initial_state
-                and context.initial_state.is_final()
-                and not context.proposed_state.is_final()
-            ):
-                # clear the end time
-                context.run.end_time = None
-
-            # if entering a final state...
-            if context.proposed_state.is_final():
-                if not context.run.end_time:
-                    # Set start_time if not set (for flows that fail before execution)
-                    if not context.run.start_time:
-                        context.run.start_time = context.proposed_state.timestamp
-                    context.run.end_time = context.proposed_state.timestamp
+        pass
 
 
 class IncrementRunTime(
@@ -244,16 +168,7 @@ class IncrementRunTime(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # if exiting a running state...
-            if context.initial_state and context.initial_state.is_running():
-                # increment the run time by the time spent in the previous state
-                context.run.total_run_time += (
-                    context.proposed_state.timestamp - context.initial_state.timestamp
-                )
+        pass
 
 
 class IncrementFlowRunCount(
@@ -266,20 +181,7 @@ class IncrementFlowRunCount(
     async def before_transition(
         self, context: OrchestrationContext[orm_models.FlowRun, core.FlowRunPolicy]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if context.proposed_state is not None:
-            # if entering a running state...
-            if context.proposed_state.is_running():
-                # do not increment the run count if resuming a paused flow
-                api_version = context.parameters.get("api-version", None)
-                if api_version is None or api_version >= Version("0.8.4"):
-                    if context.run.empirical_policy.resuming:
-                        return
-
-                # increment the run count
-                context.run.run_count += 1
+        pass
 
 
 class RemoveResumingIndicator(
@@ -292,20 +194,7 @@ class RemoveResumingIndicator(
     async def before_transition(
         self, context: OrchestrationContext[orm_models.FlowRun, core.FlowRunPolicy]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        proposed_state = context.proposed_state
-
-        api_version = context.parameters.get("api-version", None)
-        if api_version is None or api_version >= Version("0.8.4"):
-            if proposed_state is not None and (
-                proposed_state.is_running() or proposed_state.is_final()
-            ):
-                if context.run.empirical_policy.resuming:
-                    updated_policy = context.run.empirical_policy.model_dump()
-                    updated_policy["resuming"] = False
-                    context.run.empirical_policy = FlowRunPolicy(**updated_policy)
+        pass
 
 
 class IncrementTaskRunCount(TaskRunUniversalTransform):
@@ -316,15 +205,7 @@ class IncrementTaskRunCount(TaskRunUniversalTransform):
     async def before_transition(
         self, context: OrchestrationContext[orm_models.TaskRun, core.TaskRunPolicy]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        proposed_state = context.proposed_state
-
-        # if entering a running state...
-        if proposed_state is not None and proposed_state.is_running():
-            # increment the run count
-            context.run.run_count += 1
+        pass
 
 
 class SetExpectedStartTime(
@@ -342,17 +223,7 @@ class SetExpectedStartTime(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        # set expected start time if this is the first state
-        if not context.run.expected_start_time and context.proposed_state is not None:
-            if context.proposed_state.is_scheduled():
-                context.run.expected_start_time = (
-                    context.proposed_state.state_details.scheduled_time
-                )
-            else:
-                context.run.expected_start_time = context.proposed_state.timestamp
+        pass
 
 
 class SetNextScheduledStartTime(
@@ -371,18 +242,7 @@ class SetNextScheduledStartTime(
     async def before_transition(
         self, context: GenericOrchestrationContext[orm_models.Run, Any]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        # remove the next scheduled start time if exiting a scheduled state
-        if context.initial_state and context.initial_state.is_scheduled():
-            context.run.next_scheduled_start_time = None
-
-        # set next scheduled start time if entering a scheduled state
-        if context.proposed_state is not None and context.proposed_state.is_scheduled():
-            context.run.next_scheduled_start_time = (
-                context.proposed_state.state_details.scheduled_time
-            )
+        pass
 
 
 class UpdateSubflowParentTask(
@@ -395,26 +255,7 @@ class UpdateSubflowParentTask(
     async def after_transition(
         self, context: OrchestrationContext[orm_models.FlowRun, core.FlowRunPolicy]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        # only applies to flow runs with a parent task run id
-        if (
-            context.run.parent_task_run_id is not None
-            and context.validated_state is not None
-        ):
-            # avoid mutation of the flow run state
-            subflow_parent_task_state = context.validated_state.fresh_copy()
-
-            # set the task's "child flow run id" to be the subflow run id
-            subflow_parent_task_state.state_details.child_flow_run_id = context.run.id
-
-            await models.task_runs.set_task_run_state(
-                session=context.session,
-                task_run_id=context.run.parent_task_run_id,
-                state=subflow_parent_task_state,
-                force=True,
-            )
+        pass
 
 
 class UpdateSubflowStateDetails(
@@ -428,17 +269,7 @@ class UpdateSubflowStateDetails(
     async def before_transition(
         self, context: OrchestrationContext[orm_models.FlowRun, core.FlowRunPolicy]
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        # only applies to flow runs with a parent task run id
-        if (
-            context.run.parent_task_run_id is not None
-            and context.proposed_state is not None
-        ):
-            context.proposed_state.state_details.task_run_id = (
-                context.run.parent_task_run_id
-            )
+        pass
 
 
 class UpdateStateDetails(
@@ -454,14 +285,4 @@ class UpdateStateDetails(
         self,
         context: GenericOrchestrationContext,
     ) -> None:
-        if self.nullified_transition():
-            return
-
-        if isinstance(context, FlowOrchestrationContext):
-            flow_run = await context.flow_run()
-            context.proposed_state.state_details.flow_run_id = flow_run.id
-
-        elif isinstance(context, TaskOrchestrationContext):
-            task_run = await context.task_run()
-            context.proposed_state.state_details.flow_run_id = task_run.flow_run_id
-            context.proposed_state.state_details.task_run_id = task_run.id
+        pass

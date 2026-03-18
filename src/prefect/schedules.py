@@ -53,20 +53,7 @@ class Schedule:
     slug: str | None = None
 
     def __post_init__(self) -> None:
-        defined_fields = [
-            field
-            for field in ["interval", "cron", "rrule"]
-            if getattr(self, field) is not None
-        ]
-        if len(defined_fields) > 1:
-            raise ValueError(
-                f"Only one schedule type can be defined at a time. Found: {', '.join(defined_fields)}"
-            )
-
-        if self.cron is not None:
-            validate_cron_string(self.cron)
-        if self.rrule is not None:
-            validate_rrule_string(self.rrule)
+        pass
 
 
 def Cron(
@@ -113,16 +100,7 @@ def Cron(
         ```
 
     """
-    if parameters is None:
-        parameters = {}
-    return Schedule(
-        cron=cron,
-        timezone=timezone,
-        day_or=day_or,
-        active=active,
-        parameters=parameters,
-        slug=slug,
-    )
+    pass
 
 
 def Interval(
@@ -168,20 +146,7 @@ def Interval(
         Interval(60, anchor_date=datetime(2024, 1, 1))
         ```
     """
-    if isinstance(interval, (float, int)):
-        interval = datetime.timedelta(seconds=interval)
-    if anchor_date is None:
-        anchor_date = datetime.datetime.now(tz=datetime.timezone.utc)
-    if parameters is None:
-        parameters = {}
-    return Schedule(
-        interval=interval,
-        anchor_date=anchor_date,
-        timezone=timezone,
-        active=active,
-        parameters=parameters,
-        slug=slug,
-    )
+    pass
 
 
 def RRule(
@@ -220,12 +185,4 @@ def RRule(
         RRule("RRULE:FREQ=MONTHLY;INTERVAL=1;BYDAY=2FR", timezone="America/Chicago")
         ```
     """
-    if parameters is None:
-        parameters = {}
-    return Schedule(
-        rrule=rrule,
-        timezone=timezone,
-        active=active,
-        parameters=parameters,
-        slug=slug,
-    )
+    pass

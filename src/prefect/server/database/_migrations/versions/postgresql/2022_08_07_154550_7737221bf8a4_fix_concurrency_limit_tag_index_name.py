@@ -18,12 +18,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        "ALTER INDEX ix_concurrency_limit__tag RENAME TO uq_concurrency_limit__tag"
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        "ALTER INDEX uq_concurrency_limit__tag RENAME TO ix_concurrency_limit__tag"
-    )
+    pass

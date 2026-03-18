@@ -51,36 +51,7 @@ async def aacquire_concurrency_slots(
     max_retries: Optional[int] = None,
     strict: bool = False,
 ) -> list[MinimalConcurrencyLimitResponse]:
-    service = ConcurrencySlotAcquisitionService.instance(frozenset(names))
-    future = service.send((slots, mode, timeout_seconds, max_retries))
-    try:
-        response = await asyncio.wrap_future(future)
-    except TimeoutError as timeout:
-        raise AcquireConcurrencySlotTimeoutError(
-            f"Attempt to acquire concurrency slots timed out after {timeout_seconds} second(s)"
-        ) from timeout
-    except Exception as exc:
-        raise ConcurrencySlotAcquisitionError(
-            f"Unable to acquire concurrency slots on {names!r}"
-        ) from exc
-
-    retval = _response_to_minimal_concurrency_limit_response(response)
-
-    if not retval:
-        if strict:
-            raise ConcurrencySlotAcquisitionError(
-                f"Concurrency limits {names!r} must be created before acquiring slots"
-            )
-        try:
-            logger = get_run_logger()
-        except Exception:
-            pass
-        else:
-            logger.warning(
-                f"Concurrency limits {names!r} do not exist - skipping acquisition."
-            )
-
-    return retval
+    pass
 
 
 async def aacquire_concurrency_slots_with_lease(
@@ -94,67 +65,25 @@ async def aacquire_concurrency_slots_with_lease(
     holder: "Optional[ConcurrencyLeaseHolder]" = None,
     suppress_warnings: bool = False,
 ) -> ConcurrencyLimitWithLeaseResponse:
-    service = ConcurrencySlotAcquisitionWithLeaseService.instance(frozenset(names))
-    future = service.send(
-        (slots, mode, timeout_seconds, max_retries, lease_duration, strict, holder)
-    )
-    try:
-        response = await asyncio.wrap_future(future)
-    except TimeoutError as timeout:
-        raise AcquireConcurrencySlotTimeoutError(
-            f"Attempt to acquire concurrency slots timed out after {timeout_seconds} second(s)"
-        ) from timeout
-    except Exception as exc:
-        raise ConcurrencySlotAcquisitionError(
-            f"Unable to acquire concurrency slots on {names!r}"
-        ) from exc
-
-    retval = ConcurrencyLimitWithLeaseResponse.model_validate(response.json())
-
-    if not retval.limits:
-        if strict:
-            raise ConcurrencySlotAcquisitionError(
-                f"Concurrency limits {names!r} must be created before acquiring slots"
-            )
-        else:
-            try:
-                # Use a run logger if available
-                task_logger = get_run_logger()
-            except Exception:
-                task_logger = get_logger("concurrency")
-
-            log_level = logging.DEBUG if suppress_warnings else logging.WARNING
-            task_logger.log(
-                log_level,
-                f"Concurrency limits {names!r} do not exist - skipping acquisition.",
-            )
-
-    return retval
+    pass
 
 
 async def arelease_concurrency_slots(
     names: list[str], slots: int, occupancy_seconds: float
 ) -> list[MinimalConcurrencyLimitResponse]:
-    async with get_client() as client:
-        response = await client.release_concurrency_slots(
-            names=names, slots=slots, occupancy_seconds=occupancy_seconds
-        )
-        return _response_to_minimal_concurrency_limit_response(response)
+    pass
 
 
 async def arelease_concurrency_slots_with_lease(
     lease_id: UUID,
 ) -> None:
-    async with get_client() as client:
-        await client.release_concurrency_slots_with_lease(lease_id=lease_id)
+    pass
 
 
 def _response_to_minimal_concurrency_limit_response(
     response: httpx.Response,
 ) -> list[MinimalConcurrencyLimitResponse]:
-    return [
-        MinimalConcurrencyLimitResponse.model_validate(obj_) for obj_ in response.json()
-    ]
+    pass
 
 
 @asynccontextmanager
@@ -200,47 +129,4 @@ async def concurrency(
         await resource_heavy()
     ```
     """
-    if not names:
-        yield
-        return
-
-    names = names if isinstance(names, list) else [names]
-
-    response = await aacquire_concurrency_slots_with_lease(
-        names=names,
-        slots=occupy,
-        timeout_seconds=timeout_seconds,
-        max_retries=max_retries,
-        lease_duration=lease_duration,
-        strict=strict,
-        holder=holder,
-        suppress_warnings=suppress_warnings,
-    )
-
-    if not response.limits:
-        yield
-        return
-
-    emitted_events = emit_concurrency_acquisition_events(response.limits, occupy)
-
-    try:
-        async with amaintain_concurrency_lease(
-            response.lease_id,
-            lease_duration,
-            raise_on_lease_renewal_failure=strict,
-            suppress_warnings=suppress_warnings,
-        ):
-            yield
-    finally:
-        try:
-            await arelease_concurrency_slots_with_lease(
-                lease_id=response.lease_id,
-            )
-        except anyio.get_cancelled_exc_class():
-            # The task was cancelled before it could release the lease. Add the
-            # lease ID to the cleanup list so it can be released when the
-            # concurrency context is exited.
-            if ctx := ConcurrencyContext.get():
-                ctx.cleanup_lease_ids.append(response.lease_id)
-
-        emit_concurrency_release_events(response.limits, occupy, emitted_events)
+    pass

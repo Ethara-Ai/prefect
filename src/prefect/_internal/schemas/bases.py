@@ -44,13 +44,7 @@ class PrefectBaseModel(BaseModel):
         NOTE: this equality operator will only be applied if the PrefectBaseModel is
         the left-hand operand. This is a limitation of Python.
         """
-        copy_dict = self.model_dump(exclude=self._reset_fields)
-        if isinstance(other, PrefectBaseModel):
-            return copy_dict == other.model_dump(exclude=other._reset_fields)
-        if isinstance(other, BaseModel):
-            return copy_dict == other.model_dump()
-        else:
-            return copy_dict == other
+        pass
 
     @classmethod
     def model_validate_list(
@@ -61,26 +55,11 @@ class PrefectBaseModel(BaseModel):
         from_attributes: Optional[bool] = None,
         context: Optional[Any] = None,
     ) -> list[Self]:
-        return validate_list(cls, obj)
+        pass
 
     def __rich_repr__(self) -> RichReprResult:
         # Display all of the fields in the model if they differ from the default value
-        for name, field in type(self).model_fields.items():
-            value = getattr(self, name)
-
-            # Simplify the display of some common fields
-            if field.annotation == UUID and value:
-                value = str(value)
-            elif (
-                isinstance(field.annotation, datetime.datetime)
-                and name == "timestamp"
-                and value
-            ):
-                value = value.isoformat()
-            elif isinstance(field.annotation, datetime.datetime) and value:
-                value = human_friendly_diff(value)
-
-            yield name, value, field.get_default()
+        pass
 
     def reset_fields(self: Self) -> Self:
         """
@@ -89,14 +68,7 @@ class PrefectBaseModel(BaseModel):
         Returns:
             PrefectBaseModel: A new instance of the model with the reset fields.
         """
-        return self.model_copy(
-            update={
-                field: type(self)
-                .model_fields[field]
-                .get_default(call_default_factory=True)
-                for field in self._reset_fields
-            }
-        )
+        pass
 
 
 class IDBaseModel(PrefectBaseModel):

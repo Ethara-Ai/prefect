@@ -81,12 +81,4 @@ class RunnerSettings(PrefectBaseSettings):
     @property
     def heartbeat_frequency(self) -> Optional[int]:
         """Deprecated: Use flows.heartbeat_frequency instead."""
-        from prefect.settings.context import get_current_settings
-
-        warnings.warn(
-            "`runner.heartbeat_frequency` has been moved to `flows.heartbeat_frequency`. "
-            "Use `PREFECT_FLOWS_HEARTBEAT_FREQUENCY` instead of `PREFECT_RUNNER_HEARTBEAT_FREQUENCY`.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return get_current_settings().flows.heartbeat_frequency
+        pass

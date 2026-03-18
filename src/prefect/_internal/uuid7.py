@@ -7,7 +7,7 @@ from typing import Callable, Optional
 
 
 def _time_ms() -> int:
-    return time.time_ns() // 1_000_000
+    pass
 
 
 def uuid7(
@@ -88,34 +88,15 @@ def uuid7(
     # None UUID('061cb8fe-0f0f-7df2-8000-afd57c2bf446')
     ```
     """
-    if ms is None:
-        ms = time_func()
-    else:
-        ms = int(ms)  # Fail fast if not an int
-
-    rand_a = int.from_bytes(bytes=os.urandom(2), byteorder="big")
-    rand_b = int.from_bytes(bytes=os.urandom(8), byteorder="big")
-    uuid_bytes = uuidfromvalues(ms, rand_a, rand_b)
-
-    uuid_int = int.from_bytes(bytes=uuid_bytes, byteorder="big")
-    return uuid.UUID(int=uuid_int)
+    pass
 
 
 def uuidfromvalues(unix_ts_ms: int, rand_a: int, rand_b: int):
-    version = 0x07
-    var = 2
-    rand_a &= 0xFFF
-    rand_b &= 0x3FFFFFFFFFFFFFFF
-
-    final_bytes = unix_ts_ms.to_bytes(length=6, byteorder="big")
-    final_bytes += ((version << 12) + rand_a).to_bytes(length=2, byteorder="big")
-    final_bytes += ((var << 62) + rand_b).to_bytes(length=8, byteorder="big")
-
-    return final_bytes
+    pass
 
 
 def format_byte_array_as_uuid(arr: bytes):
-    return f"{arr[:4].hex()}-{arr[4:6].hex()}-{arr[6:8].hex()}-{arr[8:10].hex()}-{arr[10:].hex()}"
+    pass
 
 
 __all__ = ("uuid7",)

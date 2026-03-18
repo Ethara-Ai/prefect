@@ -32,8 +32,7 @@ def set_working_directory(directory: str) -> dict[str, str]:
         dict: a dictionary containing a `directory` key of the
             absolute path of the directory that was set
     """
-    os.chdir(directory)
-    return dict(directory=os.getcwd())
+    pass
 
 
 @retry_async_fn(
@@ -44,7 +43,7 @@ def set_working_directory(directory: str) -> dict[str, str]:
     operation_name="git_clone",
 )
 async def _pull_git_repository_with_retries(repo: GitRepository):
-    await repo.pull_code()
+    pass
 
 
 async def agit_clone(
@@ -78,26 +77,7 @@ async def agit_clone(
     Raises:
         subprocess.CalledProcessError: if the git clone command fails for any reason
     """
-    if access_token and credentials:
-        raise ValueError(
-            "Please provide either an access token or credentials but not both."
-        )
-
-    _credentials = {"access_token": access_token} if access_token else credentials
-
-    storage = GitRepository(
-        url=repository,
-        credentials=_credentials,
-        branch=branch,
-        commit_sha=commit_sha,
-        include_submodules=include_submodules,
-        directories=directories,
-        name=clone_directory_name,
-    )
-
-    await _pull_git_repository_with_retries(storage)
-
-    return dict(directory=str(storage.destination.relative_to(Path.cwd())))
+    pass
 
 
 @async_dispatch(agit_clone)
@@ -201,26 +181,7 @@ def git_clone(
                 clone_directory_name: my-custom-name
         ```
     """
-    if access_token and credentials:
-        raise ValueError(
-            "Please provide either an access token or credentials but not both."
-        )
-
-    _credentials = {"access_token": access_token} if access_token else credentials
-
-    storage = GitRepository(
-        url=repository,
-        credentials=_credentials,
-        branch=branch,
-        commit_sha=commit_sha,
-        include_submodules=include_submodules,
-        directories=directories,
-        name=clone_directory_name,
-    )
-
-    run_coro_as_sync(_pull_git_repository_with_retries(storage))
-
-    return dict(directory=str(storage.destination.relative_to(Path.cwd())))
+    pass
 
 
 async def pull_from_remote_storage(url: str, **settings: Any) -> dict[str, Any]:
@@ -256,13 +217,7 @@ async def pull_from_remote_storage(url: str, **settings: Any) -> dict[str, Any]:
                 secret: {{ prefect.blocks.secret.my-aws-secret-key }}}
         ```
     """
-    storage = RemoteStorage(url, **settings)
-
-    await storage.pull_code()
-
-    directory = str(storage.destination.relative_to(Path.cwd()))
-    deployment_logger.info(f"Pulled code from {url!r} into {directory!r}")
-    return {"directory": directory}
+    pass
 
 
 async def pull_with_block(
@@ -275,31 +230,4 @@ async def pull_with_block(
         block_document_name: The name of the block document to use
         block_type_slug: The slug of the type of block to use
     """
-    from prefect.blocks.core import Block
-
-    full_slug = f"{block_type_slug}/{block_document_name}"
-    try:
-        block = await Block.aload(full_slug)
-    except Exception:
-        deployment_logger.exception(
-            "Failed to load storage block with slug %s."
-            " Verify the block exists and you have access to it.",
-            full_slug,
-        )
-        raise
-
-    try:
-        storage = BlockStorageAdapter(block)
-    except Exception:
-        deployment_logger.exception(
-            "Unable to create storage adapter for block '%s'", full_slug
-        )
-        raise
-
-    await storage.pull_code()
-
-    directory = str(storage.destination.relative_to(Path.cwd()))
-    deployment_logger.info(
-        "Pulled code using block '%s' into '%s'", full_slug, directory
-    )
-    return {"directory": directory}
+    pass

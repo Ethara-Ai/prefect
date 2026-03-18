@@ -17,18 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        "UPDATE concurrency_limit_v2 SET slot_decay_per_second = 0.0 WHERE"
-        " slot_decay_per_second is null"
-    )
-    with op.batch_alter_table("concurrency_limit_v2", schema=None) as batch_op:
-        batch_op.alter_column(
-            "slot_decay_per_second", existing_type=sa.FLOAT(), nullable=False
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("concurrency_limit_v2", schema=None) as batch_op:
-        batch_op.alter_column(
-            "slot_decay_per_second", existing_type=sa.FLOAT(), nullable=True
-        )
+    pass

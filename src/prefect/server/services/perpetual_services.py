@@ -59,19 +59,7 @@ def perpetual_service(
         async def schedule_deployments(...) -> None:
             ...
     """
-
-    def decorator(func: F) -> F:
-        _PERPETUAL_SERVICES.append(
-            PerpetualServiceConfig(
-                function=func,
-                enabled_getter=enabled_getter,
-                run_in_ephemeral=run_in_ephemeral,
-                run_in_webserver=run_in_webserver,
-            )
-        )
-        return func
-
-    return decorator
+    pass
 
 
 def get_perpetual_services(
@@ -88,18 +76,7 @@ def get_perpetual_services(
     Returns:
         List of perpetual service configurations to run.
     """
-    services = []
-    for config in _PERPETUAL_SERVICES:
-        if webserver_only:
-            if not config.run_in_webserver:
-                continue
-        elif ephemeral:
-            if not config.run_in_ephemeral:
-                continue
-
-        services.append(config)
-
-    return services
+    pass
 
 
 def get_enabled_perpetual_services(
@@ -116,16 +93,7 @@ def get_enabled_perpetual_services(
     Returns:
         List of enabled perpetual service configurations.
     """
-    services = []
-    for config in get_perpetual_services(ephemeral, webserver_only):
-        if config.enabled_getter():
-            services.append(config)
-        else:
-            logger.debug(
-                f"Skipping disabled perpetual service: {config.function.__name__}"
-            )
-
-    return services
+    pass
 
 
 async def register_and_schedule_perpetual_services(
@@ -143,28 +111,4 @@ async def register_and_schedule_perpetual_services(
         ephemeral: If True, only register services for ephemeral mode.
         webserver_only: If True, only register services for webserver mode.
     """
-    all_services = get_perpetual_services(ephemeral, webserver_only)
-    enabled_services = get_enabled_perpetual_services(ephemeral, webserver_only)
-
-    for config in enabled_services:
-        docket.register(config.function)
-        logger.debug(f"Registered perpetual service: {config.function.__name__}")
-
-    for config in enabled_services:
-        perpetual = get_single_dependency_parameter_of_type(config.function, Perpetual)
-        if perpetual is None:
-            logger.warning(
-                f"Perpetual service {config.function.__name__} has no Perpetual "
-                "dependency - skipping scheduling"
-            )
-            continue
-
-        logger.info(f"Scheduling perpetual service: {config.function.__name__}")
-        await docket.add(config.function, key=config.function.__name__)()
-
-    total = len(all_services)
-    enabled = len(enabled_services)
-    disabled = total - enabled
-    logger.info(
-        f"Perpetual services: {enabled} enabled, {disabled} disabled, {total} total"
-    )
+    pass

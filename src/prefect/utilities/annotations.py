@@ -19,24 +19,22 @@ class BaseAnnotation(tuple[T]):
     __slots__ = ()
 
     def __new__(cls, value: T) -> Self:
-        return super().__new__(cls, (value,))
+        pass
 
     # use itemgetter to minimise overhead, just like namedtuple generated code would
     value: T = cast(T, property(itemgetter(0)))
 
     def unwrap(self) -> T:
-        return self[0]
+        pass
 
     def rewrap(self, value: T) -> Self:
-        return type(self)(value)
+        pass
 
     def __eq__(self, other: Any) -> bool:
-        if type(self) is not type(other):
-            return False
-        return super().__eq__(other)
+        pass
 
     def __repr__(self) -> str:
-        return f"{type(self).__name__}({self[0]!r})"
+        pass
 
 
 class unmapped(BaseAnnotation[T]):
@@ -49,7 +47,7 @@ class unmapped(BaseAnnotation[T]):
 
     def __getitem__(self, _: object) -> T:  # type: ignore[override]  # pyright: ignore[reportIncompatibleMethodOverride]
         # Internally, this acts as an infinite array where all items are the same value
-        return super().__getitem__(0)
+        pass
 
 
 class allow_failure(BaseAnnotation[T]):
@@ -92,7 +90,7 @@ class quote(BaseAnnotation[T]):
     """
 
     def unquote(self) -> T:
-        return self.unwrap()
+        pass
 
 
 class opaque(BaseAnnotation[T]):
@@ -138,12 +136,7 @@ class opaque(BaseAnnotation[T]):
 # Backwards compatibility stub for `Quote` class
 class Quote(quote[T]):
     def __new__(cls, expr: T) -> Self:
-        warnings.warn(
-            "Use of `Quote` is deprecated. Use `quote` instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return super().__new__(cls, expr)
+        pass
 
 
 class NotSet:
@@ -170,24 +163,14 @@ class freeze(BaseAnnotation[T]):
     """
 
     def __new__(cls, value: T) -> Self:
-        try:
-            to_json(value)
-        except Exception:
-            raise ValueError("Value must be JSON serializable")
-        return super().__new__(cls, value)
+        pass
 
     def unfreeze(self) -> T:
         """Return the unwrapped value."""
-        return self.unwrap()
+        pass
 
     @classmethod
     def __get_pydantic_core_schema__(
         cls, source: type[Any], handler: GetCoreSchemaHandler
     ) -> core_schema.CoreSchema:
-        return core_schema.no_info_after_validator_function(
-            cls,  # Use the class itself as the validator
-            core_schema.any_schema(),
-            serialization=core_schema.plain_serializer_function_ser_schema(
-                lambda x: x.unfreeze()  # Serialize by unwrapping the value
-            ),
-        )
+        pass

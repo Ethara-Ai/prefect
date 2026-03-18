@@ -56,7 +56,7 @@ class ResultRecordMetadata(BaseModel):
         Returns:
             bytes: the serialized metadata
         """
-        return self.model_dump_json(serialize_as_any=True).encode()
+        pass
 
     @classmethod
     def load_bytes(cls, data: bytes) -> "ResultRecordMetadata":
@@ -69,18 +69,10 @@ class ResultRecordMetadata(BaseModel):
         Returns:
             ResultRecordMetadata: the deserialized metadata
         """
-        return cls.model_validate_json(data)
+        pass
 
     def __eq__(self, other: Any) -> bool:
-        if not isinstance(other, ResultRecordMetadata):
-            return False
-        return (
-            self.storage_key == other.storage_key
-            and self.expiration == other.expiration
-            and self.serializer == other.serializer
-            and self.prefect_version == other.prefect_version
-            and self.storage_block_id == other.storage_block_id
-        )
+        pass
 
 
 class ResultRecord(BaseModel, Generic[R]):
@@ -93,76 +85,22 @@ class ResultRecord(BaseModel, Generic[R]):
 
     @property
     def expiration(self) -> DateTime | None:
-        return self.metadata.expiration
+        pass
 
     @property
     def serializer(self) -> Serializer:
-        return self.metadata.serializer
+        pass
 
     def serialize_result(self) -> bytes:
-        try:
-            data = self.serializer.dumps(self.result)
-        except Exception as exc:
-            extra_info = (
-                'You can try a different serializer (e.g. result_serializer="json") '
-                "or disabling persistence (persist_result=False) for this flow or task."
-            )
-            # check if this is a known issue with cloudpickle and pydantic
-            # and add extra information to help the user recover
-
-            if (
-                isinstance(exc, TypeError)
-                and isinstance(self.result, BaseModel)
-                and str(exc).startswith("cannot pickle")
-            ):
-                try:
-                    from IPython.core.getipython import get_ipython
-
-                    if get_ipython() is not None:
-                        extra_info = inspect.cleandoc(
-                            """
-                            This is a known issue in Pydantic that prevents
-                            locally-defined (non-imported) models from being
-                            serialized by cloudpickle in IPython/Jupyter
-                            environments. Please see
-                            https://github.com/pydantic/pydantic/issues/8232 for
-                            more information. To fix the issue, either: (1) move
-                            your Pydantic class definition to an importable
-                            location, (2) use the JSON serializer for your flow
-                            or task (`result_serializer="json"`), or (3)
-                            disable result persistence for your flow or task
-                            (`persist_result=False`).
-                            """
-                        ).replace("\n", " ")
-                except ImportError:
-                    pass
-            raise SerializationError(
-                f"Failed to serialize object of type {type(self.result).__name__!r} with "
-                f"serializer {self.serializer.type!r}. {extra_info}"
-            ) from exc
-
-        return data
+        pass
 
     @model_validator(mode="before")
     @classmethod
     def coerce_old_format(cls, value: dict[str, Any] | Any) -> dict[str, Any]:
-        if isinstance(value, dict):
-            if TYPE_CHECKING:  # TODO: # isintance doesn't accept generic parameters
-                value = cast(dict[str, Any], value)
-            if "data" in value:
-                value["result"] = value.pop("data")
-            if "metadata" not in value:
-                value["metadata"] = {}
-            if "expiration" in value:
-                value["metadata"]["expiration"] = value.pop("expiration")
-            if "serializer" in value:
-                value["metadata"]["serializer"] = value.pop("serializer")
-            if "prefect_version" in value:
-                value["metadata"]["prefect_version"] = value.pop("prefect_version")
-        return value
+        pass
 
     def serialize_metadata(self) -> bytes:
-        return self.metadata.dump_bytes()
+        pass
 
     def serialize(
         self,
@@ -174,11 +112,7 @@ class ResultRecord(BaseModel, Generic[R]):
             bytes: the serialized record
 
         """
-        return (
-            self.model_copy(update={"result": self.serialize_result()})
-            .model_dump_json(serialize_as_any=True)
-            .encode()
-        )
+        pass
 
     @classmethod
     def deserialize(
@@ -195,22 +129,7 @@ class ResultRecord(BaseModel, Generic[R]):
         Returns:
             ResultRecord: the deserialized record
         """
-        try:
-            instance = cls.model_validate_json(data)
-        except ValidationError:
-            if backup_serializer is None:
-                raise
-            else:
-                result = backup_serializer.loads(data)
-                return cls(
-                    metadata=ResultRecordMetadata(serializer=backup_serializer),
-                    result=result,
-                )
-        if isinstance(instance.result, bytes):
-            instance.result = instance.serializer.loads(instance.result)
-        elif isinstance(instance.result, str):
-            instance.result = instance.serializer.loads(instance.result.encode())
-        return instance
+        pass
 
     @classmethod
     def deserialize_from_result_and_metadata(
@@ -226,15 +145,7 @@ class ResultRecord(BaseModel, Generic[R]):
         Returns:
             ResultRecord: the deserialized record
         """
-        result_record_metadata = ResultRecordMetadata.load_bytes(metadata)
-        return cls(
-            metadata=result_record_metadata,
-            result=result_record_metadata.serializer.loads(result),
-        )
+        pass
 
     def __eq__(self, other: Any | "ResultRecord[Any]") -> bool:
-        if not isinstance(other, ResultRecord):
-            return False
-        return self.model_dump(include={"metadata", "result"}) == other.model_dump(
-            include={"metadata", "result"}
-        )
+        pass

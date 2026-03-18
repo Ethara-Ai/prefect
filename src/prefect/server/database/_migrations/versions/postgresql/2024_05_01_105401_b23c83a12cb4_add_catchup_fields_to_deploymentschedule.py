@@ -17,20 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment_schedule", sa.Column("max_active_runs", sa.Integer(), nullable=True)
-    )
-    op.add_column(
-        "deployment_schedule",
-        sa.Column("max_scheduled_runs", sa.Integer(), nullable=True),
-    )
-    op.add_column(
-        "deployment_schedule",
-        sa.Column("catchup", sa.Boolean(), server_default="0", nullable=False),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment_schedule", "catchup")
-    op.drop_column("deployment_schedule", "max_scheduled_runs")
-    op.drop_column("deployment_schedule", "max_active_runs")
+    pass

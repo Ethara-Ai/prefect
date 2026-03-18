@@ -38,19 +38,12 @@ def _reduce_model(self: BaseModel) -> tuple[Any, ...]:
     Keyword arguments can provide additional settings to the `json` call. Since
     `__reduce__` takes no arguments, these are set on the `__reduce_kwargs__` attr.
     """
-    return (
-        _unreduce_model,
-        (
-            to_qualified_name(type(self)),
-            self.model_dump_json(**getattr(self, "__reduce_kwargs__", {})),
-        ),
-    )
+    pass
 
 
 def _unreduce_model(model_name: str, json: str) -> Any:
     """Helper for restoring model after serialization"""
-    model = from_qualified_name(model_name)
-    return model.model_validate_json(json)
+    pass
 
 
 @overload
@@ -81,15 +74,7 @@ def add_cloudpickle_reduction(
 
     See related issue at https://github.com/cloudpipe/cloudpickle/issues/408
     """
-    if __model_cls:
-        __model_cls.__reduce__ = _reduce_model
-        setattr(__model_cls, "__reduce_kwargs__", kwargs)
-        return __model_cls
-
-    def reducer_with_kwargs(__model_cls: type[M]) -> type[M]:
-        return add_cloudpickle_reduction(__model_cls, **kwargs)
-
-    return reducer_with_kwargs
+    pass
 
 
 def get_class_fields_only(model: type[BaseModel]) -> set[str]:
@@ -97,16 +82,7 @@ def get_class_fields_only(model: type[BaseModel]) -> set[str]:
     Gets all the field names defined on the model class but not any parent classes.
     Any fields that are on the parent but redefined on the subclass are included.
     """
-    subclass_class_fields = set(model.__annotations__.keys())
-    parent_class_fields: set[str] = set()
-
-    for base in model.__class__.__bases__:
-        if issubclass(base, BaseModel):
-            parent_class_fields.update(base.__annotations__.keys())
-
-    return (subclass_class_fields - parent_class_fields) | (
-        subclass_class_fields & parent_class_fields
-    )
+    pass
 
 
 def add_type_dispatch(model_cls: type[M]) -> type[M]:
@@ -130,71 +106,7 @@ def add_type_dispatch(model_cls: type[M]) -> type[M]:
     to the model and the dispatch key can be tracked separately, the lower level
     utilities in `prefect.utilities.dispatch` should be used directly.
     """
-    defines_dispatch_key = hasattr(
-        model_cls, "__dispatch_key__"
-    ) or "__dispatch_key__" in getattr(model_cls, "__annotations__", {})
-
-    defines_type_field = "type" in model_cls.model_fields
-
-    if not defines_dispatch_key and not defines_type_field:
-        raise ValueError(
-            f"Model class {model_cls.__name__!r} does not define a `__dispatch_key__` "
-            "or a type field. One of these is required for dispatch."
-        )
-
-    elif not defines_dispatch_key and defines_type_field:
-        field_type_annotation = model_cls.model_fields["type"].annotation
-        if field_type_annotation is not str and field_type_annotation is not None:
-            raise TypeError(
-                f"Model class {model_cls.__name__!r} defines a 'type' field with "
-                f"type {field_type_annotation.__name__!r} but it must be 'str'."
-            )
-
-        # Set the dispatch key to retrieve the value from the type field
-        @classmethod
-        def dispatch_key_from_type_field(cls: type[M]) -> str:
-            return cls.model_fields["type"].default
-
-        setattr(model_cls, "__dispatch_key__", dispatch_key_from_type_field)
-
-    else:
-        raise ValueError(
-            f"Model class {model_cls.__name__!r} defines a `__dispatch_key__` "
-            "and a type field. Only one of these may be defined for dispatch."
-        )
-
-    cls_init = model_cls.__init__
-    cls_new = model_cls.__new__
-
-    def __init__(__pydantic_self__: M, **data: Any) -> None:
-        type_string = (
-            get_dispatch_key(__pydantic_self__)
-            if type(__pydantic_self__) is not model_cls
-            else "__base__"
-        )
-        data.setdefault("type", type_string)
-        cls_init(__pydantic_self__, **data)
-
-    def __new__(cls: type[M], **kwargs: Any) -> M:
-        if "type" in kwargs:
-            try:
-                subcls = lookup_type(cls, dispatch_key=kwargs["type"])
-            except KeyError as exc:
-                raise ValidationError.from_exception_data(
-                    title=cls.__name__,
-                    line_errors=[{"type": str(exc), "input": kwargs["type"]}],
-                    input_type="python",
-                )
-            return cls_new(subcls)
-        else:
-            return cls_new(cls)
-
-    model_cls.__init__ = __init__
-    model_cls.__new__ = __new__
-
-    register_base_type(model_cls)
-
-    return model_cls
+    pass
 
 
 class PartialModel(Generic[M]):
@@ -223,59 +135,29 @@ class PartialModel(Generic[M]):
     """
 
     def __init__(self, __model_cls: type[M], **kwargs: Any) -> None:
-        self.fields = kwargs
-        # Set fields first to avoid issues if `fields` is also set on the `model_cls`
-        # in our custom `setattr` implementation.
-        self.model_cls = __model_cls
-
-        for name in kwargs.keys():
-            self.raise_if_not_in_model(name)
+        pass
 
     def finalize(self, **kwargs: Any) -> M:
-        for name in kwargs.keys():
-            self.raise_if_already_set(name)
-            self.raise_if_not_in_model(name)
-        return self.model_cls(**self.fields, **kwargs)
+        pass
 
     def raise_if_already_set(self, name: str) -> None:
-        if name in self.fields:
-            raise ValueError(f"Field {name!r} has already been set.")
+        pass
 
     def raise_if_not_in_model(self, name: str) -> None:
-        if name not in self.model_cls.model_fields:
-            raise ValueError(f"Field {name!r} is not present in the model.")
+        pass
 
     def __setattr__(self, __name: str, __value: Any) -> None:
-        if __name in {"fields", "model_cls"}:
-            return super().__setattr__(__name, __value)
-
-        self.raise_if_already_set(__name)
-        self.raise_if_not_in_model(__name)
-        self.fields[__name] = __value
+        pass
 
     def __repr__(self) -> str:
-        dsp_fields = ", ".join(
-            f"{key}={repr(value)}" for key, value in self.fields.items()
-        )
-        return f"PartialModel(cls={self.model_cls.__name__}, {dsp_fields})"
+        pass
 
 
 def custom_pydantic_encoder(
     type_encoders: dict[Any, Callable[[type[Any]], Any]], obj: Any
 ) -> Any:
     # Check the class type and its superclasses for a matching encoder
-    for base in obj.__class__.__mro__[:-1]:
-        try:
-            encoder = type_encoders[base]
-        except KeyError:
-            continue
-
-        return encoder(obj)
-    else:  # We have exited the for loop without finding a suitable encoder
-        if isinstance(obj, BaseModel):
-            return obj.model_dump(mode="json")
-        else:
-            return to_jsonable_python(obj)
+    pass
 
 
 def parse_obj_as(
@@ -328,60 +210,15 @@ def parse_obj_as(
         ```
 
     """
-    adapter = TypeAdapter(type_)
-
-    origin: Optional[Any] = get_origin(type_)
-    if origin is list and isinstance(data, dict):
-        values_dict: dict[Any, Any] = data
-        data = next(iter(values_dict.values()))
-
-    parser: Callable[[Any], T] = getattr(adapter, f"validate_{mode}")
-
-    return parser(data)
+    pass
 
 
 def handle_secret_render(value: object, context: dict[str, Any]) -> object:
-    if hasattr(value, "get_secret_value"):
-        return (
-            cast(Secret[object], value).get_secret_value()
-            if context.get("include_secrets", False)
-            else obfuscate(value)
-        )
-    elif isinstance(value, BaseModel):
-        # Pass the serialization mode if available in context
-        mode = context.get("serialization_mode", "python")
-        if mode == "json":
-            # For JSON mode with nested models, we need to recursively process fields
-            # because regular Pydantic models don't understand include_secrets
-
-            json_data = value.model_dump(mode="json")
-            for field_name in type(value).model_fields:
-                field_value = getattr(value, field_name)
-                json_data[field_name] = visit_collection(
-                    expr=field_value,
-                    visit_fn=partial(handle_secret_render, context=context),
-                    return_data=True,
-                )
-            return json_data
-        else:
-            return value.model_dump(context=context)
-    return value
+    pass
 
 
 def __getattr__(name: str) -> Any:
     """
     Handles imports from this module that are deprecated.
     """
-
-    if name == "JsonPatch":
-        warnings.warn(
-            "JsonPatch is deprecated and will be removed after March 2025. "
-            "Please use `JsonPatch` from the `jsonpatch` package instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        from ._deprecated import JsonPatch
-
-        return JsonPatch
-    else:
-        raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
+    pass

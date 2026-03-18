@@ -30,41 +30,22 @@ class MigratableVariable(MigratableResource[Variable]):
 
     @property
     def source_id(self) -> uuid.UUID:
-        return self.source_variable.id
+        pass
 
     @property
     def destination_id(self) -> uuid.UUID | None:
-        return self.destination_variable.id if self.destination_variable else None
+        pass
 
     @classmethod
     async def construct(cls, obj: Variable) -> Self:
-        if obj.id in cls._instances:
-            return cls._instances[obj.id]
-        instance = cls(obj)
-        cls._instances[obj.id] = instance
-        return instance
+        pass
 
     @classmethod
     async def get_instance(cls, id: uuid.UUID) -> "MigratableResource[Variable] | None":
-        if id in cls._instances:
-            return cls._instances[id]
-        return None
+        pass
 
     async def get_dependencies(self) -> "list[MigratableProtocol]":
-        return []
+        pass
 
     async def migrate(self) -> None:
-        async with get_client() as client:
-            try:
-                self.destination_variable = await client.create_variable(
-                    variable=VariableCreate(
-                        name=self.source_variable.name,
-                        value=self.source_variable.value,
-                        tags=self.source_variable.tags,
-                    ),
-                )
-            except ObjectAlreadyExists:
-                self.destination_variable = await client.read_variable_by_name(
-                    self.source_variable.name
-                )
-                raise TransferSkipped("Already exists")
+        pass

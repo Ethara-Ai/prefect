@@ -59,14 +59,7 @@ def determine_placeholder_type(name: str) -> PlaceholderType:
     Returns:
         The type of the placeholder
     """
-    if name.startswith(BLOCK_DOCUMENT_PLACEHOLDER_PREFIX):
-        return PlaceholderType.BLOCK_DOCUMENT
-    elif name.startswith(VARIABLE_PLACEHOLDER_PREFIX):
-        return PlaceholderType.VARIABLE
-    elif name.startswith(ENV_VAR_PLACEHOLDER_PREFIX):
-        return PlaceholderType.ENV_VAR
-    else:
-        return PlaceholderType.STANDARD
+    pass
 
 
 def find_placeholders(template: T) -> set[Placeholder]:
@@ -79,21 +72,7 @@ def find_placeholders(template: T) -> set[Placeholder]:
     Returns:
         A set of all placeholders in the template
     """
-    seed: set[Placeholder] = set()
-    if isinstance(template, (int, float, bool)):
-        return seed
-    if isinstance(template, str):
-        result = PLACEHOLDER_CAPTURE_REGEX.findall(template)
-        return {
-            Placeholder(full_match, name, determine_placeholder_type(name))
-            for full_match, name in result
-        }
-    elif isinstance(template, dict):
-        return seed.union(*[find_placeholders(value) for value in template.values()])
-    elif isinstance(template, list):
-        return seed.union(*[find_placeholders(item) for item in template])
-    else:
-        raise ValueError(f"Unexpected type: {type(template)}")
+    pass
 
 
 @overload
@@ -163,92 +142,7 @@ def apply_values(
     Returns:
         The template with the values applied
     """
-    if template in (NotSet, None) or isinstance(template, (int, float)):
-        return template
-    if isinstance(template, str):
-        placeholders = find_placeholders(template)
-        if not placeholders:
-            # If there are no values, we can just use the template
-            return template
-
-        # Filter out placeholders that match skip_prefixes
-        if skip_prefixes:
-            placeholders = {
-                p
-                for p in placeholders
-                if not any(p.name.startswith(prefix) for prefix in skip_prefixes)
-            }
-            if not placeholders:
-                return template
-
-        if (
-            len(placeholders) == 1
-            and list(placeholders)[0].full_match == template
-            and list(placeholders)[0].type is PlaceholderType.STANDARD
-        ):
-            # If there is only one variable with no surrounding text,
-            # we can replace it. If there is no variable value, we
-            # return NotSet to indicate that the value should not be included.
-            value = get_from_dict(values, list(placeholders)[0].name, NotSet)
-            if value is NotSet and warn_on_notset:
-                logger.warning(
-                    f"Value for placeholder {list(placeholders)[0].name!r} not found in provided values. Please ensure that "
-                    "the placeholder is spelled correctly and that the corresponding value is provided.",
-                )
-            return value
-        else:
-            for full_match, name, placeholder_type in placeholders:
-                if placeholder_type is PlaceholderType.STANDARD:
-                    value = get_from_dict(values, name, NotSet)
-                elif placeholder_type is PlaceholderType.ENV_VAR:
-                    name = name.lstrip(ENV_VAR_PLACEHOLDER_PREFIX)
-                    value = os.environ.get(name, NotSet)
-                else:
-                    continue
-
-                if value is NotSet:
-                    if warn_on_notset:
-                        logger.warning(
-                            f"Value for placeholder {full_match!r} not found in provided values. Please ensure that "
-                            "the placeholder is spelled correctly and that the corresponding value is provided.",
-                        )
-                    if remove_notset:
-                        template = template.replace(full_match, "")
-                else:
-                    template = template.replace(full_match, str(value))
-
-            return template
-    elif isinstance(template, dict):
-        updated_template: dict[str, Any] = {}
-        for key, value in template.items():
-            updated_value = apply_values(
-                value,
-                values,
-                remove_notset=remove_notset,
-                warn_on_notset=warn_on_notset,
-                skip_prefixes=skip_prefixes,
-            )
-            if updated_value is not NotSet:
-                updated_template[key] = updated_value
-            elif not remove_notset:
-                updated_template[key] = value
-
-        return cast(T, updated_template)
-    elif isinstance(template, list):
-        updated_list: list[Any] = []
-        for value in template:
-            updated_value = apply_values(
-                value,
-                values,
-                remove_notset=remove_notset,
-                warn_on_notset=warn_on_notset,
-                skip_prefixes=skip_prefixes,
-            )
-            if updated_value is not NotSet:
-                updated_list.append(updated_value)
-        return cast(T, updated_list)
-    else:
-        raise ValueError(f"Unexpected template type {type(template).__name__!r}")
+    pass
 
 
 @inject_client
@@ -321,83 +215,7 @@ async def resolve_block_document_references(
     Returns:
         The template with block documents resolved
     """
-    if TYPE_CHECKING:
-        # The @inject_client decorator takes care of providing the client, but
-        # the function signature must mark it as optional to callers.
-        assert client is not None
-
-    if isinstance(template, dict):
-        block_document_id = template.get("$ref", {}).get("block_document_id")
-        if block_document_id:
-            block_document = await client.read_block_document(block_document_id)
-            return block_document.data
-        updated_template: dict[str, Any] = {}
-        for key, value in template.items():
-            updated_value = await resolve_block_document_references(
-                value, value_transformer=value_transformer, client=client
-            )
-            updated_template[key] = updated_value
-        return updated_template
-    elif isinstance(template, list):
-        return [
-            await resolve_block_document_references(
-                item, value_transformer=value_transformer, client=client
-            )
-            for item in template
-        ]
-    elif isinstance(template, str):
-        placeholders = find_placeholders(template)
-        has_block_document_placeholder = any(
-            placeholder.type is PlaceholderType.BLOCK_DOCUMENT
-            for placeholder in placeholders
-        )
-        if not (placeholders and has_block_document_placeholder):
-            return template
-        elif (
-            len(placeholders) == 1
-            and list(placeholders)[0].full_match == template
-            and list(placeholders)[0].type is PlaceholderType.BLOCK_DOCUMENT
-        ):
-            # value_keypath will be a list containing a dot path if additional
-            # attributes are accessed and an empty list otherwise.
-            [placeholder] = placeholders
-            parts = placeholder.name.replace(
-                BLOCK_DOCUMENT_PLACEHOLDER_PREFIX, ""
-            ).split(".", 2)
-            block_type_slug, block_document_name, *value_keypath = parts
-            block_document = await client.read_block_document_by_name(
-                name=block_document_name, block_type_slug=block_type_slug
-            )
-            data = block_document.data
-            value: Union[T, dict[str, Any]] = data
-
-            # resolving system blocks to their data for backwards compatibility
-            if len(data) == 1 and "value" in data:
-                # only resolve the value if the keypath is not already pointing to "value"
-                if not (value_keypath and value_keypath[0].startswith("value")):
-                    data = value = value["value"]
-
-            # resolving keypath/block attributes
-            if value_keypath:
-                from_dict: Any = get_from_dict(data, value_keypath[0], default=NotSet)
-                if from_dict is NotSet:
-                    raise ValueError(
-                        f"Invalid template: {template!r}. Could not resolve the"
-                        " keypath in the block document data."
-                    )
-                value = from_dict
-
-            if value_transformer:
-                value = value_transformer(placeholder.full_match, value)
-
-            return value
-        else:
-            raise ValueError(
-                f"Invalid template: {template!r}. Only a single block placeholder is"
-                " allowed in a string and no surrounding text is allowed."
-            )
-
-    return template
+    pass
 
 
 @inject_client
@@ -416,48 +234,4 @@ async def resolve_variables(template: T, client: Optional["PrefectClient"] = Non
     Returns:
         The template with variables resolved
     """
-    if TYPE_CHECKING:
-        # The @inject_client decorator takes care of providing the client, but
-        # the function signature must mark it as optional to callers.
-        assert client is not None
-
-    if isinstance(template, str):
-        placeholders = find_placeholders(template)
-        has_variable_placeholder = any(
-            placeholder.type is PlaceholderType.VARIABLE for placeholder in placeholders
-        )
-        if not placeholders or not has_variable_placeholder:
-            # If there are no values, we can just use the template
-            return template
-        elif (
-            len(placeholders) == 1
-            and list(placeholders)[0].full_match == template
-            and list(placeholders)[0].type is PlaceholderType.VARIABLE
-        ):
-            variable_name = list(placeholders)[0].name.replace(
-                VARIABLE_PLACEHOLDER_PREFIX, ""
-            )
-            variable = await client.read_variable_by_name(name=variable_name)
-            if variable is None:
-                return ""
-            else:
-                return cast(T, variable.value)
-        else:
-            for full_match, name, placeholder_type in placeholders:
-                if placeholder_type is PlaceholderType.VARIABLE:
-                    variable_name = name.replace(VARIABLE_PLACEHOLDER_PREFIX, "")
-                    variable = await client.read_variable_by_name(name=variable_name)
-                    if variable is None:
-                        template = template.replace(full_match, "")
-                    else:
-                        template = template.replace(full_match, str(variable.value))
-            return template
-    elif isinstance(template, dict):
-        return {
-            key: await resolve_variables(value, client=client)
-            for key, value in template.items()
-        }
-    elif isinstance(template, list):
-        return [await resolve_variables(item, client=client) for item in template]
-    else:
-        return template
+    pass

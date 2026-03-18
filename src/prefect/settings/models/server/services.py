@@ -56,26 +56,14 @@ def _parse_vacuum_enabled(
     Booleans and non-string values pass through unchanged — the bool-to-set
     mapping is handled by `enabled_vacuum_types` at read time.
     """
-    if isinstance(value, str):
-        lowered = value.strip().lower()
-        if lowered in ("true", "1"):
-            return True
-        if lowered in ("false", "0", ""):
-            return False
-        return {s.strip() for s in value.split(",") if s.strip()}
-    return value
+    pass
 
 
 def _validate_retention_overrides(
     value: dict[str, timedelta],
 ) -> dict[str, timedelta]:
     """Ensure every retention override is positive."""
-    for key, td in value.items():
-        if td <= timedelta(0):
-            raise ValueError(
-                f"Retention override for {key!r} must be positive, got {td}"
-            )
-    return value
+    pass
 
 
 class ServerServicesDBVacuumSettings(ServicesBaseSetting):
@@ -104,18 +92,7 @@ class ServerServicesDBVacuumSettings(ServicesBaseSetting):
         * `False` → `{"events"}` (preserves old default)
         * `None`  → `set()`
         """
-        if isinstance(self.enabled, bool):
-            return {"events", "flow_runs"} if self.enabled else {"events"}
-        if self.enabled is None:
-            return set()
-        raw = set(self.enabled)
-        invalid = raw - _VALID_VACUUM_TYPES
-        if invalid:
-            raise ValueError(
-                f"Invalid vacuum type(s): {sorted(invalid)}. "
-                f"Valid values are: {sorted(_VALID_VACUUM_TYPES)}"
-            )
-        return raw
+        pass
 
     loop_seconds: float = Field(
         default=3600,

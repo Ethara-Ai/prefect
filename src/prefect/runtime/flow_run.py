@@ -55,13 +55,7 @@ __all__ = [
 
 
 def _parse_datetime_UTC(dt: str) -> datetime:
-    parsed_dt = parse_datetime(dt)
-    if parsed_dt.tzinfo is None:
-        # if the datetime is naive, assume it is UTCff
-        return parsed_dt.replace(tzinfo=ZoneInfo("UTC"))
-    else:
-        # if the datetime is timezone-aware, convert to UTC
-        return parsed_dt.astimezone(ZoneInfo("UTC"))
+    pass
 
 
 type_cast: dict[
@@ -84,255 +78,79 @@ def __getattr__(name: str) -> Any:
 
         from prefect.runtime.flow_run import id
     """
-
-    func = FIELDS.get(name)
-
-    # if `name` is an attribute but it is mocked through environment variable, the mocked type will be str,
-    # which might be different from original one. For consistency, cast env var to the same type
-    env_key = f"PREFECT__RUNTIME__FLOW_RUN__{name.upper()}"
-
-    if func is None:
-        if env_key in os.environ:
-            return os.environ[env_key]
-        else:
-            raise AttributeError(f"{__name__} has no attribute {name!r}")
-
-    real_value = func()
-    if env_key in os.environ:
-        mocked_value = os.environ[env_key]
-        # cast `mocked_value` to the same type as `real_value`
-        try:
-            cast_func = type_cast[type(real_value)]
-            return cast_func(mocked_value)
-        except KeyError:
-            raise ValueError(
-                "This runtime context attribute cannot be mocked using an"
-                " environment variable. Please use monkeypatch instead."
-            )
-    else:
-        return real_value
+    pass
 
 
 def __dir__() -> List[str]:
-    return sorted(__all__)
+    pass
 
 
 async def _get_flow_run(flow_run_id: str) -> "FlowRun":
-    async with get_client() as client:
-        return await client.read_flow_run(flow_run_id)
+    pass
 
 
 async def _get_task_run(task_run_id: str) -> "TaskRun":
-    async with get_client() as client:
-        return await client.read_task_run(task_run_id)
+    pass
 
 
 async def _get_flow_from_run(flow_run_id: str) -> "Flow":
-    async with get_client() as client:
-        flow_run = await client.read_flow_run(flow_run_id)
-        return await client.read_flow(flow_run.flow_id)
+    pass
 
 
 def get_id() -> Optional[str]:
-    flow_run_ctx = FlowRunContext.get()
-    task_run_ctx = TaskRunContext.get()
-    if flow_run_ctx is not None:
-        return str(flow_run_ctx.flow_run.id)
-    if task_run_ctx is not None:
-        flow_run_id = task_run_ctx.task_run.flow_run_id
-        return str(flow_run_id) if flow_run_id is not None else None
-    else:
-        return os.getenv("PREFECT__FLOW_RUN_ID")
+    pass
 
 
 def get_tags() -> List[str]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return []
-    elif flow_run_ctx is None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-
-        return flow_run.tags
-    else:
-        return flow_run_ctx.flow_run.tags
+    pass
 
 
 def get_run_count() -> int:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return 0
-    elif flow_run_ctx is None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-
-        return flow_run.run_count
-    else:
-        return flow_run_ctx.flow_run.run_count
+    pass
 
 
 def get_name() -> Optional[str]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return None
-    elif flow_run_ctx is None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-
-        return flow_run.name
-    else:
-        return flow_run_ctx.flow_run.name
+    pass
 
 
 def get_flow_name() -> Optional[str]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return None
-    elif flow_run_ctx is None:
-        flow = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_from_run, run_id)
-        ).result()
-
-        return flow.name
-    else:
-        return flow_run_ctx.flow.name
+    pass
 
 
 def get_flow_version() -> Optional[str]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return None
-    elif flow_run_ctx is None:
-        flow = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_from_run, run_id)
-        ).result()
-
-        return flow.version
-    else:
-        return flow_run_ctx.flow.version
+    pass
 
 
 def get_scheduled_start_time() -> DateTime:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is None and run_id is None:
-        return now("UTC")
-    elif flow_run_ctx is None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-
-        return flow_run.expected_start_time
-    else:
-        return flow_run_ctx.flow_run.expected_start_time
+    pass
 
 
 def get_parameters() -> Dict[str, Any]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is not None:
-        # Use the unserialized parameters from the context if available
-        return flow_run_ctx.parameters
-    elif run_id is not None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-
-        return flow_run.parameters
-    else:
-        return {}
+    pass
 
 
 def get_parent_flow_run_id() -> Optional[str]:
-    flow_run_ctx = FlowRunContext.get()
-    run_id = get_id()
-    if flow_run_ctx is not None:
-        parent_task_run_id = flow_run_ctx.flow_run.parent_task_run_id
-    elif run_id is not None:
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, run_id)
-        ).result()
-        parent_task_run_id = flow_run.parent_task_run_id
-    else:
-        parent_task_run_id = None
-
-    if parent_task_run_id is not None:
-        parent_task_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_task_run, parent_task_run_id)
-        ).result()
-        return str(parent_task_run.flow_run_id) if parent_task_run.flow_run_id else None
-
-    return None
+    pass
 
 
 def get_parent_deployment_id() -> Optional[str]:
-    parent_flow_run_id = get_parent_flow_run_id()
-    if parent_flow_run_id is None:
-        return None
-
-    parent_flow_run = from_sync.call_soon_in_loop_thread(
-        create_call(_get_flow_run, parent_flow_run_id)
-    ).result()
-
-    if parent_flow_run:
-        return (
-            str(parent_flow_run.deployment_id)
-            if parent_flow_run.deployment_id
-            else None
-        )
-
-    return None
+    pass
 
 
 def get_root_flow_run_id() -> str:
-    run_id = get_id()
-    parent_flow_run_id = get_parent_flow_run_id()
-    if parent_flow_run_id is None:
-        return run_id
-
-    def _get_root_flow_run_id(flow_run_id):
-        flow_run = from_sync.call_soon_in_loop_thread(
-            create_call(_get_flow_run, flow_run_id)
-        ).result()
-
-        if flow_run.parent_task_run_id is None:
-            return str(flow_run_id)
-        else:
-            parent_task_run = from_sync.call_soon_in_loop_thread(
-                create_call(_get_task_run, flow_run.parent_task_run_id)
-            ).result()
-            return _get_root_flow_run_id(parent_task_run.flow_run_id)
-
-    root_flow_run_id = _get_root_flow_run_id(parent_flow_run_id)
-
-    return root_flow_run_id
+    pass
 
 
 def get_flow_run_api_url() -> Optional[str]:
-    flow_run_id = get_id()
-    if flow_run_id is None:
-        return None
-    return f"{PREFECT_API_URL.value()}/flow-runs/flow-run/{flow_run_id}"
+    pass
 
 
 def get_flow_run_ui_url() -> Optional[str]:
-    flow_run_id = get_id()
-    if flow_run_id is None:
-        return None
-    return f"{PREFECT_UI_URL.value()}/flow-runs/flow-run/{flow_run_id}"
+    pass
 
 
 def get_job_variables() -> Optional[Dict[str, Any]]:
-    flow_run_ctx = FlowRunContext.get()
-    return flow_run_ctx.flow_run.job_variables if flow_run_ctx else None
+    pass
 
 
 FIELDS: dict[str, Callable[[], Any]] = {

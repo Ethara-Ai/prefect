@@ -67,27 +67,7 @@ class Variable(BaseModel, Generic[T]):
                 await Variable.aset(name="my_var",value="test_value", tags=["hi", "there"], overwrite=True)
             ```
         """
-        client, _ = get_or_create_client()
-        variable_exists = await client.read_variable_by_name(name)
-        var_dict = {"name": name, "value": value, "tags": tags or []}
-
-        if variable_exists:
-            if not overwrite:
-                raise ValueError(
-                    f"Variable {name!r} already exists. Use `overwrite=True` to update it."
-                )
-            await client.update_variable(
-                variable=VariableUpdate.model_validate(var_dict)
-            )
-            variable = await client.read_variable_by_name(name)
-            for key in var_dict.keys():
-                var_dict.update({key: getattr(variable, key)})
-        else:
-            await client.create_variable(
-                variable=VariableCreate.model_validate(var_dict)
-            )
-
-        return cls.model_validate(var_dict)
+        pass
 
     @classmethod
     @async_dispatch(aset)
@@ -120,23 +100,7 @@ class Variable(BaseModel, Generic[T]):
                 Variable.set(name="my_var",value="test_value", tags=["hi", "there"], overwrite=True)
             ```
         """
-        with get_client(sync_client=True) as client:
-            variable_exists = client.read_variable_by_name(name)
-            var_dict = {"name": name, "value": value, "tags": tags or []}
-
-            if variable_exists:
-                if not overwrite:
-                    raise ValueError(
-                        f"Variable {name!r} already exists. Use `overwrite=True` to update it."
-                    )
-                client.update_variable(variable=VariableUpdate.model_validate(var_dict))
-                variable = client.read_variable_by_name(name)
-                for key in var_dict.keys():
-                    var_dict.update({key: getattr(variable, key)})
-            else:
-                client.create_variable(variable=VariableCreate.model_validate(var_dict))
-
-            return cls.model_validate(var_dict)
+        pass
 
     @overload
     @classmethod
@@ -189,10 +153,7 @@ class Variable(BaseModel, Generic[T]):
                 var = await Variable[str].aget("my_var")
             ```
         """
-        client, _ = get_or_create_client()
-        variable = await client.read_variable_by_name(name)
-
-        return variable.value if variable else default
+        pass
 
     @overload
     @classmethod
@@ -246,10 +207,7 @@ class Variable(BaseModel, Generic[T]):
                 var = Variable[str].get("my_var")
             ```
         """
-        with get_client(sync_client=True) as client:
-            variable = client.read_variable_by_name(name)
-
-            return variable.value if variable else default
+        pass
 
     @classmethod
     async def aunset(cls, name: str) -> bool:
@@ -272,12 +230,7 @@ class Variable(BaseModel, Generic[T]):
                 await Variable.aunset("my_var")
             ```
         """
-        client, _ = get_or_create_client()
-        try:
-            await client.delete_variable_by_name(name=name)
-            return True
-        except ObjectNotFound:
-            return False
+        pass
 
     @classmethod
     @async_dispatch(aunset)
@@ -301,12 +254,7 @@ class Variable(BaseModel, Generic[T]):
                 Variable.unset("my_var")
             ```
         """
-        with get_client(sync_client=True) as client:
-            try:
-                client.delete_variable_by_name(name=name)
-                return True
-            except ObjectNotFound:
-                return False
+        pass
 
 
 __getattr__: Callable[[str], Any] = getattr_migration(__name__)

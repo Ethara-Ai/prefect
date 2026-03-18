@@ -29,15 +29,7 @@ async def read_flow_run_state(
 
     For more information, see https://docs.prefect.io/v3/concepts/flows#final-state-determination.
     """
-    async with db.session_context() as session:
-        flow_run_state = await models.flow_run_states.read_flow_run_state(
-            session=session, flow_run_state_id=flow_run_state_id
-        )
-    if not flow_run_state:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, detail="Flow run state not found"
-        )
-    return flow_run_state
+    pass
 
 
 @router.get("/")
@@ -48,7 +40,4 @@ async def read_flow_run_states(
     """
     Get states associated with a flow run.
     """
-    async with db.session_context() as session:
-        return await models.flow_run_states.read_flow_run_states(
-            session=session, flow_run_id=flow_run_id
-        )
+    pass

@@ -18,9 +18,7 @@ if TYPE_CHECKING:
 
 
 def _default_get_events_client() -> "EventsClient":
-    from prefect.events.clients import get_events_client
-
-    return get_events_client(checkpoint_every=1)
+    pass
 
 
 class EventEmitter:
@@ -47,23 +45,13 @@ class EventEmitter:
         self._events_client: "EventsClient | None" = None
 
     async def __aenter__(self) -> "EventEmitter":
-        self._events_client = self._get_events_client()
-        await self._events_client.__aenter__()
-        return self
+        pass
 
     async def __aexit__(self, *exc_info: Any) -> None:
-        if self._events_client is not None:
-            await self._events_client.__aexit__(*exc_info)
-            self._events_client = None
+        pass
 
     def _event_resource(self) -> dict[str, str]:
-        from prefect import __version__
-
-        return {
-            "prefect.resource.id": f"prefect.runner.{slugify(self._runner_name)}",
-            "prefect.resource.name": self._runner_name,
-            "prefect.version": __version__,
-        }
+        pass
 
     async def get_flow_and_deployment(
         self, flow_run: "FlowRun"
@@ -73,31 +61,7 @@ class EventEmitter:
         Uses TTLCache with composite keys. On API failure, logs WARNING and
         returns (None, None). Returns (None, None) if `flow_run` has no `deployment_id`.
         """
-        if not flow_run.deployment_id:
-            return None, None
-
-        deployment_key = f"deployment:{flow_run.deployment_id}"
-        flow_key = f"flow:{flow_run.flow_id}"
-
-        cached_deployment = self._cache.get(deployment_key)
-        cached_flow = self._cache.get(flow_key)
-        if cached_deployment is not None and cached_flow is not None:
-            return cached_flow, cached_deployment
-
-        try:
-            deployment = await self._client.read_deployment(flow_run.deployment_id)
-            flow = await self._client.read_flow(deployment.flow_id)
-            self._cache[deployment_key] = deployment
-            self._cache[f"flow:{flow_run.flow_id}"] = flow
-            return flow, deployment
-        except Exception:
-            self._logger.warning(
-                "Failed to fetch deployment/flow for flow run '%s';"
-                " emitting event without deployment/flow context.",
-                flow_run.id,
-                exc_info=True,
-            )
-            return None, None
+        pass
 
     async def emit_flow_run_cancelled(
         self,
@@ -110,48 +74,4 @@ class EventEmitter:
         Receives (flow_run, flow, deployment) per-call to construct related resources
         and tags.
         """
-        related: list[RelatedResource] = []
-        tags: list[str] = []
-
-        if deployment is not None:
-            related.append(deployment.as_related_resource())
-            tags.extend(deployment.tags)
-
-        if flow is not None:
-            related.append(
-                RelatedResource(
-                    {
-                        "prefect.resource.id": f"prefect.flow.{flow.id}",
-                        "prefect.resource.role": "flow",
-                        "prefect.resource.name": flow.name,
-                    }
-                )
-            )
-
-        related.append(
-            RelatedResource(
-                {
-                    "prefect.resource.id": f"prefect.flow-run.{flow_run.id}",
-                    "prefect.resource.role": "flow-run",
-                    "prefect.resource.name": flow_run.name,
-                }
-            )
-        )
-        tags.extend(flow_run.tags)
-
-        related = [RelatedResource.model_validate(r) for r in related]
-        related += tags_as_related_resources(set(tags))
-
-        assert self._events_client is not None, (
-            "EventEmitter must be used as an async context manager before emitting events"
-        )
-        await self._events_client.emit(
-            Event(
-                event="prefect.runner.cancelled-flow-run",
-                resource=Resource(self._event_resource()),
-                related=related,
-            )
-        )
-        self._logger.debug(
-            "Emitted cancelled-flow-run event for flow run '%s'", flow_run.id
-        )
+        pass

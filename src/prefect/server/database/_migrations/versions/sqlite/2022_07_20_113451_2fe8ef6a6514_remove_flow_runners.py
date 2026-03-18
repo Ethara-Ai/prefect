@@ -18,43 +18,10 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("flow_runner_type")
-        batch_op.drop_column("flow_runner_config")
-
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.drop_index("ix_flow_run__flow_runner_type")
-        batch_op.drop_column("flow_runner_type")
-        batch_op.drop_column("empirical_config")
-        batch_op.drop_column("flow_runner_config")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
     # ### end Alembic commands ###
 
 
 def downgrade():
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column("flow_runner_config", sqlite.JSON(), nullable=True)
-        )
-        batch_op.add_column(
-            sa.Column(
-                "empirical_config",
-                sqlite.JSON(),
-                server_default=sa.text("'{}'"),
-                nullable=False,
-            )
-        )
-        batch_op.add_column(sa.Column("flow_runner_type", sa.VARCHAR(), nullable=True))
-        batch_op.create_index(
-            "ix_flow_run__flow_runner_type", ["flow_runner_type"], unique=False
-        )
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column("flow_runner_config", sqlite.JSON(), nullable=True)
-        )
-        batch_op.add_column(sa.Column("flow_runner_type", sa.VARCHAR(), nullable=True))
+    pass

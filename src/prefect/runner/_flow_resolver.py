@@ -36,29 +36,4 @@ class FlowResolver:
 
     async def resolve(self, flow_run: FlowRun) -> Flow[Any, Any]:
         """Resolve the `Flow` for the given `FlowRun`."""
-        if flow_run.id in self._session_cache:
-            return self._session_cache[flow_run.id]
-
-        if flow_run.id in self._bundle_map:
-            flow = self._extract_flow_from_bundle(self._bundle_map[flow_run.id])
-            self._session_cache[flow_run.id] = flow
-            return flow
-
-        if flow_run.deployment_id and self._deployment_flow_map.get(
-            flow_run.deployment_id
-        ):
-            flow = self._deployment_flow_map[flow_run.deployment_id]
-            self._session_cache[flow_run.id] = flow
-            return flow
-
-        if not flow_run.deployment_id:
-            raise ValueError(
-                f"Cannot resolve flow for flow run '{flow_run.id}': no deployment_id"
-                " and flow run not found in bundle map or deployment flow map."
-            )
-
-        flow = await self._load_flow_from_flow_run(
-            flow_run, storage_base_path=str(self._tmp_dir)
-        )
-        self._session_cache[flow_run.id] = flow
-        return flow
+        pass

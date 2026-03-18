@@ -57,21 +57,7 @@ def _prepare_scheduling_start_and_end(
 ) -> Tuple[DateTime, Optional[DateTime]]:
     """Uniformly prepares the start and end dates for any Schedule's get_dates call,
     coercing the arguments into timezone-aware datetimes."""
-    timezone = timezone or "UTC"
-
-    if start is not None:
-        if sys.version_info >= (3, 13):
-            start = create_datetime_instance(start).astimezone(ZoneInfo(timezone))
-        else:
-            start = create_datetime_instance(start).in_tz(timezone)
-
-    if end is not None:
-        if sys.version_info >= (3, 13):
-            end = create_datetime_instance(end).astimezone(ZoneInfo(timezone))
-        else:
-            end = create_datetime_instance(end).in_tz(timezone)
-
-    return start, end
+    pass
 
 
 class IntervalSchedule(PrefectBaseModel):
@@ -114,8 +100,7 @@ class IntervalSchedule(PrefectBaseModel):
 
     @model_validator(mode="after")
     def validate_timezone(self):
-        self.timezone = default_timezone(self.timezone, self.model_dump())
-        return self
+        pass
 
     async def get_dates(
         self,
@@ -138,7 +123,7 @@ class IntervalSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: A list of dates
         """
-        return sorted(self._get_dates_generator(n=n, start=start, end=end))
+        pass
 
     def _get_dates_generator(
         self,
@@ -161,143 +146,7 @@ class IntervalSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: a list of dates
         """
-        if n is None:
-            # if an end was supplied, we do our best to supply all matching dates (up to
-            # MAX_ITERATIONS)
-            if end is not None:
-                n = MAX_ITERATIONS
-            else:
-                n = 1
-
-        if sys.version_info >= (3, 13):
-            # `pendulum` is not supported in Python 3.13, so we use `whenever` instead
-            from whenever import PlainDateTime, ZonedDateTime
-
-            if start is None:
-                start = ZonedDateTime.now("UTC").py_datetime()
-
-            target_timezone = self.timezone or "UTC"
-
-            def to_local_zdt(dt: datetime.datetime | None) -> ZonedDateTime | None:
-                if dt is None:
-                    return None
-                if dt.tzinfo is None:
-                    return PlainDateTime.from_py_datetime(dt).assume_tz(target_timezone)
-                if isinstance(dt.tzinfo, ZoneInfo):
-                    return ZonedDateTime.from_py_datetime(dt).to_tz(target_timezone)
-                # For offset-based tzinfo instances (e.g. datetime.timezone(+09:00)),
-                # use astimezone to preserve the instant, then convert to ZonedDateTime.
-                return ZonedDateTime.from_py_datetime(
-                    dt.astimezone(ZoneInfo(target_timezone))
-                )
-
-            anchor_zdt = to_local_zdt(self.anchor_date)
-            assert anchor_zdt is not None
-
-            local_start = to_local_zdt(start)
-            assert local_start is not None
-
-            local_end = to_local_zdt(end)
-
-            interval = self.interval
-            if isinstance(interval, DateTimeDelta):
-                # DateTimeDelta properly distinguishes calendar days from
-                # exact hours, so we can use it directly. We still need an
-                # approximate total-seconds value for the initial offset jump.
-                _months, _days, _secs, _nanos = interval.in_months_days_secs_nanos()
-                approx_total_seconds = (
-                    _months * 30 * 86400 + _days * 86400 + _secs + _nanos / 1e9
-                )
-
-                def _advance(zdt: ZonedDateTime) -> ZonedDateTime:
-                    return zdt + interval
-            else:
-                approx_total_seconds = interval.total_seconds()
-                # break the interval into `days` and `seconds` because
-                # ZonedDateTime.add will handle DST boundaries properly if
-                # days are provided, but not if we add `total seconds`.
-                _interval_days = interval.days
-                _interval_seconds = interval.total_seconds() - (
-                    _interval_days * 24 * 60 * 60
-                )
-
-                def _advance(zdt: ZonedDateTime) -> ZonedDateTime:
-                    return zdt.add(days=_interval_days, seconds=_interval_seconds)
-
-            offset = (local_start - anchor_zdt).in_seconds() / approx_total_seconds
-            next_date = anchor_zdt.add(seconds=approx_total_seconds * int(offset))
-
-            while next_date < local_start:
-                next_date = _advance(next_date)
-
-            counter = 0
-            dates: set[ZonedDateTime] = set()
-
-            while True:
-                # if the end date was exceeded, exit
-                if local_end and next_date > local_end:
-                    break
-
-                # ensure no duplicates; weird things can happen with DST
-                if next_date not in dates:
-                    dates.add(next_date)
-                    yield next_date.py_datetime()
-
-                # if enough dates have been collected or enough attempts were made, exit
-                if len(dates) >= n or counter > MAX_ITERATIONS:
-                    break
-
-                counter += 1
-
-                next_date = _advance(next_date)
-
-        else:
-            if start is None:
-                start = now("UTC")
-            anchor_tz = self.anchor_date.in_tz(self.timezone)
-            start, end = _prepare_scheduling_start_and_end(start, end, self.timezone)
-
-            # compute the offset between the anchor date and the start date to jump to the
-            # next date
-            offset = (start - anchor_tz).total_seconds() / self.interval.total_seconds()
-            next_date = anchor_tz.add(
-                seconds=self.interval.total_seconds() * int(offset)
-            )
-
-            # break the interval into `days` and `seconds` because the datetime
-            # library will handle DST boundaries properly if days are provided, but not
-            # if we add `total seconds`. Therefore, `next_date + self.interval`
-            # fails while `next_date.add(days=days, seconds=seconds)` works.
-            interval_days = self.interval.days
-            interval_seconds = self.interval.total_seconds() - (
-                interval_days * 24 * 60 * 60
-            )
-
-            # daylight saving time boundaries can create a situation where the next date is
-            # before the start date, so we advance it if necessary
-            while next_date < start:
-                next_date = next_date.add(days=interval_days, seconds=interval_seconds)
-
-            counter = 0
-            dates = set()
-
-            while True:
-                # if the end date was exceeded, exit
-                if end and next_date > end:
-                    break
-
-                # ensure no duplicates; weird things can happen with DST
-                if next_date not in dates:
-                    dates.add(next_date)
-                    yield next_date
-
-                # if enough dates have been collected or enough attempts were made, exit
-                if len(dates) >= n or counter > MAX_ITERATIONS:
-                    break
-
-                counter += 1
-
-                next_date = next_date.add(days=interval_days, seconds=interval_seconds)
+        pass
 
 
 class CronSchedule(PrefectBaseModel):
@@ -337,13 +186,12 @@ class CronSchedule(PrefectBaseModel):
 
     @model_validator(mode="after")
     def validate_timezone(self):
-        self.timezone = default_timezone(self.timezone, self.model_dump())
-        return self
+        pass
 
     @field_validator("cron")
     @classmethod
     def valid_cron_string(cls, v: str) -> str:
-        return validate_cron_string(v)
+        pass
 
     async def get_dates(
         self,
@@ -366,7 +214,7 @@ class CronSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: A list of dates
         """
-        return sorted(self._get_dates_generator(n=n, start=start, end=end))
+        pass
 
     def _get_dates_generator(
         self,
@@ -389,87 +237,7 @@ class CronSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: a list of dates
         """
-        if start is None:
-            start = now("UTC")
-
-        start, end = _prepare_scheduling_start_and_end(start, end, self.timezone)
-
-        if n is None:
-            # if an end was supplied, we do our best to supply all matching dates (up to
-            # MAX_ITERATIONS)
-            if end is not None:
-                n = MAX_ITERATIONS
-            else:
-                n = 1
-
-        if self.timezone:
-            if sys.version_info >= (3, 13):
-                start = start.astimezone(ZoneInfo(self.timezone or "UTC"))
-            else:
-                start = start.in_tz(self.timezone)
-
-        # subtract one second from the start date, so that croniter returns it
-        # as an event (if it meets the cron criteria)
-        start = start - datetime.timedelta(seconds=1)
-
-        # Respect microseconds by rounding up
-        if start.microsecond > 0:
-            start += datetime.timedelta(seconds=1)
-
-        # croniter's DST logic interferes with all other datetime libraries except pytz
-        if sys.version_info >= (3, 13):
-            start_localized = start.astimezone(ZoneInfo(self.timezone or "UTC"))
-            start_naive_tz = start.replace(tzinfo=None)
-        else:
-            start_localized = pytz.timezone(start.tz.name).localize(
-                datetime.datetime(
-                    year=start.year,
-                    month=start.month,
-                    day=start.day,
-                    hour=start.hour,
-                    minute=start.minute,
-                    second=start.second,
-                    microsecond=start.microsecond,
-                )
-            )
-            start_naive_tz = start.naive()
-
-        cron = croniter(self.cron, start_naive_tz, day_or=self.day_or)  # type: ignore
-        dates = set()
-        counter = 0
-
-        while True:
-            # croniter does not handle DST properly when the start time is
-            # in and around when the actual shift occurs. To work around this,
-            # we use the naive start time to get the next cron date delta, then
-            # add that time to the original scheduling anchor.
-            next_time = cron.get_next(datetime.datetime)
-            delta = next_time - start_naive_tz
-            if sys.version_info >= (3, 13):
-                from whenever import ZonedDateTime
-
-                # Use `whenever` to handle DST correctly
-                next_date = (
-                    ZonedDateTime.from_py_datetime(start_localized + delta)
-                    .to_tz(self.timezone or "UTC")
-                    .py_datetime()
-                )
-            else:
-                next_date = create_datetime_instance(start_localized + delta)
-
-            # if the end date was exceeded, exit
-            if end and next_date > end:
-                break
-            # ensure no duplicates; weird things can happen with DST
-            if next_date not in dates:
-                dates.add(next_date)
-                yield next_date
-
-            # if enough dates have been collected or enough attempts were made, exit
-            if len(dates) >= n or counter > MAX_ITERATIONS:
-                break
-
-            counter += 1
+        pass
 
 
 DEFAULT_ANCHOR_DATE = datetime.date(2020, 1, 1)
@@ -503,120 +271,20 @@ class RRuleSchedule(PrefectBaseModel):
     @field_validator("rrule")
     @classmethod
     def validate_rrule_str(cls, v: str) -> str:
-        return validate_rrule_string(v)
+        pass
 
     @classmethod
     def from_rrule(
         cls, rrule: dateutil.rrule.rrule | dateutil.rrule.rruleset
     ) -> "RRuleSchedule":
-        if isinstance(rrule, dateutil.rrule.rrule):
-            if rrule._dtstart.tzinfo is not None:
-                timezone = getattr(rrule._dtstart.tzinfo, "name", None) or getattr(
-                    rrule._dtstart.tzinfo, "key", "UTC"
-                )
-            else:
-                timezone = "UTC"
-            return RRuleSchedule(rrule=str(rrule), timezone=timezone)
-        elif isinstance(rrule, dateutil.rrule.rruleset):
-            dtstarts = [rr._dtstart for rr in rrule._rrule if rr._dtstart is not None]
-            unique_dstarts = set(
-                create_datetime_instance(d).astimezone(ZoneInfo("UTC"))
-                for d in dtstarts
-            )
-            unique_timezones = set(d.tzinfo for d in dtstarts if d.tzinfo is not None)
-
-            if len(unique_timezones) > 1:
-                raise ValueError(
-                    f"rruleset has too many dtstart timezones: {unique_timezones}"
-                )
-
-            if len(unique_dstarts) > 1:
-                raise ValueError(f"rruleset has too many dtstarts: {unique_dstarts}")
-
-            if unique_dstarts and unique_timezones:
-                tzinfo = dtstarts[0].tzinfo
-                timezone = getattr(tzinfo, "name", None) or getattr(
-                    tzinfo, "key", "UTC"
-                )
-            else:
-                timezone = "UTC"
-
-            rruleset_string = ""
-            if rrule._rrule:
-                rruleset_string += "\n".join(str(r) for r in rrule._rrule)
-            if rrule._exrule:
-                rruleset_string += "\n" if rruleset_string else ""
-                rruleset_string += "\n".join(str(r) for r in rrule._exrule).replace(
-                    "RRULE", "EXRULE"
-                )
-            if rrule._rdate:
-                rruleset_string += "\n" if rruleset_string else ""
-                rruleset_string += "RDATE:" + ",".join(
-                    rd.strftime("%Y%m%dT%H%M%SZ") for rd in rrule._rdate
-                )
-            if rrule._exdate:
-                rruleset_string += "\n" if rruleset_string else ""
-                rruleset_string += "EXDATE:" + ",".join(
-                    exd.strftime("%Y%m%dT%H%M%SZ") for exd in rrule._exdate
-                )
-            return RRuleSchedule(rrule=rruleset_string, timezone=timezone)
-        else:
-            raise ValueError(f"Invalid RRule object: {rrule}")
+        pass
 
     def to_rrule(self) -> dateutil.rrule.rrule:
         """
         Since rrule doesn't properly serialize/deserialize timezones, we localize dates
         here
         """
-        rrule = dateutil.rrule.rrulestr(
-            self.rrule,
-            dtstart=DEFAULT_ANCHOR_DATE,
-            cache=True,
-        )
-        timezone = dateutil.tz.gettz(self.timezone)
-        if isinstance(rrule, dateutil.rrule.rrule):
-            kwargs = dict(dtstart=rrule._dtstart.replace(tzinfo=timezone))
-            if rrule._until:
-                kwargs.update(
-                    until=rrule._until.replace(tzinfo=timezone),
-                )
-            return rrule.replace(**kwargs)
-        elif isinstance(rrule, dateutil.rrule.rruleset):
-            # update rrules
-            localized_rrules = []
-            for rr in rrule._rrule:
-                kwargs = dict(dtstart=rr._dtstart.replace(tzinfo=timezone))
-                if rr._until:
-                    kwargs.update(
-                        until=rr._until.replace(tzinfo=timezone),
-                    )
-                localized_rrules.append(rr.replace(**kwargs))
-            rrule._rrule = localized_rrules
-
-            # update exrules
-            localized_exrules = []
-            for exr in rrule._exrule:
-                kwargs = dict(dtstart=exr._dtstart.replace(tzinfo=timezone))
-                if exr._until:
-                    kwargs.update(
-                        until=exr._until.replace(tzinfo=timezone),
-                    )
-                localized_exrules.append(exr.replace(**kwargs))
-            rrule._exrule = localized_exrules
-
-            # update rdates
-            localized_rdates = []
-            for rd in rrule._rdate:
-                localized_rdates.append(rd.replace(tzinfo=timezone))
-            rrule._rdate = localized_rdates
-
-            # update exdates
-            localized_exdates = []
-            for exd in rrule._exdate:
-                localized_exdates.append(exd.replace(tzinfo=timezone))
-            rrule._exdate = localized_exdates
-
-            return rrule
+        pass
 
     async def get_dates(
         self,
@@ -639,7 +307,7 @@ class RRuleSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: A list of dates
         """
-        return sorted(self._get_dates_generator(n=n, start=start, end=end))
+        pass
 
     def _get_dates_generator(
         self,
@@ -662,43 +330,7 @@ class RRuleSchedule(PrefectBaseModel):
         Returns:
             List[DateTime]: a list of dates
         """
-        if start is None:
-            start = now("UTC")
-
-        start, end = _prepare_scheduling_start_and_end(start, end, self.timezone)
-
-        if n is None:
-            # if an end was supplied, we do our best to supply all matching dates (up
-            # to MAX_ITERATIONS)
-            if end is not None:
-                n = MAX_ITERATIONS
-            else:
-                n = 1
-
-        dates = set()
-        counter = 0
-
-        # pass count = None to account for discrepancies with duplicates around DST
-        # boundaries
-        for next_date in self.to_rrule().xafter(start, count=None, inc=True):
-            next_date = create_datetime_instance(next_date).astimezone(
-                ZoneInfo(self.timezone)
-            )
-
-            # if the end date was exceeded, exit
-            if end and next_date > end:
-                break
-
-            # ensure no duplicates; weird things can happen with DST
-            if next_date not in dates:
-                dates.add(next_date)
-                yield next_date
-
-            # if enough dates have been collected or enough attempts were made, exit
-            if len(dates) >= n or counter > MAX_ITERATIONS:
-                break
-
-            counter += 1
+        pass
 
 
 SCHEDULE_TYPES = Union[IntervalSchedule, CronSchedule, RRuleSchedule]

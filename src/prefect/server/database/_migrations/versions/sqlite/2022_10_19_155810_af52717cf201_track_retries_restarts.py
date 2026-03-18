@@ -17,18 +17,12 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("task_run", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "flow_run_run_count", sa.Integer(), server_default="0", nullable=False
-            )
-        )
+    pass
 
     # ### end Alembic commands ###
 
 
 def downgrade():
-    with op.batch_alter_table("task_run", schema=None) as batch_op:
-        batch_op.drop_column("flow_run_run_count")
+    pass
 
     # ### end Alembic commands ###

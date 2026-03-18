@@ -104,17 +104,17 @@ class SDKData:
     @property
     def deployment_count(self) -> int:
         """Total number of deployments across all flows."""
-        return sum(len(flow.deployments) for flow in self.flows.values())
+        pass
 
     @property
     def flow_count(self) -> int:
         """Number of flows."""
-        return len(self.flows)
+        pass
 
     @property
     def work_pool_count(self) -> int:
         """Number of work pools."""
-        return len(self.work_pools)
+        pass
 
     @property
     def deployment_names(self) -> list[str]:
@@ -122,18 +122,11 @@ class SDKData:
 
         Returns names sorted alphabetically for deterministic code generation.
         """
-        names: list[str] = []
-        for flow in self.flows.values():
-            for deployment in flow.deployments:
-                names.append(deployment.full_name)
-        return sorted(names)
+        pass
 
     def all_deployments(self) -> list[DeploymentInfo]:
         """Return a flat list of all deployments.
 
         Returns deployments sorted by full_name for deterministic code generation.
         """
-        deployments: list[DeploymentInfo] = []
-        for flow in self.flows.values():
-            deployments.extend(flow.deployments)
-        return sorted(deployments, key=lambda d: d.full_name)
+        pass

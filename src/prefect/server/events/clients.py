@@ -41,7 +41,7 @@ class EventsClient(abc.ABC):
     async def emit(self, event: Event) -> Optional[Event]: ...
 
     async def __aenter__(self) -> Self:
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -49,7 +49,7 @@ class EventsClient(abc.ABC):
         exc_val: Optional[Exception],
         exc_tb: Optional[TracebackType],
     ) -> None:
-        return None
+        pass
 
 
 class NullEventsClient(EventsClient):
@@ -71,29 +71,18 @@ class AssertingEventsClient(EventsClient):
     events: list[Event]
 
     def __init__(self, *args: Any, **kwargs: Any):
-        AssertingEventsClient.last = self
-        AssertingEventsClient.all.append(self)
-        self.args = args
-        self.kwargs = kwargs
+        pass
 
     @classmethod
     def reset(cls) -> None:
         """Reset all captured instances and their events.  For use this between tests"""
-        cls.last = None
-        cls.all = []
+        pass
 
     async def emit(self, event: Event) -> Event:
-        if not hasattr(self, "events"):
-            raise TypeError(
-                "Events may only be emitted while this client is being used as a "
-                "context manager"
-            )
-        self.events.append(event)
-        return event
+        pass
 
     async def __aenter__(self) -> Self:
-        self.events = []
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -102,19 +91,16 @@ class AssertingEventsClient(EventsClient):
         exc_tb: Optional[TracebackType],
     ) -> None:
         # retain the events list so that assertions may be made
-        return None
+        pass
 
     @classmethod
     def emitted_events_count(cls) -> int:
-        return sum(len(client.events) for client in cls.all)
+        pass
 
     @classmethod
     def assert_emitted_event_count(cls, count: int) -> None:
         """Assert that the given number of events were emitted."""
-        total_num_events = cls.emitted_events_count()
-        assert total_num_events == count, (
-            f"The number of emitted events did not match the expected count: {total_num_events=} != {count=}"
-        )
+        pass
 
     @classmethod
     def assert_emitted_event_with(
@@ -125,75 +111,7 @@ class AssertingEventsClient(EventsClient):
         payload: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Assert that an event was emitted containing the given properties."""
-        assert cls.last is not None and cls.all, "No event client was created"
-
-        emitted_events = [
-            event for client in cls.all for event in reversed(client.events)
-        ]
-
-        resource_spec = (
-            ResourceSpecification.model_validate(resource) if resource else None
-        )
-        related_specs = (
-            [
-                ResourceSpecification.model_validate(related_resource)
-                for related_resource in related
-            ]
-            if related
-            else None
-        )
-
-        mismatch_reasons: List[Tuple[str, str]] = []
-
-        def event_matches(emitted_event: Event) -> bool:
-            if event is not None and emitted_event.event != event:
-                mismatch_reasons.append((f"{event=}", f"{emitted_event.event=}"))
-                return False
-
-            if resource_spec and not resource_spec.matches(emitted_event.resource):
-                mismatch_reasons.append((f"{resource=}", f"{emitted_event.resource=}"))
-                return False
-
-            if related_specs:
-                for related_spec in related_specs:
-                    if not any(
-                        related_spec.matches(related_resource)
-                        for related_resource in emitted_event.related
-                    ):
-                        mismatch_reasons.append(
-                            (f"{related=}", f"{emitted_event.related=}")
-                        )
-                        return False
-
-            if payload and any(
-                emitted_event.payload.get(k) != v for k, v in payload.items()
-            ):
-                mismatch_reasons.append((f"{payload=}", f"{emitted_event.payload=}"))
-                return False
-
-            return True
-
-        assert any(
-            event_matches(emitted_event) for emitted_event in emitted_events
-        ), f"""An event was not emitted matching the following criteria:
-    {event=}
-    {resource=}
-    {related=}
-    {payload=}
-
-# of captured events: {len(emitted_events)}
-{
-            chr(10).join(
-                dedent(f'''
-                    Expected:
-                        {expected}
-                    Received:
-                        {received}
-                ''')
-                for expected, received in mismatch_reasons
-            )
-        }
-"""
+        pass
 
     @classmethod
     def assert_no_emitted_event_with(
@@ -203,21 +121,14 @@ class AssertingEventsClient(EventsClient):
         related: Optional[List[Dict[str, LabelValue]]] = None,
         payload: Optional[Dict[str, Any]] = None,
     ) -> None:
-        try:
-            cls.assert_emitted_event_with(event, resource, related, payload)
-        except AssertionError:
-            return
-        else:
-            assert False, "An event was emitted matching the given criteria"
+        pass
 
 
 class PrefectServerEventsClient(EventsClient):
     _publisher: messaging.EventPublisher
 
     async def __aenter__(self) -> Self:
-        publisher = messaging.create_event_publisher()
-        self._publisher = await publisher.__aenter__()
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -225,53 +136,26 @@ class PrefectServerEventsClient(EventsClient):
         exc_val: Optional[Exception],
         exc_tb: Optional[TracebackType],
     ) -> None:
-        await self._publisher.__aexit__(exc_type, exc_val, exc_tb)
-        del self._publisher
-        return None
+        pass
 
     async def emit(self, event: Event) -> ReceivedEvent:
-        if not hasattr(self, "_publisher"):
-            raise TypeError(
-                "Events may only be emitted while this client is being used as a "
-                "context manager"
-            )
-
-        received_event = event.receive()
-        await self._publisher.publish_event(received_event)
-        return received_event
+        pass
 
 
 class PrefectServerEventsAPIClient:
     _http_client: PrefectHttpxAsyncClient
 
     def __init__(self, additional_headers: dict[str, str] = {}):
-        from prefect.server.api.server import create_app
-
-        # create_app caches application instances, and invoking it with no arguments
-        # will point it to the the currently running server instance
-        api_app = create_app()
-
-        self._http_client = PrefectHttpxAsyncClient(
-            transport=httpx.ASGITransport(app=api_app, raise_app_exceptions=False),
-            headers={**additional_headers},
-            base_url="http://prefect-in-memory/api",
-            enable_csrf_support=False,
-            raise_on_all_errors=False,
-        )
+        pass
 
     async def __aenter__(self) -> Self:
-        await self._http_client.__aenter__()
-        return self
+        pass
 
     async def __aexit__(self, *args: Any) -> None:
-        await self._http_client.__aexit__(*args)
+        pass
 
     async def pause_automation(self, automation_id: UUID) -> httpx.Response:
-        return await self._http_client.patch(
-            f"/automations/{automation_id}", json={"enabled": False}
-        )
+        pass
 
     async def resume_automation(self, automation_id: UUID) -> httpx.Response:
-        return await self._http_client.patch(
-            f"/automations/{automation_id}", json={"enabled": True}
-        )
+        pass

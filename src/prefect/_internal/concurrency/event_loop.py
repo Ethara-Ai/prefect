@@ -20,10 +20,7 @@ def get_running_loop() -> Optional[asyncio.AbstractEventLoop]:
 
     Returns `None` if there is no running loop.
     """
-    try:
-        return asyncio.get_running_loop()
-    except RuntimeError:
-        return None
+    pass
 
 
 def call_soon_in_loop(
@@ -39,27 +36,7 @@ def call_soon_in_loop(
 
     Returns a future that can be used to retrieve the result of the call.
     """
-    future: concurrent.futures.Future[T] = concurrent.futures.Future()
-
-    @functools.wraps(__fn)
-    def wrapper() -> None:
-        try:
-            result = __fn(*args, **kwargs)
-        except BaseException as exc:
-            future.set_exception(exc)
-            if not isinstance(exc, Exception):
-                raise
-        else:
-            future.set_result(result)
-
-    # `call_soon...` returns a `Handle` object which doesn't provide access to the
-    # result of the call. We wrap the call with a future to facilitate retrieval.
-    if __loop is get_running_loop():
-        __loop.call_soon(wrapper)
-    else:
-        __loop.call_soon_threadsafe(wrapper)
-
-    return future
+    pass
 
 
 async def run_coroutine_in_loop_from_async(
@@ -70,9 +47,4 @@ async def run_coroutine_in_loop_from_async(
 
     Returns an awaitable that returns the result of the coroutine.
     """
-    if __loop is get_running_loop():
-        return await __coro
-    else:
-        return await asyncio.wrap_future(
-            asyncio.run_coroutine_threadsafe(__coro, __loop)
-        )
+    pass

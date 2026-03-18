@@ -76,24 +76,19 @@ class PrefectYamlModel(BaseModel):
     @staticmethod
     def _validate_action_steps(steps: Optional[List[Dict[str, Any]]]) -> None:
         # Light validation: allow any mapping; prefer single-key style but do not enforce
-        if not steps:
-            return
-        for step in steps:
-            if not isinstance(step, dict):
-                raise TypeError("Each action step must be a mapping")
+        pass
             # empty or multi-key steps will be passed through unchanged
 
     @field_validator("build", "push", "pull")
     @classmethod
     def _validate_actions(cls, v: Optional[List[Dict[str, Any]]]):
-        cls._validate_action_steps(v)
-        return v
+        pass
 
     @field_validator("deployments")
     @classmethod
     def _validate_deployments(cls, v: List[DeploymentConfig]):
         # Ensure deployments is a list
-        return v or []
+        pass
 
 
 class ConcurrencyLimitSpec(BaseModel):
@@ -132,12 +127,7 @@ class RawScheduleConfig(BaseModel):
 
     @model_validator(mode="after")
     def _one_of_schedule(self):
-        provided = [v is not None for v in (self.cron, self.interval, self.rrule)]
-        if sum(provided) != 1:
-            raise ValueError(
-                "Exactly one of 'cron', 'interval', or 'rrule' must be provided"
-            )
-        return self
+        pass
 
 
 ScheduleItem = Union[

@@ -54,25 +54,12 @@ class AnalyticsService:
     @classmethod
     def instance(cls) -> "AnalyticsService":
         """Get or create the singleton instance."""
-        if cls._instance is None:
-            with cls._lock:
-                if cls._instance is None:
-                    cls._instance = cls()
-                    atexit.register(cls._instance.shutdown)
-        return cls._instance
+        pass
 
     @classmethod
     def reset(cls) -> None:
         """Reset the singleton instance. Used for testing and fork safety."""
-        with cls._lock:
-            if cls._instance is not None:
-                cls._instance._shutdown_requested = True
-                # Put None to wake up the thread if it's waiting
-                try:
-                    cls._instance._queue.put_nowait(None)
-                except queue.Full:
-                    pass
-            cls._instance = None
+        pass
 
     def enqueue(self, event: AnalyticsEvent) -> None:
         """
@@ -81,18 +68,7 @@ class AnalyticsService:
         Quick local checks (DO_NOT_TRACK, CI) are performed here to avoid
         queuing events that will never be sent.
         """
-        # Quick local checks - these don't require network calls
-        if not self._quick_enabled_check():
-            return
-
-        # Start the background thread on first event
-        self._ensure_started()
-
-        # Queue the event (non-blocking)
-        try:
-            self._queue.put_nowait(event)
-        except queue.Full:
-            pass  # Drop event silently if queue is full
+        pass
 
     def _quick_enabled_check(self) -> bool:
         """
@@ -100,58 +76,15 @@ class AnalyticsService:
 
         Returns False if DO_NOT_TRACK is set or we're in a CI environment.
         """
-        do_not_track = os.environ.get("DO_NOT_TRACK", "").lower()
-        if do_not_track in ("1", "true", "yes"):
-            return False
-
-        if is_ci_environment():
-            return False
-
-        return True
+        pass
 
     def _ensure_started(self) -> None:
         """Start the background thread if not already running."""
-        with self._instance_lock:
-            if not self._started:
-                self._started = True
-                self._thread = threading.Thread(
-                    target=self._run,
-                    name="prefect-analytics",
-                    daemon=True,
-                )
-                self._thread.start()
+        pass
 
     def _run(self) -> None:
         """Background thread main loop."""
-        try:
-            # Check server analytics setting (5s timeout, off main thread)
-            self._analytics_enabled = self._check_server_analytics()
-            self._analytics_checked.set()
-
-            if not self._analytics_enabled:
-                # Drain the queue and exit - analytics are disabled
-                self._drain_queue()
-                return
-
-            # Process events in a loop
-            while not self._shutdown_requested:
-                try:
-                    event = self._queue.get(timeout=1.0)
-                    if event is None:
-                        # Shutdown signal or spurious wakeup
-                        if self._shutdown_requested:
-                            break
-                        continue
-
-                    self._process_event(event)
-                    self._queue.task_done()
-                except queue.Empty:
-                    continue
-                except Exception:
-                    pass  # Silently ignore processing errors
-
-        except Exception:
-            self._analytics_checked.set()
+        pass
 
     def _check_server_analytics(self) -> bool:
         """
@@ -160,43 +93,15 @@ class AnalyticsService:
         When no API URL is configured, reads the local setting directly.
         When an API URL is set, queries the remote server using the Prefect client.
         """
-        from prefect.settings.context import get_current_settings
-
-        settings = get_current_settings()
-        api_url = settings.api.url
-        if not api_url:
-            return settings.server.analytics_enabled
-
-        try:
-            from prefect.client.orchestration import get_client
-
-            with get_client(sync_client=True) as client:
-                response = client.request("GET", "/admin/settings")
-                response.raise_for_status()
-                server_settings = response.json()
-                return server_settings.get("server", {}).get("analytics_enabled", False)
-        except Exception:
-            return False
+        pass
 
     def _drain_queue(self) -> None:
         """Drain all events from the queue without processing them."""
-        while True:
-            try:
-                self._queue.get_nowait()
-                self._queue.task_done()
-            except queue.Empty:
-                break
+        pass
 
     def _process_event(self, event: AnalyticsEvent) -> None:
         """Process a single analytics event."""
-        try:
-            track_event(
-                event_name=event.event_name,
-                device_id=event.device_id,
-                extra_properties=event.extra_properties,
-            )
-        except Exception:
-            pass  # Silently ignore tracking errors
+        pass
 
     def shutdown(self, timeout: float = 2.0) -> None:
         """
@@ -205,16 +110,7 @@ class AnalyticsService:
         Args:
             timeout: Maximum time to wait for pending events to be processed.
         """
-        self._shutdown_requested = True
-
-        # Put None to wake up the thread if it's waiting
-        try:
-            self._queue.put_nowait(None)
-        except queue.Full:
-            pass
-
-        if self._thread is not None and self._thread.is_alive():
-            self._thread.join(timeout=timeout)
+        pass
 
     def wait_for_analytics_check(self, timeout: float | None = None) -> bool | None:
         """
@@ -223,14 +119,12 @@ class AnalyticsService:
         Used primarily for testing. Returns the analytics enabled state,
         or None if the check hasn't completed within the timeout.
         """
-        if self._analytics_checked.wait(timeout=timeout):
-            return self._analytics_enabled
-        return None
+        pass
 
 
 def _reset_after_fork() -> None:
     """Reset the service after a fork to avoid sharing state with parent."""
-    AnalyticsService.reset()
+    pass
 
 
 # Register fork handler if available (Unix systems)

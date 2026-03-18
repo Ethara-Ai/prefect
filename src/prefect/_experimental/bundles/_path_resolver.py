@@ -68,7 +68,7 @@ class PathValidationResult:
     @property
     def has_errors(self) -> bool:
         """Return True if any validation errors were collected."""
-        return len(self.errors) > 0
+        pass
 
     def raise_if_errors(self) -> None:
         """
@@ -77,8 +77,7 @@ class PathValidationResult:
         Raises:
             PathResolutionError: If self.errors is non-empty.
         """
-        if self.errors:
-            raise PathResolutionError(self.errors)
+        pass
 
 
 class PathResolutionError(Exception):
@@ -93,20 +92,11 @@ class PathResolutionError(Exception):
     """
 
     def __init__(self, errors: list[PathValidationError]) -> None:
-        self.errors = errors
-        message = self._format_message()
-        super().__init__(message)
+        pass
 
     def _format_message(self) -> str:
         """Format all errors into a single exception message."""
-        count = len(self.errors)
-        plural = "" if count == 1 else "s"
-        lines = [f"{count} path validation error{plural}:"]
-
-        for error in self.errors:
-            lines.append(f"  - {error.input_path!r}: {error.message}")
-
-        return "\n".join(lines)
+        pass
 
 
 def validate_path_input(path: str) -> None:
@@ -125,56 +115,7 @@ def validate_path_input(path: str) -> None:
     Raises:
         PathValidationError: If the path fails validation.
     """
-    # Check for empty string
-    if not path:
-        raise PathValidationError(
-            input_path=path,
-            resolved_path=None,
-            error_type="empty",
-            message="Path cannot be empty",
-        )
-
-    # Check for whitespace-only
-    if path.isspace():
-        raise PathValidationError(
-            input_path=path,
-            resolved_path=None,
-            error_type="whitespace",
-            message="Path cannot be whitespace only",
-        )
-
-    # Check for null bytes
-    if "\x00" in path:
-        raise PathValidationError(
-            input_path=path,
-            resolved_path=None,
-            error_type="null_byte",
-            message="Path cannot contain null bytes",
-        )
-
-    # Check for absolute paths
-    # Handle both Unix and Windows absolute paths
-    path_obj = Path(path)
-
-    # On Unix, Path("C:\\path").is_absolute() returns False
-    # We need to also check Windows-style paths explicitly
-    is_absolute = path_obj.is_absolute()
-
-    # Also check for Windows drive letters on any platform
-    # A path like "C:\path" or "C:/path" is absolute
-    if not is_absolute and len(path) >= 2:
-        # Check for drive letter pattern (e.g., "C:" or "D:")
-        if path[1] == ":" and path[0].isalpha():
-            is_absolute = True
-
-    if is_absolute:
-        raise PathValidationError(
-            input_path=path,
-            resolved_path=None,
-            error_type="absolute",
-            message=f"Absolute paths not allowed: {path!r}",
-            suggestion="Use relative path from flow file directory",
-        )
+    pass
 
 
 def check_for_duplicates(paths: list[str]) -> list[str]:
@@ -196,19 +137,7 @@ def check_for_duplicates(paths: list[str]) -> list[str]:
         List of duplicate path strings (second occurrence and beyond).
         Returns the original path strings, not normalized versions.
     """
-    seen: set[str] = set()
-    duplicates: list[str] = []
-
-    for path in paths:
-        # Normalize for comparison only
-        normalized = path.replace("\\", "/").rstrip("/")
-
-        if normalized in seen:
-            duplicates.append(path)
-        else:
-            seen.add(normalized)
-
-    return duplicates
+    pass
 
 
 def normalize_path_separator(path: str) -> str:
@@ -225,7 +154,7 @@ def normalize_path_separator(path: str) -> str:
     Returns:
         Path string with all backslashes converted to forward slashes.
     """
-    return path.replace("\\", "/")
+    pass
 
 
 def resolve_secure_path(user_path: str, base_dir: Path) -> Path:
@@ -253,44 +182,7 @@ def resolve_secure_path(user_path: str, base_dir: Path) -> Path:
             - traversal: Path resolves outside base directory
             - os_error: OS-level error accessing path
     """
-    # 1. Run input validation first (rejects empty, whitespace, null bytes, absolute)
-    validate_path_input(user_path)
-
-    # 2. Normalize separators for cross-platform (\ -> /)
-    normalized = normalize_path_separator(user_path)
-
-    # 3. Construct target path relative to base directory
-    target = base_dir / normalized
-
-    # 4. Resolve the base directory (must be resolved for comparison)
-    resolved_base = base_dir.resolve()
-
-    # 5. Resolve target path WITHOUT existence check first (to detect traversal)
-    # This normalizes .. and . components without requiring the path to exist
-    resolved = target.resolve(strict=False)
-
-    # 6. Security check BEFORE existence check: resolved path must be within base directory
-    # This ensures traversal attempts are caught even if the target doesn't exist
-    if not resolved.is_relative_to(resolved_base):
-        raise PathValidationError(
-            input_path=user_path,
-            resolved_path=str(resolved),
-            error_type="traversal",
-            message=f"Path traversal detected: {user_path!r} resolves outside base directory",
-            suggestion="Use paths within the flow file's directory",
-        )
-
-    # 7. Now check existence
-    if not resolved.exists():
-        raise PathValidationError(
-            input_path=user_path,
-            resolved_path=str(resolved),
-            error_type="not_found",
-            message=f"Path does not exist: {user_path!r}",
-            suggestion="Check that the file or directory exists",
-        )
-
-    return resolved
+    pass
 
 
 def resolve_with_symlink_check(
@@ -315,86 +207,7 @@ def resolve_with_symlink_check(
     Raises:
         PathValidationError: If symlink chain too deep, broken, or escapes base dir
     """
-    resolved_base = base_dir.resolve()
-    current = path
-    depth = 0
-    seen_paths: set[Path] = set()
-
-    # Manual symlink chain traversal for depth limiting
-    while current.is_symlink():
-        # Circular reference check
-        if current in seen_paths:
-            raise PathValidationError(
-                input_path=str(path),
-                resolved_path=str(current),
-                error_type="symlink_loop",
-                message="Circular symlink detected",
-                suggestion="Check for circular symlinks in your project",
-            )
-        seen_paths.add(current)
-
-        # Depth check
-        if depth >= max_depth:
-            raise PathValidationError(
-                input_path=str(path),
-                resolved_path=str(current),
-                error_type="symlink_loop",
-                message=f"Symlink chain exceeded {max_depth} levels",
-                suggestion="Check for circular symlinks in your project",
-            )
-
-        # Read symlink target
-        try:
-            target = current.readlink()
-        except OSError as e:
-            raise PathValidationError(
-                input_path=str(path),
-                resolved_path=str(current),
-                error_type="broken_symlink",
-                message=f"Cannot read symlink: {e}",
-                suggestion="Check that the symlink target exists",
-            )
-
-        # Resolve relative symlinks relative to symlink's parent
-        if not target.is_absolute():
-            target = current.parent / target
-
-        current = target
-        depth += 1
-
-    # Final resolution with existence check
-    try:
-        resolved = current.resolve(strict=True)
-    except FileNotFoundError:
-        raise PathValidationError(
-            input_path=str(path),
-            resolved_path=str(current),
-            error_type="broken_symlink",
-            message="Symlink target does not exist",
-            suggestion="Check that the symlink points to an existing file",
-        )
-    except OSError as e:
-        if e.errno == errno.ELOOP:
-            raise PathValidationError(
-                input_path=str(path),
-                resolved_path=None,
-                error_type="symlink_loop",
-                message="Circular symlink detected by OS",
-                suggestion="Check for circular symlinks in your project",
-            )
-        raise
-
-    # Containment check on final resolved path
-    if not resolved.is_relative_to(resolved_base):
-        raise PathValidationError(
-            input_path=str(path),
-            resolved_path=str(resolved),
-            error_type="traversal",
-            message="Symlink resolves outside base directory",
-            suggestion="Symlinks must point to files within the flow file's directory",
-        )
-
-    return resolved
+    pass
 
 
 class PathResolver:
@@ -434,41 +247,11 @@ class PathResolver:
         Raises:
             PathValidationError: If validation fails
         """
-        # Check error cache first
-        if user_path in self._error_cache:
-            raise self._error_cache[user_path]
-
-        # Check success cache
-        if user_path in self._cache:
-            return self._cache[user_path]
-
-        # Perform resolution
-        try:
-            resolved = self._do_resolve(user_path)
-            self._cache[user_path] = resolved
-            return resolved
-        except PathValidationError as e:
-            self._error_cache[user_path] = e
-            raise
+        pass
 
     def _do_resolve(self, user_path: str) -> Path:
         """Internal resolution logic."""
-        # 1. Input validation
-        validate_path_input(user_path)
-
-        # 2. Normalize separators
-        normalized = normalize_path_separator(user_path)
-
-        # 3. Construct and resolve path
-        target = self.base_dir / normalized
-
-        # 4. Check if path involves symlinks and use appropriate resolver
-        if target.is_symlink() or any(
-            p.is_symlink() for p in target.parents if p != self.base_dir
-        ):
-            return resolve_with_symlink_check(target, self.base_dir)
-        else:
-            return resolve_secure_path(user_path, self.base_dir)
+        pass
 
     def resolve_all(self, paths: list[str]) -> PathValidationResult:
         """
@@ -483,41 +266,11 @@ class PathResolver:
         Returns:
             PathValidationResult with valid_paths and errors
         """
-        result = PathValidationResult()
-
-        # Check for duplicates first
-        duplicates = check_for_duplicates(paths)
-        for dup in duplicates:
-            result.errors.append(
-                PathValidationError(
-                    input_path=dup,
-                    resolved_path=None,
-                    error_type="duplicate",
-                    message=f"Duplicate path in input: {dup!r}",
-                    suggestion="Remove duplicate paths from include_files",
-                )
-            )
-
-        # Resolve each unique path
-        seen: set[str] = set()
-        for path in paths:
-            normalized = normalize_path_separator(path)
-            if normalized in seen:
-                continue  # Skip duplicates (already reported)
-            seen.add(normalized)
-
-            try:
-                resolved = self.resolve(path)
-                result.valid_paths.append(resolved)
-            except PathValidationError as e:
-                result.errors.append(e)
-
-        return result
+        pass
 
     def clear_cache(self) -> None:
         """Clear resolution caches."""
-        self._cache.clear()
-        self._error_cache.clear()
+        pass
 
 
 def resolve_paths(
@@ -556,13 +309,7 @@ def resolve_paths(
             for error in result.errors:
                 print(f"Warning: {error.message}")
     """
-    resolver = PathResolver(base_dir)
-    result = resolver.resolve_all(paths)
-
-    if raise_on_errors and result.has_errors:
-        result.raise_if_errors()
-
-    return result
+    pass
 
 
 __all__ = [

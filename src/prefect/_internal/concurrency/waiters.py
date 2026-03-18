@@ -34,10 +34,7 @@ def add_waiter_for_thread(waiter: "Waiter[Any]", thread: threading.Thread) -> No
     """
     Add a waiter for a thread.
     """
-    if thread not in _WAITERS_BY_THREAD:
-        _WAITERS_BY_THREAD[thread] = deque()
-
-    _WAITERS_BY_THREAD[thread].append(waiter)
+    pass
 
 
 class Waiter(Portal, abc.ABC, Generic[T]):
@@ -49,19 +46,10 @@ class Waiter(Portal, abc.ABC, Generic[T]):
     """
 
     def __init__(self, call: Call[T]) -> None:
-        if not TYPE_CHECKING:
-            if not isinstance(call, Call):  # Guard against common mistake
-                raise TypeError(f"Expected call of type `Call`; got {call!r}.")
-
-        self._call = call
-        self._owner_thread = threading.current_thread()
-
-        # Set the waiter for the current thread
-        add_waiter_for_thread(self, self._owner_thread)
-        super().__init__()
+        pass
 
     def call_is_done(self) -> bool:
-        return self._call.future.done()
+        pass
 
     @abc.abstractmethod
     def wait(self) -> T:
@@ -82,10 +70,7 @@ class Waiter(Portal, abc.ABC, Generic[T]):
         raise NotImplementedError()
 
     def __repr__(self) -> str:
-        return (
-            f"<{self.__class__.__name__} call={self._call},"
-            f" owner={self._owner_thread.name!r}>"
-        )
+        pass
 
 
 class SyncWaiter(Waiter[T]):
@@ -101,56 +86,21 @@ class SyncWaiter(Waiter[T]):
         """
         Submit a callback to execute while waiting.
         """
-        if self.call_is_done():
-            raise RuntimeError(f"The call {self._call} is already done.")
-
-        self._queue.put_nowait(call)
-        call.set_runner(self)
-        return call
+        pass
 
     def _handle_waiting_callbacks(self) -> None:
-        logger.debug("Waiter %r watching for callbacks", self)
-        while True:
-            callback = self._queue.get()
-            if callback is None:
-                break
-
-            # Ensure that callbacks are cancelled if the parent call is cancelled so
-            # waiting never runs longer than the call
-            self._call.future.add_cancel_callback(callback.future.cancel)
-            callback.run()
-            del callback
+        pass
 
     @contextlib.contextmanager
     def _handle_done_callbacks(self) -> Generator[None, Any, None]:
-        try:
-            yield
-        finally:
-            # Call done callbacks
-            while self._done_callbacks:
-                callback = self._done_callbacks.pop()
-                if callback:
-                    callback.run()
+        pass
 
     def add_done_callback(self, callback: Call[Any]) -> None:
-        if self._done_event.is_set():
-            raise RuntimeError("Cannot add done callbacks to done waiters.")
-        else:
-            self._done_callbacks.append(callback)
+        pass
 
     def wait(self) -> Call[T]:
         # Stop watching for work once the future is done
-        self._call.future.add_done_callback(lambda _: self._queue.put_nowait(None))
-        self._call.future.add_done_callback(lambda _: self._done_event.set())
-
-        with self._handle_done_callbacks():
-            self._handle_waiting_callbacks()
-
-            # Wait for the future to be done
-            self._done_event.wait()
-
-        _WAITERS_BY_THREAD[self._owner_thread].remove(self)
-        return self._call
+        pass
 
 
 class AsyncWaiter(Waiter[T]):
@@ -171,106 +121,29 @@ class AsyncWaiter(Waiter[T]):
         """
         Submit a callback to execute while waiting.
         """
-        if self.call_is_done():
-            raise RuntimeError(f"The call {self._call} is already done.")
-
-        call.set_runner(self)
-
-        if not self._queue:
-            # If the loop is not yet available, just push the call to a stack
-            self._early_submissions.append(call)
-            return call
-
-        # We must put items in the queue from the event loop that owns it
-        if TYPE_CHECKING:
-            assert self._loop is not None
-        call_soon_in_loop(self._loop, self._queue.put_nowait, call)
-        return call
+        pass
 
     def _resubmit_early_submissions(self) -> None:
-        if TYPE_CHECKING:
-            assert self._queue is not None
-            assert self._loop is not None
-        for call in self._early_submissions:
-            # We must put items in the queue from the event loop that owns it
-            call_soon_in_loop(self._loop, self._queue.put_nowait, call)
-        self._early_submissions = []
+        pass
 
     async def _handle_waiting_callbacks(self) -> None:
-        logger.debug("Waiter %r watching for callbacks", self)
-        tasks: list[Awaitable[None]] = []
-
-        if TYPE_CHECKING:
-            assert self._queue is not None
-
-        try:
-            while True:
-                callback = await self._queue.get()
-                if callback is None:
-                    break
-
-                # Ensure that callbacks are cancelled if the parent call is cancelled so
-                # waiting never runs longer than the call
-                self._call.future.add_cancel_callback(callback.future.cancel)
-                retval = callback.run()
-                if inspect.isawaitable(retval):
-                    tasks.append(retval)
-
-                del callback
-
-            # Tasks are collected and awaited as a group; if each task was awaited in
-            # the above loop, async work would not be executed concurrently
-            await asyncio.gather(*tasks)
-        finally:
-            self._done_waiting = True
+        pass
 
     @contextlib.asynccontextmanager
     async def _handle_done_callbacks(self) -> AsyncGenerator[None, Any]:
-        try:
-            yield
-        finally:
-            # Call done callbacks
-            while self._done_callbacks:
-                callback = self._done_callbacks.pop()
-                if callback:
-                    # We shield against cancellation so we can run the callback
-                    with anyio.CancelScope(shield=True):
-                        await self._run_done_callback(callback)
+        pass
 
     async def _run_done_callback(self, callback: Call[Any]) -> None:
-        coro = callback.run()
-        if coro:
-            await coro
+        pass
 
     def add_done_callback(self, callback: Call[Any]) -> None:
-        if self._done_event.is_set():
-            raise RuntimeError("Cannot add done callbacks to done waiters.")
-        else:
-            self._done_callbacks.append(callback)
+        pass
 
     def _signal_stop_waiting(self) -> None:
         # Only send a `None` to the queue if the waiter is still blocked reading from
         # the queue. Otherwise, it's possible that the event loop is stopped.
-        if not self._done_waiting:
-            assert self._loop is not None
-            assert self._queue is not None
-            call_soon_in_loop(self._loop, self._queue.put_nowait, None)
+        pass
 
     async def wait(self) -> Call[T]:
         # Assign the loop
-        self._loop = asyncio.get_running_loop()
-        self._queue = asyncio.Queue()
-        self._resubmit_early_submissions()
-
-        # Stop watching for work once the future is done
-        self._call.future.add_done_callback(lambda _: self._signal_stop_waiting())
-        self._call.future.add_done_callback(lambda _: self._done_event.set())
-
-        async with self._handle_done_callbacks():
-            await self._handle_waiting_callbacks()
-
-            # Wait for the future to be done
-            await self._done_event.wait()
-
-        _WAITERS_BY_THREAD[self._owner_thread].remove(self)
-        return self._call
+        pass

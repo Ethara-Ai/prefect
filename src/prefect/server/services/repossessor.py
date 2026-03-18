@@ -31,30 +31,7 @@ async def revoke_expired_lease(
     lease_storage: ConcurrencyLeaseStorage = Depends(get_concurrency_lease_storage),
 ) -> None:
     """Revoke a single expired lease (docket task)."""
-    expired_lease = await lease_storage.read_lease(lease_id)
-    if expired_lease is None or expired_lease.metadata is None:
-        logger.warning(
-            f"Lease {lease_id} should be revoked but was not found or has no metadata"
-        )
-        return
-
-    occupancy_seconds = (
-        datetime.now(timezone.utc) - expired_lease.created_at
-    ).total_seconds()
-
-    logger.info(
-        f"Revoking lease {lease_id} for {len(expired_lease.resource_ids)} "
-        f"concurrency limits with {expired_lease.metadata.slots} slots"
-    )
-
-    async with db.session_context(begin_transaction=True) as session:
-        await bulk_decrement_active_slots(
-            session=session,
-            concurrency_limit_ids=expired_lease.resource_ids,
-            slots=expired_lease.metadata.slots,
-            occupancy_seconds=occupancy_seconds,
-        )
-        await lease_storage.revoke_lease(lease_id)
+    pass
 
 
 @perpetual_service(
@@ -71,10 +48,4 @@ async def monitor_expired_leases(
     ),
 ) -> None:
     """Monitor for expired leases and schedule revocation tasks."""
-    expired_lease_ids = await lease_storage.read_expired_lease_ids()
-
-    if expired_lease_ids:
-        logger.info(f"Scheduling revocation of {len(expired_lease_ids)} expired leases")
-
-    for lease_id in expired_lease_ids:
-        await docket.add(revoke_expired_lease)(lease_id)
+    pass

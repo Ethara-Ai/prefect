@@ -20,16 +20,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "flow_run",
-        sa.Column(
-            "job_variables",
-            prefect.server.utilities.database.JSON(astext_type=Text()),
-            server_default="{}",
-            nullable=True,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("flow_run", "job_variables")
+    pass

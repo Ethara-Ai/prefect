@@ -12,9 +12,7 @@ def _normalize_parameter_schema(value: Any) -> dict[str, Any]:
     Ensures parameter_openapi_schema is always a valid OpenAPI object schema,
     converting None or {} to {"type": "object", "properties": {}}.
     """
-    if value is None or value == {}:
-        return {"type": "object", "properties": {}}
-    return value
+    pass
 
 
 ParameterSchema = Annotated[

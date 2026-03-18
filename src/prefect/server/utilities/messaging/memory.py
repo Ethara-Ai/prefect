@@ -43,31 +43,11 @@ METRICS: dict[str, dict[str, int]] = defaultdict(
 
 
 async def log_metrics_periodically(interval: float = 2.0) -> None:
-    if _metrics_lock is None:
-        return
-    while True:
-        await asyncio.sleep(interval)
-        with _metrics_lock:
-            for topic, data in METRICS.items():
-                if data["published"] == 0:
-                    continue
-                depth = data["published"] - data["consumed"]
-                logger.debug(
-                    "Topic=%r | published=%d consumed=%d retried=%d depth=%d",
-                    topic,
-                    data["published"],
-                    data["consumed"],
-                    data["retried"],
-                    depth,
-                )
+    pass
 
 
 async def update_metric(topic: str, key: str, amount: int = 1) -> None:
-    global _metrics_lock
-    if _metrics_lock is None:
-        _metrics_lock = threading.Lock()
-    with _metrics_lock:
-        METRICS[topic][key] += amount
+    pass
 
 
 @dataclass
@@ -120,22 +100,7 @@ class Subscription:
         Args:
             message: The message to deliver.
         """
-        try:
-            self._queue.put_nowait(message)
-            await update_metric(self.topic.name, "published")
-            logger.debug(
-                "Delivered message to topic=%r queue_size=%d retry_queue_size=%d",
-                self.topic.name,
-                self._queue.qsize(),
-                self._retry.qsize(),
-            )
-        except asyncio.QueueFull:
-            logger.warning(
-                "Subscription queue is full, dropping message for topic=%r queue_size=%d retry_queue_size=%d",
-                self.topic.name,
-                self._queue.qsize(),
-                self._retry.qsize(),
-            )
+        pass
 
     async def retry(self, message: MemoryMessage) -> None:
         """
@@ -147,32 +112,13 @@ class Subscription:
         Args:
             message: The message to retry.
         """
-        message.retry_count += 1
-        if message.retry_count > self.max_retries:
-            logger.warning(
-                "Message failed after %d retries and will be moved to the dead letter queue",
-                message.retry_count,
-                extra={"event_message": message},
-            )
-            await self.send_to_dead_letter_queue(message)
-        else:
-            await self._retry.put(message)
-            await update_metric(self.topic.name, "retried")
-            logger.debug(
-                "Retried message on topic=%r retry_count=%d queue_size=%d retry_queue_size=%d",
-                self.topic.name,
-                message.retry_count,
-                self._queue.qsize(),
-                self._retry.qsize(),
-            )
+        pass
 
     async def get(self) -> MemoryMessage:
         """
         Get a message from the subscription's queue.
         """
-        if not self._retry.empty():
-            return await self._retry.get()
-        return await self._queue.get()
+        pass
 
     async def send_to_dead_letter_queue(self, message: MemoryMessage) -> None:
         """
@@ -184,13 +130,7 @@ class Subscription:
         Args:
             message: The message to send to the dead letter queue.
         """
-        self.dead_letter_queue_path.mkdir(parents=True, exist_ok=True)
-        try:
-            await anyio.Path(self.dead_letter_queue_path / uuid4().hex).write_bytes(
-                to_json(asdict(message))
-            )
-        except Exception as e:
-            logger.warning("Failed to write message to dead letter queue", exc_info=e)
+        pass
 
 
 class Topic:
@@ -205,49 +145,28 @@ class Topic:
 
     @classmethod
     def by_name(cls, name: str) -> "Topic":
-        try:
-            return cls._topics[name]
-        except KeyError:
-            topic = cls(name)
-            cls._topics[name] = topic
-            return topic
+        pass
 
     @classmethod
     def clear_all(cls) -> None:
-        for topic in cls._topics.values():
-            topic.clear()
-        cls._topics = {}
+        pass
 
     def subscribe(self, **subscription_kwargs: Any) -> Subscription:
-        subscription = Subscription(self, **subscription_kwargs)
-        self._subscriptions.append(subscription)
-        return subscription
+        pass
 
     def unsubscribe(self, subscription: Subscription) -> None:
-        self._subscriptions.remove(subscription)
+        pass
 
     def clear(self) -> None:
-        for subscription in self._subscriptions:
-            self.unsubscribe(subscription)
-        self._subscriptions = []
+        pass
 
     async def publish(self, message: MemoryMessage) -> None:
-        for subscription in self._subscriptions:
-            # Ensure that each subscription gets its own copy of the message
-            await subscription.deliver(copy.deepcopy(message))
+        pass
 
 
 @asynccontextmanager
 async def break_topic():
-    from unittest import mock
-
-    publishing_mock = mock.AsyncMock(side_effect=ValueError("oops"))
-
-    with mock.patch(
-        "prefect.server.utilities.messaging.memory.Topic.publish",
-        publishing_mock,
-    ):
-        yield
+    pass
 
 
 M = TypeVar("M", bound=Message)
@@ -260,42 +179,15 @@ class Cache(_Cache):
     )
 
     async def clear_recently_seen_messages(self) -> None:
-        self._recently_seen_messages.clear()
+        pass
 
     async def without_duplicates(
         self, attribute: str, messages: Iterable[M]
     ) -> list[M]:
-        messages_with_attribute: list[M] = []
-        messages_without_attribute: list[M] = []
-
-        for m in messages:
-            if not m.attributes or attribute not in m.attributes:
-                logger.warning(
-                    "Message is missing deduplication attribute %r",
-                    attribute,
-                    extra={"event_message": m},
-                )
-                messages_without_attribute.append(m)
-                continue
-
-            if self._recently_seen_messages.get(m.attributes[attribute]):
-                continue
-
-            self._recently_seen_messages[m.attributes[attribute]] = True
-            messages_with_attribute.append(m)
-
-        return messages_with_attribute + messages_without_attribute
+        pass
 
     async def forget_duplicates(self, attribute: str, messages: Iterable[M]) -> None:
-        for m in messages:
-            if not m.attributes or attribute not in m.attributes:
-                logger.warning(
-                    "Message is missing deduplication attribute %r",
-                    attribute,
-                    extra={"event_message": m},
-                )
-                continue
-            self._recently_seen_messages.pop(m.attributes[attribute], None)
+        pass
 
 
 class Publisher(_Publisher):
@@ -305,7 +197,7 @@ class Publisher(_Publisher):
         self._cache = cache
 
     async def __aenter__(self) -> Self:
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -313,22 +205,10 @@ class Publisher(_Publisher):
         exc_val: BaseException | None,
         exc_tb: TracebackType | None,
     ) -> None:
-        return None
+        pass
 
     async def publish_data(self, data: bytes, attributes: Mapping[str, str]) -> None:
-        to_publish = [MemoryMessage(data, attributes)]
-        if self.deduplicate_by:
-            to_publish = await self._cache.without_duplicates(
-                self.deduplicate_by, to_publish
-            )
-
-        try:
-            for message in to_publish:
-                await self.topic.publish(message)
-        except Exception:
-            if self.deduplicate_by:
-                await self._cache.forget_duplicates(self.deduplicate_by, to_publish)
-            raise
+        pass
 
 
 class Consumer(_Consumer):
@@ -339,24 +219,10 @@ class Consumer(_Consumer):
         concurrency: int = 2,
         **kwargs: Any,
     ):
-        self.topic: Topic = Topic.by_name(topic)
-        if not subscription:
-            subscription = self.topic.subscribe()
-        assert subscription.topic is self.topic
-        self.subscription = subscription
-        self.concurrency = concurrency
+        pass
 
     async def run(self, handler: MessageHandler) -> None:
-        try:
-            async with anyio.create_task_group() as tg:
-                for _ in range(self.concurrency):
-                    tg.start_soon(self._consume_loop, handler)
-        except BaseExceptionGroup as group:  # novermin
-            if all(isinstance(exc, StopConsumer) for exc in group.exceptions):
-                logger.debug("StopConsumer received")
-                return  # Exit cleanly when all tasks stop
-            # Re-raise if any non-StopConsumer exceptions
-            raise group
+        pass
 
     async def cleanup(self) -> None:
         """
@@ -365,28 +231,12 @@ class Consumer(_Consumer):
         This should be called when the consumer is no longer needed to prevent
         memory leaks from orphaned subscriptions.
         """
-        self.topic.unsubscribe(self.subscription)
-        logger.debug("Unsubscribed from topic=%r", self.topic.name)
+        pass
 
     async def _consume_loop(self, handler: MessageHandler) -> None:
-        while True:
-            message = await self.subscription.get()
-            try:
-                await handler(message)
-                await update_metric(self.topic.name, "consumed")
-            except StopConsumer as e:
-                if not e.ack:
-                    await self.subscription.retry(message)
-                raise  # Propagate to task group
-            except Exception:
-                logger.exception("Failed in consume_loop")
-                await self.subscription.retry(message)
+        pass
 
 
 @asynccontextmanager
 async def ephemeral_subscription(topic: str) -> AsyncGenerator[Mapping[str, Any], None]:
-    subscription = Topic.by_name(topic).subscribe()
-    try:
-        yield {"topic": topic, "subscription": subscription}
-    finally:
-        Topic.by_name(topic).unsubscribe(subscription)
+    pass

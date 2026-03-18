@@ -17,20 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("worker", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column("heartbeat_interval_seconds", sa.Integer(), nullable=True)
-        )
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("worker", schema=None) as batch_op:
-        batch_op.drop_column("heartbeat_interval_seconds")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

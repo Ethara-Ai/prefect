@@ -17,8 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("deployment", sa.Column("description", sa.TEXT(), nullable=True))
+    pass
 
 
 def downgrade():
-    op.drop_column("deployment", "description")
+    pass

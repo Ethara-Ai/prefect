@@ -125,58 +125,16 @@ class DeploymentScheduleCreate(ActionBaseModel):
     @field_validator("active", mode="wrap")
     @classmethod
     def validate_active(cls, v: Any, handler: Callable[[Any], Any]) -> bool:
-        try:
-            return handler(v)
-        except Exception:
-            raise ValueError(
-                f"active must be able to be parsed as a boolean, got {v!r} of type {type(v)}"
-            )
+        pass
 
     @field_validator("max_scheduled_runs")
     @classmethod
     def validate_max_scheduled_runs(cls, v: Optional[int]) -> Optional[int]:
-        return validate_schedule_max_scheduled_runs(
-            v, PREFECT_DEPLOYMENT_SCHEDULE_MAX_SCHEDULED_RUNS.value()
-        )
+        pass
 
     @classmethod
     def from_schedule(cls, schedule: Schedule) -> "DeploymentScheduleCreate":
-        if schedule.interval is not None:
-            return cls(
-                schedule=IntervalSchedule(
-                    interval=schedule.interval,
-                    timezone=schedule.timezone,
-                    anchor_date=schedule.anchor_date,
-                ),
-                parameters=schedule.parameters,
-                active=schedule.active,
-                slug=schedule.slug,
-            )
-        elif schedule.cron is not None:
-            return cls(
-                schedule=CronSchedule(
-                    cron=schedule.cron,
-                    timezone=schedule.timezone,
-                    day_or=schedule.day_or,
-                ),
-                parameters=schedule.parameters,
-                active=schedule.active,
-                slug=schedule.slug,
-            )
-        elif schedule.rrule is not None:
-            return cls(
-                schedule=RRuleSchedule(
-                    rrule=schedule.rrule,
-                    timezone=schedule.timezone,
-                ),
-                parameters=schedule.parameters,
-                active=schedule.active,
-                slug=schedule.slug,
-            )
-        else:
-            return cls(
-                schedule=NoSchedule(),
-            )
+        pass
 
 
 class DeploymentScheduleUpdate(ActionBaseModel):
@@ -207,9 +165,7 @@ class DeploymentScheduleUpdate(ActionBaseModel):
     @field_validator("max_scheduled_runs")
     @classmethod
     def validate_max_scheduled_runs(cls, v: Optional[int]) -> Optional[int]:
-        return validate_schedule_max_scheduled_runs(
-            v, PREFECT_DEPLOYMENT_SCHEDULE_MAX_SCHEDULED_RUNS.value()
-        )
+        pass
 
 
 class DeploymentCreate(ActionBaseModel):
@@ -218,14 +174,14 @@ class DeploymentCreate(ActionBaseModel):
     @model_validator(mode="before")
     @classmethod
     def remove_old_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return remove_old_deployment_fields(values)
+        pass
 
     @field_validator("description", "tags", mode="before")
     @classmethod
     def convert_to_strings(
         cls, values: Optional[Union[str, list[str]]]
     ) -> Union[str, list[str]]:
-        return convert_to_strings(values)
+        pass
 
     name: NameOrEmpty = Field(..., description="The name of the deployment.")
     flow_id: UUID = Field(..., description="The ID of the flow to deploy.")
@@ -296,20 +252,7 @@ class DeploymentCreate(ActionBaseModel):
         """Check that the combination of base_job_template defaults
         and job_variables conforms to the specified schema.
         """
-        variables_schema = deepcopy(base_job_template.get("variables"))
-
-        if variables_schema is not None:
-            # jsonschema considers required fields, even if that field has a default,
-            # to still be required. To get around this we remove the fields from
-            # required if there is a default present.
-            required = variables_schema.get("required")
-            properties = variables_schema.get("properties")
-            if required is not None and properties is not None:
-                for k, v in properties.items():
-                    if "default" in v and k in required:
-                        required.remove(k)
-
-            jsonschema.validate(self.job_variables, variables_schema)
+        pass
 
 
 class DeploymentUpdate(ActionBaseModel):
@@ -318,7 +261,7 @@ class DeploymentUpdate(ActionBaseModel):
     @model_validator(mode="before")
     @classmethod
     def remove_old_fields(cls, values: dict[str, Any]) -> dict[str, Any]:
-        return remove_old_deployment_fields(values)
+        pass
 
     version: Optional[str] = Field(default=None)
     version_info: Optional[objects.VersionInfo] = Field(
@@ -374,21 +317,7 @@ class DeploymentUpdate(ActionBaseModel):
         """Check that the combination of base_job_template defaults
         and job_variables conforms to the specified schema.
         """
-        variables_schema = deepcopy(base_job_template.get("variables"))
-
-        if variables_schema is not None:
-            # jsonschema considers required fields, even if that field has a default,
-            # to still be required. To get around this we remove the fields from
-            # required if there is a default present.
-            required = variables_schema.get("required")
-            properties = variables_schema.get("properties")
-            if required is not None and properties is not None:
-                for k, v in properties.items():
-                    if "default" in v and k in required:
-                        required.remove(k)
-
-        if variables_schema is not None:
-            jsonschema.validate(self.job_variables, variables_schema)
+        pass
 
 
 class DeploymentBranch(ActionBaseModel):
@@ -405,9 +334,7 @@ class DeploymentBranch(ActionBaseModel):
     @field_validator("branch")
     @classmethod
     def validate_branch_length(cls, v: str) -> str:
-        if len(v.strip()) < 1:
-            raise ValueError("Branch name cannot be empty or contain only whitespace")
-        return v
+        pass
 
 
 class FlowRunUpdate(ActionBaseModel):
@@ -539,17 +466,7 @@ class DeploymentFlowRunCreate(ActionBaseModel):
 
     @model_validator(mode="before")
     def convert_parameters_to_plain_data(cls, values: dict[str, Any]) -> dict[str, Any]:
-        if "parameters" in values:
-
-            def convert_value(value: Any) -> Any:
-                if isinstance(value, BaseModel):
-                    return value.model_dump(mode="json")
-                return value
-
-            values["parameters"] = visit_collection(
-                values["parameters"], convert_value, return_data=True
-            )
-        return values
+        pass
 
     @field_serializer("parameters", when_used="json")
     def serialize_parameters(self, value: dict[str, Any]) -> dict[str, Any]:
@@ -560,17 +477,7 @@ class DeploymentFlowRunCreate(ActionBaseModel):
         overrides that behavior for datetime types while preserving float serialization for
         timedeltas.
         """
-
-        def convert_temporal(v: Any) -> Any:
-            if isinstance(v, (datetime.datetime, datetime.date, datetime.time)):
-                return v.isoformat()
-            elif isinstance(v, dict):
-                return {k: convert_temporal(val) for k, val in v.items()}
-            elif isinstance(v, list):
-                return [convert_temporal(item) for item in v]
-            return v
-
-        return {k: convert_temporal(v) for k, v in value.items()}
+        pass
 
 
 class SavedSearchCreate(ActionBaseModel):
@@ -653,7 +560,7 @@ class BlockTypeUpdate(ActionBaseModel):
 
     @classmethod
     def updatable_fields(cls) -> set[str]:
-        return get_class_fields_only(cls)
+        pass
 
 
 class BlockSchemaCreate(ActionBaseModel):
@@ -700,7 +607,7 @@ class BlockDocumentCreate(ActionBaseModel):
     def validate_name_is_present_if_not_anonymous(
         cls, values: dict[str, Any]
     ) -> dict[str, Any]:
-        return validate_name_present_on_nonanonymous_blocks(values)
+        pass
 
 
 class BlockDocumentUpdate(ActionBaseModel):
@@ -749,10 +656,7 @@ class LogCreate(ActionBaseModel):
         The worker_id field is only included in logs sent to Prefect Cloud.
         If it's unset, we should not include it in the log payload.
         """
-        data = super().model_dump(*args, **kwargs)
-        if self.worker_id is None:
-            data.pop("worker_id")
-        return data
+        pass
 
 
 class WorkPoolCreate(ActionBaseModel):

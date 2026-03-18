@@ -25,11 +25,4 @@ async def read_task_workers(
 
     For more information, see https://docs.prefect.io/v3/how-to-guides/workflows/run-background-tasks.
     """
-
-    if task_worker_filter and task_worker_filter.task_keys:
-        return await models.task_workers.get_workers_for_task_keys(
-            task_keys=task_worker_filter.task_keys,
-        )
-
-    else:
-        return await models.task_workers.get_all_workers()
+    pass

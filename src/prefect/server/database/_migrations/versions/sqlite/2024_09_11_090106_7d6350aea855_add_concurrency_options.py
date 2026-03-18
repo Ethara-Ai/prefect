@@ -20,16 +20,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "concurrency_options",
-                prefect.server.utilities.database.Pydantic(ConcurrencyOptions),
-                nullable=True,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("concurrency_options")
+    pass

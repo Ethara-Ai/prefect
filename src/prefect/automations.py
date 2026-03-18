@@ -102,10 +102,7 @@ class Automation(AutomationCore):
         created_automation = await auto_to_create.acreate()
         ```
         """
-        async with get_client() as client:
-            automation = AutomationCore(**self.model_dump(exclude={"id"}))
-            self.id = await client.create_automation(automation=automation)
-            return self
+        pass
 
     @async_dispatch(acreate)
     def create(self: Self) -> Self:
@@ -132,10 +129,7 @@ class Automation(AutomationCore):
         created_automation = auto_to_create.create()
         ```
         """
-        with get_client(sync_client=True) as client:
-            automation = AutomationCore(**self.model_dump(exclude={"id"}))
-            self.id = client.create_automation(automation=automation)
-            return self
+        pass
 
     async def aupdate(self: Self) -> None:
         """
@@ -149,12 +143,7 @@ class Automation(AutomationCore):
         auto.update()
         ```
         """
-        assert self.id is not None
-        async with get_client() as client:
-            automation = AutomationCore(
-                **self.model_dump(exclude={"id", "owner_resource"})
-            )
-            await client.update_automation(automation_id=self.id, automation=automation)
+        pass
 
     @async_dispatch(aupdate)
     def update(self: Self):
@@ -170,12 +159,7 @@ class Automation(AutomationCore):
         auto.update()
         ```
         """
-        assert self.id is not None
-        with get_client(sync_client=True) as client:
-            automation = AutomationCore(
-                **self.model_dump(exclude={"id", "owner_resource"})
-            )
-            client.update_automation(automation_id=self.id, automation=automation)
+        pass
 
     @overload
     @classmethod
@@ -200,28 +184,7 @@ class Automation(AutomationCore):
         automation = await Automation.aread(id=UUID("b3514963-02b1-47a5-93d1-6eeb131041cb"))
         ```
         """
-        if id and name:
-            raise ValueError("Only one of id or name can be provided")
-        if not id and not name:
-            raise ValueError("One of id or name must be provided")
-        async with get_client() as client:
-            if id:
-                try:
-                    automation = await client.read_automation(automation_id=id)
-                except PrefectHTTPStatusError as exc:
-                    if exc.response.status_code == 404:
-                        raise ValueError(f"Automation with ID {id!r} not found")
-                    raise
-                if automation is None:
-                    raise ValueError(f"Automation with ID {id!r} not found")
-                return cls(**automation.model_dump())
-            else:
-                if TYPE_CHECKING:
-                    assert name is not None
-                automation = await client.read_automations_by_name(name=name)
-                if len(automation) > 0:
-                    return cls(**automation[0].model_dump())
-                raise ValueError(f"Automation with name {name!r} not found")
+        pass
 
     @overload
     @classmethod
@@ -247,28 +210,7 @@ class Automation(AutomationCore):
         automation = Automation.read(id=UUID("b3514963-02b1-47a5-93d1-6eeb131041cb"))
         ```
         """
-        if id and name:
-            raise ValueError("Only one of id or name can be provided")
-        if not id and not name:
-            raise ValueError("One of id or name must be provided")
-        with get_client(sync_client=True) as client:
-            if id:
-                try:
-                    automation = client.read_automation(automation_id=id)
-                except PrefectHTTPStatusError as exc:
-                    if exc.response.status_code == 404:
-                        raise ValueError(f"Automation with ID {id!r} not found")
-                    raise
-                if automation is None:
-                    raise ValueError(f"Automation with ID {id!r} not found")
-                return cls(**automation.model_dump())
-            else:
-                if TYPE_CHECKING:
-                    assert name is not None
-                automation = client.read_automations_by_name(name=name)
-                if len(automation) > 0:
-                    return cls(**automation[0].model_dump())
-                raise ValueError(f"Automation with name {name!r} not found")
+        pass
 
     async def adelete(self: Self) -> bool:
         """
@@ -281,17 +223,7 @@ class Automation(AutomationCore):
         await auto.adelete()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't delete an automation without an id")
-
-        async with get_client() as client:
-            try:
-                await client.delete_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass
 
     @async_dispatch(adelete)
     def delete(self: Self) -> bool:
@@ -305,17 +237,7 @@ class Automation(AutomationCore):
         auto.delete()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't delete an automation without an id")
-
-        with get_client(sync_client=True) as client:
-            try:
-                client.delete_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass
 
     async def adisable(self: Self) -> bool:
         """
@@ -331,17 +253,7 @@ class Automation(AutomationCore):
         await auto.adisable()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't disable an automation without an id")
-
-        async with get_client() as client:
-            try:
-                await client.pause_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass
 
     @async_dispatch(adisable)
     def disable(self: Self) -> bool:
@@ -359,17 +271,7 @@ class Automation(AutomationCore):
         auto.disable()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't disable an automation without an id")
-
-        with get_client(sync_client=True) as client:
-            try:
-                client.pause_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass
 
     async def aenable(self: Self) -> bool:
         """
@@ -385,17 +287,7 @@ class Automation(AutomationCore):
         await auto.aenable()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't enable an automation without an id")
-
-        async with get_client() as client:
-            try:
-                await client.resume_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass
 
     @async_dispatch(aenable)
     def enable(self: Self) -> bool:
@@ -412,14 +304,4 @@ class Automation(AutomationCore):
         auto.enable()
         ```
         """
-        if self.id is None:
-            raise ValueError("Can't enable an automation without an id")
-
-        with get_client(sync_client=True) as client:
-            try:
-                client.resume_automation(self.id)
-                return True
-            except PrefectHTTPStatusError as exc:
-                if exc.response.status_code == 404:
-                    return False
-                raise
+        pass

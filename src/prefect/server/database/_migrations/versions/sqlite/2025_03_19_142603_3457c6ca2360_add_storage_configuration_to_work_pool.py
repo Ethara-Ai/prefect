@@ -19,19 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "storage_configuration",
-                prefect.server.utilities.database.Pydantic(
-                    prefect.server.schemas.core.WorkPoolStorageConfiguration
-                ),
-                server_default="{}",
-                nullable=False,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("work_pool", schema=None) as batch_op:
-        batch_op.drop_column("storage_configuration")
+    pass

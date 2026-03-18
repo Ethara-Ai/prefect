@@ -53,10 +53,7 @@ class Webhook(Block):
     )
 
     def block_initialization(self) -> None:
-        if self.verify:
-            self._client = AsyncClient(transport=_http_transport)
-        else:
-            self._client = AsyncClient(transport=_insecure_http_transport)
+        pass
 
     async def call(self, payload: dict[str, Any] | str | None = None) -> Response:
         """
@@ -65,21 +62,4 @@ class Webhook(Block):
         Args:
             payload: an optional payload to send when calling the webhook.
         """
-        if not self.allow_private_urls:
-            validate_restricted_url(self.url.get_secret_value())
-
-        async with self._client:
-            if isinstance(payload, str):
-                return await self._client.request(
-                    method=self.method,
-                    url=self.url.get_secret_value(),
-                    headers=self.headers.get_secret_value(),
-                    content=payload,
-                )
-            else:
-                return await self._client.request(
-                    method=self.method,
-                    url=self.url.get_secret_value(),
-                    headers=self.headers.get_secret_value(),
-                    json=payload,
-                )
+        pass

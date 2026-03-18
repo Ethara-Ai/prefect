@@ -9,7 +9,7 @@ class WorkPoolStatus(AutoEnum):
     PAUSED = AutoEnum.auto()
 
     def in_kebab_case(self) -> str:
-        return self.value.lower().replace("_", "-")
+        pass
 
 
 class WorkerStatus(AutoEnum):
@@ -26,7 +26,7 @@ class DeploymentStatus(AutoEnum):
     NOT_READY = AutoEnum.auto()
 
     def in_kebab_case(self) -> str:
-        return self.value.lower().replace("_", "-")
+        pass
 
 
 class WorkQueueStatus(AutoEnum):
@@ -37,4 +37,4 @@ class WorkQueueStatus(AutoEnum):
     PAUSED = AutoEnum.auto()
 
     def in_kebab_case(self) -> str:
-        return self.value.lower().replace("_", "-")
+        pass

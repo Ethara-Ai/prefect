@@ -69,71 +69,7 @@ async def create_work_queue(
         orm_models.WorkQueue: the newly-created or updated WorkQueue
 
     """
-    data = work_queue.model_dump()
-
-    if data.get("work_pool_id") is None:
-        # If no work pool is provided, get or create the default agent work pool
-        default_agent_work_pool = await models.workers.read_work_pool_by_name(
-            session=session, work_pool_name=DEFAULT_AGENT_WORK_POOL_NAME
-        )
-        if default_agent_work_pool:
-            data["work_pool_id"] = default_agent_work_pool.id
-        else:
-            default_agent_work_pool = await models.workers.create_work_pool(
-                session=session,
-                work_pool=schemas.actions.WorkPoolCreate(
-                    name=DEFAULT_AGENT_WORK_POOL_NAME, type="prefect-agent"
-                ),
-            )
-            if work_queue.name == "default":
-                # If the desired work queue name is default, it was created when the
-                # work pool was created. We can just return it.
-                default_work_queue = await models.workers.read_work_queue(
-                    session=session,
-                    work_queue_id=default_agent_work_pool.default_queue_id,
-                )
-                assert default_work_queue
-                return default_work_queue
-            data["work_pool_id"] = default_agent_work_pool.id
-
-    # Set the priority to be the max priority + 1
-    # This will make the new queue the lowest priority
-    if data["priority"] is None:
-        # Set the priority to be the first priority value that isn't already taken
-        priorities_query = sa.select(db.WorkQueue.priority).where(
-            db.WorkQueue.work_pool_id == data["work_pool_id"]
-        )
-        priorities = (await session.execute(priorities_query)).scalars().all()
-
-        priority = None
-        for i, p in enumerate(sorted(priorities)):
-            # if a rank was skipped (e.g. the set priority is different than the
-            # enumerated priority) then we can "take" that spot for this work
-            # queue
-            if i + 1 != p:
-                priority = i + 1
-                break
-
-        # otherwise take the maximum priority plus one
-        if priority is None:
-            priority = max(priorities, default=0) + 1
-
-        data["priority"] = priority
-
-    model = db.WorkQueue(**data)
-
-    session.add(model)
-    await session.flush()
-    await session.refresh(model)
-
-    if work_queue.priority:
-        await bulk_update_work_queue_priorities(
-            session=session,
-            work_pool_id=data["work_pool_id"],
-            new_priorities={model.id: work_queue.priority},
-        )
-
-    return model
+    pass
 
 
 @db_injector
@@ -152,8 +88,7 @@ async def read_work_queue(
     Returns:
         orm_models.WorkQueue: the WorkQueue
     """
-
-    return await session.get(db.WorkQueue, work_queue_id)
+    pass
 
 
 # States counted against work queue concurrency by the ORM query in
@@ -177,20 +112,7 @@ async def _count_legacy_queue_active_slots(
     queue_filter: schemas.core.QueueFilter,
 ) -> int:
     """Count active slots for a legacy tag-based queue using its filter criteria."""
-    return await models.flow_runs.count_flow_runs(
-        session=session,
-        flow_run_filter=schemas.filters.FlowRunFilter(
-            tags=schemas.filters.FlowRunFilterTags(all_=queue_filter.tags),
-            deployment_id=schemas.filters.FlowRunFilterDeploymentId(
-                any_=queue_filter.deployment_ids, is_null_=False
-            ),
-            state=schemas.filters.FlowRunFilterState(
-                type=schemas.filters.FlowRunFilterStateType(
-                    any_=list(LEGACY_SLOT_OCCUPYING_STATES)
-                )
-            ),
-        ),
-    )
+    pass
 
 
 @db_injector
@@ -208,26 +130,7 @@ async def count_work_queue_active_slots(
     For legacy tag-based queues, counts Pending/Running flow runs matching
     the queue's tag/deployment filter (matching _legacy_get_runs_in_work_queue).
     """
-    work_queue = await session.get(db.WorkQueue, work_queue_id)
-    if work_queue is None:
-        return 0
-
-    if work_queue.filter is not None:
-        queue_filter = TypeAdapter(schemas.core.QueueFilter).validate_python(
-            work_queue.filter
-        )
-        return await _count_legacy_queue_active_slots(session, queue_filter)
-
-    query = (
-        select(sa.func.count())
-        .select_from(db.FlowRun)
-        .where(
-            db.FlowRun.work_queue_id == work_queue_id,
-            db.FlowRun.state_type.in_(SLOT_OCCUPYING_STATES),
-        )
-    )
-    result = await session.execute(query)
-    return result.scalar_one()
+    pass
 
 
 @db_injector
@@ -241,47 +144,7 @@ async def count_work_queue_active_slots_bulk(
     in a single bulk GROUP BY query; legacy tag-based queues fall back to
     per-queue counting since each has its own filter criteria.
     """
-    if not work_queue_ids:
-        return {}
-
-    # Load only id and filter to classify queue types without full ORM hydration
-    query = select(db.WorkQueue.id, db.WorkQueue.filter).where(
-        db.WorkQueue.id.in_(work_queue_ids)
-    )
-    result = await session.execute(query)
-    rows = result.all()
-
-    standard_ids: list[UUID] = []
-    legacy_filters: list[tuple[UUID, Any]] = []
-    for wq_id, wq_filter in rows:
-        if wq_filter is not None:
-            legacy_filters.append((wq_id, wq_filter))
-        else:
-            standard_ids.append(wq_id)
-
-    counts: dict[UUID, int] = {}
-
-    if standard_ids:
-        bulk_query = (
-            select(
-                db.FlowRun.work_queue_id,
-                sa.func.count(db.FlowRun.id),
-            )
-            .select_from(db.FlowRun)
-            .where(
-                db.FlowRun.work_queue_id.in_(standard_ids),
-                db.FlowRun.state_type.in_(SLOT_OCCUPYING_STATES),
-            )
-            .group_by(db.FlowRun.work_queue_id)
-        )
-        bulk_result = await session.execute(bulk_query)
-        counts.update(dict(bulk_result.all()))
-
-    for wq_id, wq_filter in legacy_filters:
-        queue_filter = TypeAdapter(schemas.core.QueueFilter).validate_python(wq_filter)
-        counts[wq_id] = await _count_legacy_queue_active_slots(session, queue_filter)
-
-    return counts
+    pass
 
 
 @db_injector
@@ -298,18 +161,7 @@ async def read_work_queue_by_name(
     Returns:
         orm_models.WorkQueue: the WorkQueue
     """
-    default_work_pool = await models.workers.read_work_pool_by_name(
-        session=session, work_pool_name=DEFAULT_AGENT_WORK_POOL_NAME
-    )
-    # Logic to make sure this functionality doesn't break during migration
-    if default_work_pool is not None:
-        query = select(db.WorkQueue).filter_by(
-            name=name, work_pool_id=default_work_pool.id
-        )
-    else:
-        query = select(db.WorkQueue).filter_by(name=name)
-    result = await session.execute(query)
-    return result.scalar()
+    pass
 
 
 @db_injector
@@ -331,24 +183,11 @@ async def read_work_queues(
     Returns:
         Sequence[orm_models.WorkQueue]: WorkQueues
     """
-
-    query = select(db.WorkQueue).order_by(db.WorkQueue.name)
-
-    if offset is not None:
-        query = query.offset(offset)
-    if limit is not None:
-        query = query.limit(limit)
-    if work_queue_filter:
-        query = query.where(work_queue_filter.as_sql_filter())
-
-    result = await session.execute(query)
-    return result.scalars().unique().all()
+    pass
 
 
 def is_last_polled_recent(last_polled: Optional[DateTime]) -> bool:
-    if last_polled is None:
-        return False
-    return (now("UTC") - last_polled) <= WORK_QUEUE_LAST_POLLED_TIMEOUT
+    pass
 
 
 @db_injector
@@ -372,94 +211,7 @@ async def update_work_queue(
     Returns:
         bool: whether or not the WorkQueue was updated
     """
-    # exclude_unset=True allows us to only update values provided by
-    # the user, ignoring any defaults on the model
-    update_data = work_queue.model_dump_for_orm(exclude_unset=True)
-    current_work_queue = await read_work_queue(
-        session=session, work_queue_id=work_queue_id
-    )
-    if current_work_queue is None:
-        return False
-
-    session.expunge(current_work_queue)
-
-    if "is_paused" in update_data:
-        # Only update the status to paused if it's not already paused. This ensures a work queue that is already
-        # paused will not get a status update if it's paused again
-        if (
-            update_data.get("is_paused")
-            and current_work_queue.status != WorkQueueStatus.PAUSED
-        ):
-            update_data["status"] = WorkQueueStatus.PAUSED
-
-        # If unpausing, only update status if it's currently paused. This ensures a work queue that is already
-        # unpaused will not get a status update if it's unpaused again
-        if (
-            update_data.get("is_paused") is False
-            and current_work_queue.status == WorkQueueStatus.PAUSED
-        ):
-            # Default status if unpaused
-            update_data["status"] = WorkQueueStatus.NOT_READY
-
-            # Determine source of last_polled: update_data or database
-            last_polled: Optional[DateTime]
-            if "last_polled" in update_data:
-                last_polled = cast(DateTime, update_data["last_polled"])
-            else:
-                last_polled = current_work_queue.last_polled
-
-            # Check if last polled is recent and set status to READY if so
-            if is_last_polled_recent(last_polled):
-                update_data["status"] = schemas.statuses.WorkQueueStatus.READY
-
-    update_stmt = (
-        sa.update(db.WorkQueue)
-        .where(db.WorkQueue.id == work_queue_id)
-        .values(**update_data)
-    )
-    result = await session.execute(update_stmt)
-    updated = result.rowcount > 0
-
-    if updated:
-        wq = await read_work_queue(session=session, work_queue_id=work_queue_id)
-        assert wq is not None
-        assert current_work_queue is not wq
-        WORK_QUEUE_EVENT_FIELDS = {
-            "name",
-            "description",
-            "concurrency_limit",
-            "priority",
-            # Exclude "is_paused" - handled with status
-            # Exclude "last_polled" - usually auto-updated
-            # Exclude "filter" - deprecated
-        }
-        # Detect which fields actually changed
-        changed_fields = {}
-        for field in update_data.keys():
-            if field not in WORK_QUEUE_EVENT_FIELDS or field == "status":
-                continue
-
-            old_value = getattr(current_work_queue, field, None)
-            new_value = getattr(wq, field, None)
-
-            if old_value != new_value:
-                changed_fields[field] = {
-                    "from": old_value,
-                    "to": new_value,
-                }
-
-        # Emit event for non-status field changes
-        if changed_fields:
-            await emit_work_queue_updated_event(
-                session=session,
-                work_queue=wq,
-                changed_fields=changed_fields,
-            )
-
-        if "status" in update_data and emit_status_change:
-            await emit_status_change(wq)
-
-    return updated
+    pass
 
 
 @db_injector
@@ -476,11 +228,7 @@ async def delete_work_queue(
     Returns:
         bool: whether or not the WorkQueue was deleted
     """
-    result = await session.execute(
-        delete(db.WorkQueue).where(db.WorkQueue.id == work_queue_id)
-    )
-
-    return result.rowcount > 0
+    pass
 
 
 @db_injector
@@ -503,28 +251,7 @@ async def get_runs_in_work_queue(
             queue's concurrency limit, it will be ignored.
 
     """
-    work_queue = await read_work_queue(session=session, work_queue_id=work_queue_id)
-    if not work_queue:
-        raise ObjectNotFoundError(f"Work queue with id {work_queue_id} not found.")
-
-    if work_queue.filter is None:
-        query = db.queries.get_scheduled_flow_runs_from_work_queues(
-            limit_per_queue=limit,
-            work_queue_ids=[work_queue_id],
-            scheduled_before=scheduled_before,
-        )
-        result = await session.execute(query)
-        return work_queue, result.scalars().unique().all()
-
-    # if the work queue has a filter, it's a deprecated tag-based work queue
-    # and uses an old approach
-    else:
-        return work_queue, await _legacy_get_runs_in_work_queue(
-            session=session,
-            work_queue_id=work_queue_id,
-            scheduled_before=scheduled_before,
-            limit=limit,
-        )
+    pass
 
 
 async def _legacy_get_runs_in_work_queue(
@@ -546,57 +273,7 @@ async def _legacy_get_runs_in_work_queue(
             concurrency limit, it will be ignored.
 
     """
-
-    work_queue = await read_work_queue(session=session, work_queue_id=work_queue_id)
-    if not work_queue:
-        raise ObjectNotFoundError(f"Work queue with id {work_queue_id} not found.")
-
-    if work_queue.is_paused:
-        return []
-
-    # ensure the filter object is fully hydrated
-    # SQLAlchemy caching logic can result in a dict type instead
-    # of the full pydantic model
-    work_queue_filter = TypeAdapter(schemas.core.QueueFilter).validate_python(
-        work_queue.filter
-    )
-    flow_run_filter = dict(
-        tags=dict(all_=work_queue_filter.tags),
-        deployment_id=dict(any_=work_queue_filter.deployment_ids, is_null_=False),
-    )
-
-    # if the work queue has a concurrency limit, check how many runs are currently
-    # executing and compare that count to the concurrency limit
-    if work_queue.concurrency_limit is not None:
-        # Note this does not guarantee race conditions won't be hit
-        running_frs = await models.flow_runs.count_flow_runs(
-            session=session,
-            flow_run_filter=schemas.filters.FlowRunFilter(
-                **flow_run_filter,
-                state=dict(type=dict(any_=[StateType.PENDING, StateType.RUNNING])),
-            ),
-        )
-
-        # compute the available concurrency slots
-        open_concurrency_slots = max(0, work_queue.concurrency_limit - running_frs)
-
-        # if a limit override was given, ensure we return no more
-        # than that limit
-        if limit is not None:
-            limit = min(open_concurrency_slots, limit)
-        else:
-            limit = open_concurrency_slots
-
-    return await models.flow_runs.read_flow_runs(
-        session=session,
-        flow_run_filter=schemas.filters.FlowRunFilter(
-            **flow_run_filter,
-            state=dict(type=dict(any_=[StateType.SCHEDULED])),
-            next_scheduled_start_time=dict(before_=scheduled_before),
-        ),
-        limit=limit,
-        sort=schemas.sorting.FlowRunSort.NEXT_SCHEDULED_START_TIME_ASC,
-    )
+    pass
 
 
 async def ensure_work_queue_exists(
@@ -609,34 +286,7 @@ async def ensure_work_queue_exists(
 
     Will also create a work pool queue in the default agent pool to facilitate migration to work pools.
     """
-    # read work queue
-    work_queue = await models.work_queues.read_work_queue_by_name(
-        session=session, name=name
-    )
-    if not work_queue:
-        default_pool = await models.workers.read_work_pool_by_name(
-            session=session, work_pool_name=DEFAULT_AGENT_WORK_POOL_NAME
-        )
-
-        if default_pool is None:
-            work_queue = await models.work_queues.create_work_queue(
-                session=session,
-                work_queue=schemas.actions.WorkQueueCreate(name=name, priority=1),
-            )
-        else:
-            if name != "default":
-                work_queue = await models.workers.create_work_queue(
-                    session=session,
-                    work_pool_id=default_pool.id,
-                    work_queue=schemas.actions.WorkQueueCreate(name=name, priority=1),
-                )
-            else:
-                work_queue = await models.work_queues.read_work_queue(
-                    session=session, work_queue_id=default_pool.default_queue_id
-                )
-                assert work_queue, "Default work queue not found"
-
-    return work_queue
+    pass
 
 
 async def read_work_queue_status(
@@ -652,37 +302,7 @@ async def read_work_queue_status(
     Returns:
         Information about the status of the work queue.
     """
-
-    work_queue = await read_work_queue(session=session, work_queue_id=work_queue_id)
-    if not work_queue:
-        raise ObjectNotFoundError(f"Work queue with id {work_queue_id} not found")
-
-    work_queue_late_runs_count = await models.flow_runs.count_flow_runs(
-        session=session,
-        flow_run_filter=schemas.filters.FlowRunFilter(
-            state=schemas.filters.FlowRunFilterState(name={"any_": ["Late"]}),
-        ),
-        work_queue_filter=schemas.filters.WorkQueueFilter(
-            id=schemas.filters.WorkQueueFilterId(any_=[work_queue_id])
-        ),
-    )
-
-    # All work queues use the default policy for now
-    health_check_policy = schemas.core.WorkQueueHealthPolicy(
-        maximum_late_runs=0, maximum_seconds_since_last_polled=60
-    )
-
-    healthy = health_check_policy.evaluate_health_status(
-        late_runs_count=work_queue_late_runs_count,
-        last_polled=work_queue.last_polled,  # type: ignore
-    )
-
-    return schemas.core.WorkQueueStatusDetail(
-        healthy=healthy,
-        late_runs_count=work_queue_late_runs_count,
-        last_polled=work_queue.last_polled,
-        health_check_policy=health_check_policy,
-    )
+    pass
 
 
 @db_injector
@@ -694,21 +314,7 @@ async def record_work_queue_polls(
 ) -> None:
     """Record that the given work queues were polled, and also update the given
     ready_work_queue_ids to READY."""
-    polled = now("UTC")
-
-    if polled_work_queue_ids:
-        await session.execute(
-            sa.update(db.WorkQueue)
-            .where(db.WorkQueue.id.in_(polled_work_queue_ids))
-            .values(last_polled=polled)
-        )
-
-    if ready_work_queue_ids:
-        await session.execute(
-            sa.update(db.WorkQueue)
-            .where(db.WorkQueue.id.in_(ready_work_queue_ids))
-            .values(last_polled=polled, status=WorkQueueStatus.READY)
-        )
+    pass
 
 
 async def mark_work_queues_ready(
@@ -718,36 +324,7 @@ async def mark_work_queues_ready(
     ready_work_queue_ids: Sequence[UUID],
     retry: Retry = Retry(attempts=5, delay=datetime.timedelta(seconds=0.5)),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        await record_work_queue_polls(
-            session=session,
-            polled_work_queue_ids=polled_work_queue_ids,
-            ready_work_queue_ids=ready_work_queue_ids,
-        )
-
-    # Emit events for any work queues that have transitioned to ready during this poll
-    # Uses a separate transaction to avoid keeping locks open longer from the updates
-    # in the previous transaction
-    if not ready_work_queue_ids:
-        return
-
-    async with db.session_context(begin_transaction=True) as session:
-        newly_ready_work_queues = await session.execute(
-            sa.select(db.WorkQueue).where(db.WorkQueue.id.in_(ready_work_queue_ids))
-        )
-
-        events = [
-            await work_queue_status_event(
-                session=session,
-                work_queue=work_queue,
-                occurred=now("UTC"),
-            )
-            for work_queue in newly_ready_work_queues.scalars().all()
-        ]
-
-    async with PrefectServerEventsClient() as events_client:
-        for event in events:
-            await events_client.emit(event)
+    pass
 
 
 @db_injector
@@ -755,37 +332,7 @@ async def mark_work_queues_not_ready(
     db: PrefectDBInterface,
     work_queue_ids: Iterable[UUID],
 ) -> None:
-    if not work_queue_ids:
-        return
-
-    async with db.session_context(begin_transaction=True) as session:
-        await session.execute(
-            sa.update(db.WorkQueue)
-            .where(db.WorkQueue.id.in_(work_queue_ids))
-            .values(status=WorkQueueStatus.NOT_READY)
-        )
-
-    # Emit events for any work queues that have transitioned to ready during this poll
-    # Uses a separate transaction to avoid keeping locks open longer from the updates
-    # in the previous transaction
-
-    async with db.session_context(begin_transaction=True) as session:
-        newly_unready_work_queues = await session.execute(
-            sa.select(db.WorkQueue).where(db.WorkQueue.id.in_(work_queue_ids))
-        )
-
-        events = [
-            await work_queue_status_event(
-                session=session,
-                work_queue=work_queue,
-                occurred=now("UTC"),
-            )
-            for work_queue in newly_unready_work_queues.scalars().all()
-        ]
-
-    async with PrefectServerEventsClient() as events_client:
-        for event in events:
-            await events_client.emit(event)
+    pass
 
 
 @db_injector
@@ -794,14 +341,7 @@ async def emit_work_queue_status_event(
     work_queue: orm_models.WorkQueue,
 ) -> None:
     """Emit an event when work queue fields are updated."""
-    async with db.session_context() as session:
-        event = await work_queue_status_event(
-            session=session,
-            work_queue=work_queue,
-            occurred=now("UTC"),
-        )
-    async with PrefectServerEventsClient() as events_client:
-        await events_client.emit(event)
+    pass
 
 
 async def emit_work_queue_updated_event(
@@ -809,15 +349,4 @@ async def emit_work_queue_updated_event(
     work_queue: orm_models.WorkQueue,
     changed_fields: Dict[str, Dict[str, Any]],
 ) -> None:
-    if not changed_fields:
-        return
-
-    async with PrefectServerEventsClient() as events_client:
-        await events_client.emit(
-            await work_queue_updated_event(
-                session=session,
-                work_queue=work_queue,
-                changed_fields=changed_fields,
-                occurred=now("UTC"),
-            )
-        )
+    pass

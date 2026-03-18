@@ -18,14 +18,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("pull_steps", sqlite.JSON(), nullable=True))
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("pull_steps")
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

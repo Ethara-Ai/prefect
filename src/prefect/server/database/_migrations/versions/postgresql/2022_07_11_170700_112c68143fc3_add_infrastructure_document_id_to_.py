@@ -19,50 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "deployment",
-        sa.Column(
-            "infrastructure_document_id",
-            prefect.server.utilities.database.UUID(),
-            nullable=True,
-        ),
-    )
-    op.create_foreign_key(
-        op.f("fk_deployment__infrastructure_document_id__block_document"),
-        "deployment",
-        "block_document",
-        ["infrastructure_document_id"],
-        ["id"],
-        ondelete="CASCADE",
-    )
-    op.add_column(
-        "flow_run",
-        sa.Column(
-            "infrastructure_document_id",
-            prefect.server.utilities.database.UUID(),
-            nullable=True,
-        ),
-    )
-    op.create_foreign_key(
-        op.f("fk_flow_run__infrastructure_document_id__block_document"),
-        "flow_run",
-        "block_document",
-        ["infrastructure_document_id"],
-        ["id"],
-        ondelete="CASCADE",
-    )
+    pass
 
 
 def downgrade():
-    op.drop_constraint(
-        op.f("fk_flow_run__infrastructure_document_id__block_document"),
-        "flow_run",
-        type_="foreignkey",
-    )
-    op.drop_column("flow_run", "infrastructure_document_id")
-    op.drop_constraint(
-        op.f("fk_deployment__infrastructure_document_id__block_document"),
-        "deployment",
-        type_="foreignkey",
-    )
-    op.drop_column("deployment", "infrastructure_document_id")
+    pass

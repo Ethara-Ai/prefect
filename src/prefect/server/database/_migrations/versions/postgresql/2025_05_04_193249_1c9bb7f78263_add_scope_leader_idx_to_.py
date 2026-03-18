@@ -16,12 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_index(
-        index_name="ix_ae_follower_scope_leader",
-        table_name="automation_event_follower",
-        columns=["scope", "leader_event_id"],
-    )
+    pass
 
 
 def downgrade():
-    op.drop_index(index_name="ix_ae_follower_scope_leader")
+    pass

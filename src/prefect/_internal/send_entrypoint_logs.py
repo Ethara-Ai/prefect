@@ -19,41 +19,11 @@ from prefect.types._datetime import now
 
 
 def _send(content: str, flow_run_id: UUID | None) -> None:
-    logs = [
-        LogCreate(
-            name="prefect.entrypoint",
-            level=logging.ERROR,
-            message=content,
-            timestamp=now("UTC"),
-            flow_run_id=flow_run_id,
-        )
-    ]
-    with get_client(sync_client=True) as client:
-        client.create_logs(logs)
+    pass
 
 
 def main() -> None:
-    if len(sys.argv) > 1:
-        content = open(sys.argv[1]).read()
-    elif not sys.stdin.isatty():
-        content = sys.stdin.read()
-    else:
-        return
-
-    if not content.strip():
-        return
-
-    flow_run_id = None
-    if env_val := os.environ.get("PREFECT__FLOW_RUN_ID"):
-        try:
-            flow_run_id = UUID(env_val)
-        except ValueError:
-            pass
-
-    try:
-        _send(content, flow_run_id)
-    except Exception:
-        pass
+    pass
 
 
 if __name__ == "__main__":

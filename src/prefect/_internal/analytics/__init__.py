@@ -35,39 +35,7 @@ def initialize_analytics() -> None:
 
     Called automatically when Prefect is imported.
     """
-    global _telemetry_initialized
-
-    if _telemetry_initialized:
-        return
-
-    _telemetry_initialized = True
-
-    # Quick local checks only - no network calls
-    if not is_telemetry_enabled():
-        return
-
-    # Only emit onboarding events in interactive terminals
-    # This prevents deployed flow runs from being counted as new users
-    if not _is_interactive_terminal():
-        return
-
-    try:
-        # Check for existing users and pre-mark their milestones
-        # This must happen BEFORE any events are emitted
-        is_existing_user = _mark_existing_user_milestones()
-
-        # Don't emit onboarding events for existing users
-        if is_existing_user:
-            return
-
-        # Show first-run notice (only in interactive terminals)
-        maybe_show_telemetry_notice()
-
-        # Emit first_sdk_import event for new users only (tracked as a milestone
-        # so it is only emitted once per installation)
-        try_mark_milestone("first_sdk_import")
-    except Exception:
-        pass  # Silently ignore initialization errors
+    pass
 
 
 __all__ = [

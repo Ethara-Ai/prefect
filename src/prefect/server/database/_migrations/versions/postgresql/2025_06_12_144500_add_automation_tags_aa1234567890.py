@@ -19,16 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "automation",
-        sa.Column(
-            "tags",
-            prefect.server.utilities.database.JSON(astext_type=sa.Text()),
-            server_default="[]",
-            nullable=False,
-        ),
-    )
+    pass
 
 
 def downgrade():
-    op.drop_column("automation", "tags")
+    pass

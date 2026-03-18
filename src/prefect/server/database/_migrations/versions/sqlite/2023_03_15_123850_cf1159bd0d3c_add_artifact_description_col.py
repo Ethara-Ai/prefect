@@ -17,18 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("artifact", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("description", sa.String(), nullable=True))
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("artifact", schema=None) as batch_op:
-        batch_op.drop_column("description")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

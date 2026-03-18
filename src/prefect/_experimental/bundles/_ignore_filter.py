@@ -66,11 +66,7 @@ def find_project_root(start_dir: Path) -> Path | None:
     Returns:
         Path to project root directory, or None if not found.
     """
-    # Check start_dir and all parents
-    for parent in [start_dir, *start_dir.parents]:
-        if (parent / "pyproject.toml").exists():
-            return parent
-    return None
+    pass
 
 
 def _read_ignore_file(path: Path) -> list[str]:
@@ -83,8 +79,7 @@ def _read_ignore_file(path: Path) -> list[str]:
     Returns:
         List of pattern strings (no comments, no blanks).
     """
-    lines = path.read_text().splitlines()
-    return [line for line in lines if line.strip() and not line.startswith("#")]
+    pass
 
 
 def load_ignore_patterns(flow_dir: Path) -> list[str]:
@@ -103,31 +98,7 @@ def load_ignore_patterns(flow_dir: Path) -> list[str]:
     Returns:
         Combined list of pattern strings from all .prefectignore files.
     """
-    patterns: list[str] = []
-
-    # 1. Find and load project root .prefectignore
-    project_root = find_project_root(flow_dir)
-    if project_root is not None:
-        project_ignore = project_root / ".prefectignore"
-        if project_ignore.exists():
-            logger.debug(f"Loading .prefectignore from project root: {project_ignore}")
-            patterns.extend(_read_ignore_file(project_ignore))
-        else:
-            logger.debug(f"No .prefectignore found at project root: {project_root}")
-    else:
-        logger.debug(f"No project root found for: {flow_dir}")
-
-    # 2. Load flow directory .prefectignore (if different from project root)
-    flow_ignore = flow_dir / ".prefectignore"
-    if flow_ignore.exists():
-        # Only load if different from project root's .prefectignore
-        if project_root is None or flow_dir.resolve() != project_root.resolve():
-            logger.debug(f"Loading .prefectignore from flow directory: {flow_ignore}")
-            patterns.extend(_read_ignore_file(flow_ignore))
-    else:
-        logger.debug(f"No .prefectignore found in flow directory: {flow_dir}")
-
-    return patterns
+    pass
 
 
 class IgnoreFilter:
@@ -154,15 +125,11 @@ class IgnoreFilter:
         Args:
             flow_dir: Base directory for file collection (typically flow file's parent).
         """
-        self.flow_dir = flow_dir.resolve()
-        self._spec: pathspec.GitIgnoreSpec | None = None
-        self._load_patterns()
+        pass
 
     def _load_patterns(self) -> None:
         """Load patterns and compile into pathspec."""
-        patterns = load_ignore_patterns(self.flow_dir)
-        if patterns:
-            self._spec = pathspec.GitIgnoreSpec.from_lines(patterns)
+        pass
 
     def filter(
         self,
@@ -182,48 +149,7 @@ class IgnoreFilter:
             FilterResult with included_files, excluded_by_ignore, and
             explicitly_excluded warnings.
         """
-        result = FilterResult()
-        explicit_patterns = explicit_patterns or []
-
-        for file in files:
-            # Make path relative to flow_dir for pattern matching
-            try:
-                rel_path = str(file.relative_to(self.flow_dir))
-            except ValueError:
-                # File not under flow_dir - try with resolved paths
-                try:
-                    rel_path = str(file.resolve().relative_to(self.flow_dir))
-                except ValueError:
-                    # Can't make relative - just use name
-                    rel_path = file.name
-
-            # Auto-exclude .prefectignore files (hardcoded behavior)
-            if rel_path.endswith(".prefectignore") or file.name == ".prefectignore":
-                result.excluded_by_ignore.append(file)
-                continue
-
-            # Check against ignore spec
-            excluded = False
-            if self._spec is not None:
-                if self._spec.match_file(rel_path):
-                    excluded = True
-
-            if excluded:
-                result.excluded_by_ignore.append(file)
-
-                # Check if this file was explicitly included by user
-                for pattern in explicit_patterns:
-                    # Check if the explicit pattern matches this file
-                    if self._matches_explicit_pattern(rel_path, pattern):
-                        result.explicitly_excluded.append(
-                            f"File '{rel_path}' was explicitly included but is "
-                            f"excluded by .prefectignore. Edit .prefectignore to include it."
-                        )
-                        break
-            else:
-                result.included_files.append(file)
-
-        return result
+        pass
 
     def _matches_explicit_pattern(self, rel_path: str, pattern: str) -> bool:
         """
@@ -239,19 +165,7 @@ class IgnoreFilter:
         Returns:
             True if the path matches the pattern.
         """
-        # Exact match
-        if rel_path == pattern:
-            return True
-
-        # Pattern is just the filename
-        if rel_path.endswith(f"/{pattern}") or rel_path == pattern:
-            return True
-
-        # Pattern matches filename
-        if Path(rel_path).name == pattern:
-            return True
-
-        return False
+        pass
 
 
 def check_sensitive_files(files: list[Path], base_dir: Path) -> list[str]:
@@ -269,23 +183,7 @@ def check_sensitive_files(files: list[Path], base_dir: Path) -> list[str]:
     Returns:
         List of warning strings for files matching sensitive patterns.
     """
-    spec = pathspec.GitIgnoreSpec.from_lines(SENSITIVE_PATTERNS)
-    warnings: list[str] = []
-
-    for file in files:
-        rel_path = str(file.relative_to(base_dir))
-        if spec.match_file(rel_path):
-            # Find which pattern matched
-            for pattern in SENSITIVE_PATTERNS:
-                single_spec = pathspec.GitIgnoreSpec.from_lines([pattern])
-                if single_spec.match_file(rel_path):
-                    warnings.append(
-                        f"{rel_path} matches sensitive pattern {pattern}. "
-                        "Consider adding to .prefectignore"
-                    )
-                    break
-
-    return warnings
+    pass
 
 
 def emit_excluded_warning(
@@ -302,19 +200,7 @@ def emit_excluded_warning(
         base_dir: Base directory for relative path calculation.
         limit: Maximum number of file names to show (default 10).
     """
-    if not excluded:
-        return
-
-    count = len(excluded)
-    names = [str(f.relative_to(base_dir)) for f in excluded[:limit]]
-
-    if count <= limit:
-        logger.warning(f"{count} files excluded by .prefectignore: {', '.join(names)}")
-    else:
-        logger.warning(
-            f"{count} files excluded by .prefectignore: "
-            f"{', '.join(names)}...and {count - limit} more"
-        )
+    pass
 
 
 __all__ = [

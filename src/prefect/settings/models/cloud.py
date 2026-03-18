@@ -12,20 +12,7 @@ from prefect.settings.base import (
 
 
 def default_cloud_ui_url(settings: "CloudSettings") -> Optional[str]:
-    value = settings.ui_url
-    if value is not None:
-        return value
-
-    # Otherwise, infer a value from the API URL
-    ui_url = api_url = settings.api_url
-
-    if re.match(r"^https://api[\.\w]*.prefect.[^\.]+/", api_url):
-        ui_url = ui_url.replace("https://api", "https://app", 1)
-
-    if ui_url.endswith("/api"):
-        ui_url = ui_url[:-4]
-
-    return ui_url
+    pass
 
 
 class CloudSettings(PrefectBaseSettings):
@@ -63,7 +50,4 @@ class CloudSettings(PrefectBaseSettings):
         define dependencies between defaults in a first-class way, we need clean up
         post-hoc default assignments to keep set/unset fields correct after instantiation.
         """
-        if self.ui_url is None:
-            self.ui_url = default_cloud_ui_url(self)
-            self.__pydantic_fields_set__.remove("ui_url")
-        return self
+        pass

@@ -19,16 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("work_queue", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "last_polled",
-                prefect.server.utilities.database.Timestamp(timezone=True),
-                nullable=True,
-            )
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("work_queue", schema=None) as batch_op:
-        batch_op.drop_column("last_polled")
+    pass

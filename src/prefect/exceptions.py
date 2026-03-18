@@ -33,24 +33,14 @@ def _trim_traceback(
         A traceback, or `None` if all traceback frames originate from an excluded module
 
     """
-    strip_paths = [
-        module.__file__ for module in remove_modules if module.__file__ is not None
-    ]
-    while tb and any(
-        module_path in str(tb.tb_frame.f_globals.get("__file__", ""))
-        for module_path in strip_paths
-    ):
-        tb = tb.tb_next
-
-    return tb
+    pass
 
 
 def exception_traceback(exc: Exception) -> str:
     """
     Convert an exception to a printable string with a traceback
     """
-    tb = traceback.TracebackException.from_exception(exc)
-    return "".join(list(tb.format()))
+    pass
 
 
 class PrefectException(Exception):
@@ -137,17 +127,7 @@ class ScriptError(PrefectException):
         user_exc: Exception,
         path: str,
     ) -> None:
-        import prefect.utilities.importtools
-
-        message = f"Script at {str(path)!r} encountered an exception: {user_exc!r}"
-        super().__init__(message)
-        self.user_exc = user_exc
-
-        # Strip script run information from the traceback
-        self.user_exc.__traceback__ = _trim_traceback(
-            self.user_exc.__traceback__,
-            remove_modules=[prefect.utilities.importtools],
-        )
+        pass
 
 
 class ParameterTypeError(PrefectException):
@@ -160,12 +140,7 @@ class ParameterTypeError(PrefectException):
 
     @classmethod
     def from_validation_error(cls, exc: ValidationError) -> Self:
-        bad_params = [
-            f"{'.'.join(str(item) for item in err['loc'])}: {err['msg']}"
-            for err in exc.errors()
-        ]
-        msg = "Flow run received invalid parameters:\n - " + "\n - ".join(bad_params)
-        return cls(msg)
+        pass
 
 
 class ParameterBindError(TypeError, PrefectException):
@@ -184,13 +159,7 @@ class ParameterBindError(TypeError, PrefectException):
         call_args: tuple[Any, ...],
         call_kwargs: dict[str, Any],
     ) -> Self:
-        fn_signature = str(inspect.signature(fn)).strip("()")
-
-        base = f"Error binding parameters for function '{fn.__name__}': {exc}"
-        signature = f"Function '{fn.__name__}' has signature '{fn_signature}'"
-        received = f"received args: {call_args} and kwargs: {list(call_kwargs.keys())}"
-        msg = f"{base}.\n{signature} but {received}."
-        return cls(msg)
+        pass
 
 
 class SignatureMismatchError(PrefectException, TypeError):
@@ -203,11 +172,7 @@ class SignatureMismatchError(PrefectException, TypeError):
     def from_bad_params(
         cls, expected_params: list[str], provided_params: list[str]
     ) -> Self:
-        msg = (
-            f"Function expects parameters {expected_params} but was provided with"
-            f" parameters {provided_params}"
-        )
-        return cls(msg)
+        pass
 
 
 class ObjectNotFound(PrefectException):
@@ -227,7 +192,7 @@ class ObjectNotFound(PrefectException):
         super().__init__(help_message, *args, **kwargs)
 
     def __str__(self) -> str:
-        return self.help_message or super().__str__()
+        pass
 
 
 class ObjectAlreadyExists(PrefectException):
@@ -346,23 +311,7 @@ class PrefectHTTPStatusError(HTTPStatusError):
         """
         Generate a `PrefectHTTPStatusError` from an `httpx.HTTPStatusError`.
         """
-        try:
-            details = httpx_error.response.json()
-        except Exception:
-            details = None
-
-        error_message, *more_info = str(httpx_error).split("\n")
-
-        if details:
-            message_components = [error_message, f"Response: {details}", *more_info]
-        else:
-            message_components = [error_message, *more_info]
-
-        new_message = " - ".join(message_components)
-
-        return cls(
-            new_message, request=httpx_error.request, response=httpx_error.response
-        )
+        pass
 
 
 class MappingLengthMismatch(PrefectException):

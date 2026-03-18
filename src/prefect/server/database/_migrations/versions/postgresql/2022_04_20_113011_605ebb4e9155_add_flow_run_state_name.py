@@ -17,29 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column("flow_run", sa.Column("state_name", sa.String(), nullable=True))
-    op.add_column("task_run", sa.Column("state_name", sa.String(), nullable=True))
-
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS
-            ix_flow_run__state_name
-            ON flow_run(state_name)
-            """
-        )
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS
-            ix_task_run__state_name
-            ON task_run(state_name)
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_flow_run__state_name")
-        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_task_run__state_name")
-    op.drop_column("flow_run", "state_name")
-    op.drop_column("task_run", "state_name")
+    pass

@@ -16,24 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-    op.drop_index(op.f("ix_artifact__key"), table_name="artifact")
-    op.create_index(
-        op.f("ix_artifact__key"),
-        "artifact",
-        ["key"],
-        unique=False,
-    )
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-    op.drop_index(op.f("ix_artifact__key"), table_name="artifact")
-    op.create_index(
-        op.f("ix_artifact__key"),
-        "artifact",
-        ["key"],
-        unique=True,
-    )
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

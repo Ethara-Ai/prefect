@@ -102,7 +102,7 @@ class CapturingPublisher(Publisher):
         self.deduplicate_by = deduplicate_by
 
     async def __aenter__(self) -> Self:
-        return self
+        pass
 
     async def __aexit__(
         self,
@@ -113,14 +113,7 @@ class CapturingPublisher(Publisher):
         pass
 
     async def publish_data(self, data: bytes, attributes: Mapping[str, str]) -> None:
-        to_publish = [CapturedMessage(data, attributes)]
-
-        if self.deduplicate_by:
-            to_publish = await self.cache.without_duplicates(
-                self.deduplicate_by, to_publish
-            )
-
-        self.messages.extend(to_publish)
+        pass
 
 
 MessageHandler = Callable[[Message], Awaitable[None]]
@@ -173,10 +166,7 @@ def create_cache() -> Cache:
     Returns:
         a new Cache instance
     """
-    module = importlib.import_module(PREFECT_MESSAGING_CACHE.value())
-    assert isinstance(module, CacheModule)
-
-    return module.Cache()
+    pass
 
 
 @runtime_checkable
@@ -202,11 +192,7 @@ def create_publisher(
     Returns:
         a new Consumer instance
     """
-    cache = cache or create_cache()
-
-    module = importlib.import_module(PREFECT_MESSAGING_BROKER.value())
-    assert isinstance(module, BrokerModule)
-    return module.Publisher(topic, cache, deduplicate_by=deduplicate_by)
+    pass
 
 
 @asynccontextmanager
@@ -215,10 +201,7 @@ async def ephemeral_subscription(topic: str) -> AsyncGenerator[Mapping[str, Any]
     Creates an ephemeral subscription to the given source, removing it when the context
     exits.
     """
-    module = importlib.import_module(PREFECT_MESSAGING_BROKER.value())
-    assert isinstance(module, BrokerModule)
-    async with module.ephemeral_subscription(topic) as consumer_create_kwargs:
-        yield consumer_create_kwargs
+    pass
 
 
 def create_consumer(topic: str, **kwargs: Any) -> Consumer:
@@ -229,6 +212,4 @@ def create_consumer(topic: str, **kwargs: Any) -> Consumer:
     Returns:
         a new Consumer instance
     """
-    module = importlib.import_module(PREFECT_MESSAGING_BROKER.value())
-    assert isinstance(module, BrokerModule)
-    return module.Consumer(topic, **kwargs)
+    pass

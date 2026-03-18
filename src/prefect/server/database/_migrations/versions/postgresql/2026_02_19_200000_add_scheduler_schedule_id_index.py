@@ -16,21 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS
-            ix_flow_run__schedule_id_scheduler
-            ON flow_run (deployment_id, (created_by->>'id'), next_scheduled_start_time)
-            WHERE state_type = 'SCHEDULED' AND auto_scheduled = true;
-            """
-        )
+    pass
 
 
 def downgrade():
-    with op.get_context().autocommit_block():
-        op.execute(
-            """
-            DROP INDEX CONCURRENTLY IF EXISTS ix_flow_run__schedule_id_scheduler;
-            """
-        )
+    pass

@@ -52,61 +52,11 @@ class CancellationManager:
         Any other kill exception aborts the sequence (logged at exception level).
         Hook failures are logged as ERROR but state/event always run.
         """
-        handle = self._process_manager.get(flow_run.id)
-        pid = handle.pid if handle else None
-        if not pid:
-            self._logger.debug(
-                "Received cancellation request for flow run '%s'"
-                " but no process was found.",
-                flow_run.id,
-            )
-            return
-
-        try:
-            await self._process_manager.kill(flow_run.id)
-        except ProcessLookupError:
-            self._logger.debug(
-                "Process for flow run '%s' was already gone during cancel.",
-                flow_run.id,
-            )
-        except Exception:
-            self._logger.exception(
-                "Unexpected error killing process for flow run '%s'."
-                " Aborting cancellation sequence.",
-                flow_run.id,
-            )
-            return  # Unexpected errors abort; do not proceed to hooks/state/event
-
-        # Hooks: always continue on failure (log and continue pattern)
-        if flow_run.state:
-            try:
-                await self._hook_runner.run_cancellation_hooks(flow_run, flow_run.state)
-            except Exception:
-                self._logger.exception(
-                    "Error running cancellation hooks for flow run '%s'."
-                    " Proceeding with state proposal.",
-                    flow_run.id,
-                )
-
-        # State: propose cancelled (terminal state is non-negotiable)
-        await self._state_proposer.propose_cancelled(
-            flow_run,
-            state_updates={
-                "message": state_msg or "Flow run was cancelled successfully."
-            },
-        )
-
-        # Event: emit
-        flow, deployment = await self._event_emitter.get_flow_and_deployment(flow_run)
-        await self._event_emitter.emit_flow_run_cancelled(
-            flow_run=flow_run, flow=flow, deployment=deployment
-        )
-        self._logger.info("Cancelled flow run '%s'", flow_run.name)
+        pass
 
     async def cancel_by_id(self, flow_run_id: UUID) -> None:
         """Fetch flow run by ID then cancel. Used by FlowRunCancellingObserver callback."""
-        flow_run = await self._client.read_flow_run(flow_run_id)
-        await self.cancel(flow_run)
+        pass
 
     async def cancel_all(self, state_msg: str = "Runner is shutting down.") -> None:
         """Cancel all currently tracked flow runs.
@@ -114,18 +64,4 @@ class CancellationManager:
         Snapshots flow run IDs before iterating to avoid RuntimeError
         when `cancel()` triggers `remove()` mid-iteration.
         """
-        # Snapshot before iterating -- avoids dict-changed-during-iteration
-        flow_run_ids = self._process_manager.flow_run_ids()
-        for flow_run_id in flow_run_ids:
-            handle = self._process_manager.get(flow_run_id)
-            if handle is None:
-                continue
-            # cancel() needs a FlowRun object; fetch it
-            try:
-                flow_run = await self._client.read_flow_run(flow_run_id)
-                await self.cancel(flow_run, state_msg=state_msg)
-            except Exception:
-                self._logger.exception(
-                    "Exception while cancelling flow run '%s'",
-                    flow_run_id,
-                )
+        pass

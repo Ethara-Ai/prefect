@@ -17,10 +17,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("infrastructure_pid", sa.String(), nullable=True))
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.drop_column("infrastructure_pid")
+    pass

@@ -19,54 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "infrastructure_document_id",
-                prefect.server.utilities.database.UUID(),
-                nullable=True,
-            )
-        )
-        batch_op.create_foreign_key(
-            batch_op.f("fk_deployment__infrastructure_document_id__block_document"),
-            "block_document",
-            ["infrastructure_document_id"],
-            ["id"],
-            ondelete="CASCADE",
-        )
-
-    op.execute("PRAGMA foreign_keys=ON")
-
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "infrastructure_document_id",
-                prefect.server.utilities.database.UUID(),
-                nullable=True,
-            )
-        )
-        batch_op.create_foreign_key(
-            batch_op.f("fk_flow_run__infrastructure_document_id__block_document"),
-            "block_document",
-            ["infrastructure_document_id"],
-            ["id"],
-            ondelete="CASCADE",
-        )
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_constraint(
-            batch_op.f("fk_deployment__infrastructure_document_id__block_document"),
-            type_="foreignkey",
-        )
-        batch_op.drop_column("infrastructure_document_id")
-
-    with op.batch_alter_table("flow_run", schema=None) as batch_op:
-        batch_op.drop_constraint(
-            batch_op.f("fk_flow_run__infrastructure_document_id__block_document"),
-            type_="foreignkey",
-        )
-        batch_op.drop_column("infrastructure_document_id")
+    pass

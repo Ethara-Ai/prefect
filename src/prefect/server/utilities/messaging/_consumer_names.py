@@ -16,7 +16,4 @@ def generate_unique_consumer_name(group_name: str) -> str:
     Returns:
         A unique string to be used as the consumer name.
     """
-    hostname = socket.gethostname()
-    pid = os.getpid()
-    short_uuid = uuid.uuid4().hex[:8]
-    return f"{group_name}-{hostname}-{pid}-{short_uuid}"
+    pass

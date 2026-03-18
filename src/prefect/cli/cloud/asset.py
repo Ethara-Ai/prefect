@@ -54,59 +54,7 @@ async def asset_ls(
     ] = None,
 ):
     """List assets in the current workspace."""
-    import orjson
-
-    from prefect.client.cloud import get_cloud_client
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    if output and output.lower() != "json":
-        exit_with_error("Only 'json' output format is supported.")
-
-    if limit < 1 or limit > 200:
-        exit_with_error("Limit must be between 1 and 200.")
-
-    key_filter: dict[str, list[str]] = {}
-    if prefix:
-        key_filter["prefix"] = [prefix]
-    if search:
-        key_filter["search"] = [search]
-
-    body: dict[str, object] = {"limit": limit}
-    if key_filter:
-        body["filter"] = {"key": key_filter}
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        response = await client.request("POST", "/assets/filter", json=body)
-
-    assets = response.get("assets", [])
-    total = response.get("total", len(assets))
-
-    if output and output.lower() == "json":
-        json_output = orjson.dumps(assets, option=orjson.OPT_INDENT_2).decode()
-        _cli.console.print(json_output, soft_wrap=True)
-    else:
-        if not assets:
-            _cli.console.print("No assets found in this workspace.")
-            return
-
-        table = Table(
-            title="Assets",
-            show_header=True,
-        )
-
-        table.add_column("Key", style="blue", no_wrap=False)
-        table.add_column("Last Seen", style="cyan", no_wrap=True)
-
-        for asset in sorted(assets, key=lambda x: x.get("key", "")):
-            table.add_row(
-                asset.get("key", ""),
-                asset.get("last_seen", ""),
-            )
-
-        _cli.console.print(table)
-        _cli.console.print(f"\nShowing {len(assets)} of {total} asset(s)")
+    pass
 
 
 @asset_app.command(name="delete")
@@ -125,25 +73,4 @@ async def asset_delete(
 
     The key should be the full asset URI (e.g., 's3://bucket/data.csv').
     """
-    from prefect.cli._prompts import confirm
-    from prefect.client.cloud import get_cloud_client
-    from prefect.exceptions import ObjectNotFound
-    from prefect.settings import get_current_settings
-
-    confirm_logged_in(console=_cli.console)
-
-    if _cli.is_interactive() and not force:
-        if not confirm(
-            f"Are you sure you want to delete asset {key!r}?",
-            default=False,
-            console=_cli.console,
-        ):
-            exit_with_error("Deletion aborted.")
-
-    async with get_cloud_client(host=get_current_settings().api.url) as client:
-        try:
-            await client.request("DELETE", "/assets/key", params={"key": key})
-        except ObjectNotFound:
-            exit_with_error(f"Asset {key!r} not found.")
-
-    exit_with_success(f"Deleted asset {key!r}.")
+    pass

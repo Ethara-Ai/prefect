@@ -45,51 +45,7 @@ async def create_automation(
 
     For more information, see https://docs.prefect.io/v3/concepts/automations.
     """
-    # reset any client-provided IDs on the provided triggers
-    automation.trigger.reset_ids()
-
-    errors = []
-    for action in automation.actions:
-        if (
-            isinstance(action, actions.RunDeployment)
-            and action.deployment_id is not None
-            and action.job_variables is not None
-            and action.job_variables != {}
-        ):
-            async with db.session_context() as session:
-                try:
-                    await validate_job_variables_for_run_deployment_action(
-                        session, action
-                    )
-                except JSONSchemaValidationError as exc:
-                    errors.append(str(exc))
-
-    if errors:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Error creating automation: {' '.join(errors)}",
-        )
-
-    automation_dict = automation.model_dump()
-    owner_resource = automation_dict.pop("owner_resource", None)
-
-    async with db.session_context(begin_transaction=True) as session:
-        created_automation = await automations_models.create_automation(
-            session=session,
-            automation=Automation(
-                **automation_dict,
-            ),
-        )
-
-        if owner_resource:
-            await automations_models.relate_automation_to_resource(
-                session,
-                automation_id=created_automation.id,
-                resource_id=owner_resource,
-                owned_by_resource=True,
-            )
-
-    return created_automation
+    pass
 
 
 @router.put("/{id:uuid}", status_code=status.HTTP_204_NO_CONTENT)
@@ -99,37 +55,7 @@ async def update_automation(
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
     # reset any client-provided IDs on the provided triggers
-    automation.trigger.reset_ids()
-
-    errors = []
-    for action in automation.actions:
-        if (
-            isinstance(action, actions.RunDeployment)
-            and action.deployment_id is not None
-            and action.job_variables is not None
-        ):
-            async with db.session_context() as session:
-                try:
-                    await validate_job_variables_for_run_deployment_action(
-                        session, action
-                    )
-                except JSONSchemaValidationError as exc:
-                    errors.append(str(exc))
-    if errors:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Error creating automation: {' '.join(errors)}",
-        )
-
-    async with db.session_context(begin_transaction=True) as session:
-        updated = await automations_models.update_automation(
-            session=session,
-            automation_update=automation,
-            automation_id=automation_id,
-        )
-
-    if not updated:
-        raise ObjectNotFoundError("Automation not found")
+    pass
 
 
 @router.patch(
@@ -141,21 +67,7 @@ async def patch_automation(
     automation_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    try:
-        async with db.session_context(begin_transaction=True) as session:
-            updated = await automations_models.update_automation(
-                session=session,
-                automation_update=automation,
-                automation_id=automation_id,
-            )
-    except ValidationError as e:
-        raise RequestValidationError(
-            errors=e.errors(),
-            body=automation.model_dump(mode="json"),
-        )
-
-    if not updated:
-        raise ObjectNotFoundError("Automation not found")
+    pass
 
 
 @router.delete(
@@ -166,14 +78,7 @@ async def delete_automation(
     automation_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        deleted = await automations_models.delete_automation(
-            session=session,
-            automation_id=automation_id,
-        )
-
-    if not deleted:
-        raise ObjectNotFoundError("Automation not found")
+    pass
 
 
 @router.post("/filter")
@@ -184,22 +89,14 @@ async def read_automations(
     automations: Optional[AutomationFilter] = None,
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> Sequence[Automation]:
-    async with db.session_context() as session:
-        return await automations_models.read_automations_for_workspace(
-            session=session,
-            sort=sort,
-            limit=limit,
-            offset=offset,
-            automation_filter=automations,
-        )
+    pass
 
 
 @router.post("/count")
 async def count_automations(
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> int:
-    async with db.session_context() as session:
-        return await automations_models.count_automations_for_workspace(session=session)
+    pass
 
 
 @router.get("/{id:uuid}")
@@ -207,15 +104,7 @@ async def read_automation(
     automation_id: UUID = Path(..., alias="id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> Automation:
-    async with db.session_context() as session:
-        automation = await automations_models.read_automation(
-            session=session,
-            automation_id=automation_id,
-        )
-
-    if not automation:
-        raise ObjectNotFoundError("Automation not found")
-    return automation
+    pass
 
 
 @router.get("/related-to/{resource_id:str}")
@@ -223,11 +112,7 @@ async def read_automations_related_to_resource(
     resource_id: str = Path(..., alias="resource_id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> Sequence[Automation]:
-    async with db.session_context() as session:
-        return await automations_models.read_automations_related_to_resource(
-            session=session,
-            resource_id=resource_id,
-        )
+    pass
 
 
 @router.delete("/owned-by/{resource_id:str}", status_code=status.HTTP_202_ACCEPTED)
@@ -235,11 +120,4 @@ async def delete_automations_owned_by_resource(
     resource_id: str = Path(..., alias="resource_id"),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
-    async with db.session_context(begin_transaction=True) as session:
-        await automations_models.delete_automations_owned_by_resource(
-            session,
-            resource_id=resource_id,
-            automation_filter=AutomationFilter(
-                created=AutomationFilterCreated(before_=now("UTC"))
-            ),
-        )
+    pass

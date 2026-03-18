@@ -27,10 +27,7 @@ class BaseClient:
         path_params: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> "Response":
-        if path_params:
-            path = path.format(**path_params)  # type: ignore
-        request = self._client.build_request(method, path, params=params, **kwargs)
-        return self._client.send(request)
+        pass
 
 
 class BaseAsyncClient:
@@ -47,7 +44,4 @@ class BaseAsyncClient:
         path_params: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> "Response":
-        if path_params:
-            path = path.format(**path_params)  # type: ignore
-        request = self._client.build_request(method, path, params=params, **kwargs)
-        return await self._client.send(request)
+        pass

@@ -53,99 +53,43 @@ def __getattr__(name: str) -> Any:
 
         from prefect.runtime.task_run import id
     """
-
-    func = FIELDS.get(name)
-
-    # if `name` is an attribute but it is mocked through environment variable, the mocked type will be str,
-    # which might be different from original one. For consistency, cast env var to the same type
-    env_key = f"PREFECT__RUNTIME__TASK_RUN__{name.upper()}"
-
-    if func is None:
-        if env_key in os.environ:
-            return os.environ[env_key]
-        else:
-            raise AttributeError(f"{__name__} has no attribute {name!r}")
-
-    real_value = func()
-    if env_key in os.environ:
-        mocked_value = os.environ[env_key]
-        # cast `mocked_value` to the same type as `real_value`
-        try:
-            cast_func = type_cast[type(real_value)]
-            return cast_func(mocked_value)
-        except KeyError:
-            raise ValueError(
-                "This runtime context attribute cannot be mocked using an"
-                " environment variable. Please use monkeypatch instead."
-            )
-    else:
-        return real_value
+    pass
 
 
 def __dir__() -> list[str]:
-    return sorted(__all__)
+    pass
 
 
 def get_id() -> str | None:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is not None:
-        return str(task_run_ctx.task_run.id)
+    pass
 
 
 def get_tags() -> list[str]:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is None:
-        return []
-    else:
-        return task_run_ctx.task_run.tags
+    pass
 
 
 def get_run_count() -> int:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is None:
-        return 0
-    else:
-        return task_run_ctx.task_run.run_count
+    pass
 
 
 def get_name() -> str | None:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is None:
-        return None
-    else:
-        return task_run_ctx.task_run.name
+    pass
 
 
 def get_task_name() -> str | None:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is None:
-        return None
-    else:
-        return task_run_ctx.task.name
+    pass
 
 
 def get_parameters() -> dict[str, Any]:
-    task_run_ctx = TaskRunContext.get()
-    if task_run_ctx is not None:
-        return task_run_ctx.parameters
-    else:
-        return {}
+    pass
 
 
 def get_task_run_api_url() -> str | None:
-    if (api_url := get_current_settings().api.url) is None:
-        return None
-    if (task_run_id := get_id()) is None:
-        return None
-    return f"{api_url}/runs/task-run/{task_run_id}"
+    pass
 
 
 def get_task_run_ui_url() -> str | None:
-    if (ui_url := get_current_settings().ui_url) is None:
-        return None
-    if (task_run_id := get_id()) is None:
-        return None
-    return f"{ui_url}/runs/task-run/{task_run_id}"
+    pass
 
 
 FIELDS: dict[str, Callable[[], Any | None]] = {

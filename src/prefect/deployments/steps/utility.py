@@ -47,19 +47,7 @@ async def _stream_capture_process_output(
     stderr_sink: io.StringIO,
     stream_output: bool = True,
 ):
-    stdout_sinks = [stdout_sink, sys.stdout] if stream_output else [stdout_sink]
-    stderr_sinks = [stderr_sink, sys.stderr] if stream_output else [stderr_sink]
-    async with create_task_group() as tg:
-        tg.start_soon(
-            stream_text,
-            TextReceiveStream(process.stdout),
-            *stdout_sinks,
-        )
-        tg.start_soon(
-            stream_text,
-            TextReceiveStream(process.stderr),
-            *stderr_sinks,
-        )
+    pass
 
 
 async def _read_stream(
@@ -67,15 +55,7 @@ async def _read_stream(
     *sinks: io.IOBase,
 ):
     """Read from an asyncio stream and write to one or more sinks."""
-    while True:
-        data = await stream.read(4096)
-        if not data:
-            break
-        text = data.decode()
-        for sink in sinks:
-            sink.write(text)
-            if hasattr(sink, "flush"):
-                sink.flush()
+    pass
 
 
 async def _stream_capture_shell_process_output(
@@ -85,16 +65,7 @@ async def _stream_capture_shell_process_output(
     stream_output: bool = True,
 ):
     """Capture output from a shell subprocess (asyncio-based)."""
-    stdout_sinks = [stdout_sink, sys.stdout] if stream_output else [stdout_sink]
-    stderr_sinks = [stderr_sink, sys.stderr] if stream_output else [stderr_sink]
-
-    tasks = []
-    if process.stdout:
-        tasks.append(_read_stream(process.stdout, *stdout_sinks))
-    if process.stderr:
-        tasks.append(_read_stream(process.stderr, *stderr_sinks))
-
-    await asyncio.gather(*tasks)
+    pass
 
 
 class RunShellScriptResult(TypedDict):
@@ -210,69 +181,7 @@ async def run_shell_script(
                 shell: true
         ```
     """
-    current_env = os.environ.copy()
-    current_env.update(env or {})
-
-    commands = script.splitlines()
-    stdout_sink = io.StringIO()
-    stderr_sink = io.StringIO()
-
-    for command in commands:
-        if expand_env_vars:
-            # Expand environment variables in command and provided environment
-            command = string.Template(command).safe_substitute(current_env)
-
-        # On Windows, always use shell mode so cmd.exe built-ins
-        # (echo, dir, set, type, etc.) work without requiring shell=True.
-        use_shell = shell or sys.platform == "win32"
-
-        if use_shell:
-            command = command.strip()
-            if not command:
-                continue
-            process = await asyncio.create_subprocess_shell(
-                command,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=directory,
-                env=current_env,
-            )
-        else:
-            split_command = shlex.split(command)
-            if not split_command:
-                continue
-            process = await asyncio.create_subprocess_exec(
-                *split_command,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                cwd=directory,
-                env=current_env,
-            )
-
-        try:
-            await _stream_capture_shell_process_output(
-                process,
-                stdout_sink=stdout_sink,
-                stderr_sink=stderr_sink,
-                stream_output=stream_output,
-            )
-            await process.wait()
-        except BaseException:
-            with anyio.CancelScope(shield=True):
-                process.kill()
-                await process.wait()
-            raise
-
-        if process.returncode != 0:
-            raise RuntimeError(
-                f"`run_shell_script` failed with error code {process.returncode}:"
-                f" {stderr_sink.getvalue()}"
-            )
-
-    return {
-        "stdout": stdout_sink.getvalue().strip(),
-        "stderr": stderr_sink.getvalue().strip(),
-    }
+    pass
 
 
 async def pip_install_requirements(
@@ -309,30 +218,4 @@ async def pip_install_requirements(
                 stream_output: False
         ```
     """
-    stdout_sink = io.StringIO()
-    stderr_sink = io.StringIO()
-
-    async with open_process(
-        [get_sys_executable(), "-m", "pip", "install", "-r", requirements_file],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        cwd=directory,
-    ) as process:
-        await _stream_capture_process_output(
-            process,
-            stdout_sink=stdout_sink,
-            stderr_sink=stderr_sink,
-            stream_output=stream_output,
-        )
-        await process.wait()
-
-        if process.returncode != 0:
-            raise RuntimeError(
-                f"pip_install_requirements failed with error code {process.returncode}:"
-                f" {stderr_sink.getvalue()}"
-            )
-
-    return {
-        "stdout": stdout_sink.getvalue().strip(),
-        "stderr": stderr_sink.getvalue().strip(),
-    }
+    pass

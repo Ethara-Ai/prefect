@@ -38,8 +38,7 @@ def _reset_after_fork_in_child():
 
     This handler is called by os.register_at_fork() in the child process after fork().
     """
-    for instance in list(_active_instances):
-        instance.reset_for_fork()
+    pass
 
 
 # Register fork handler if supported (POSIX systems)
@@ -62,101 +61,45 @@ class WorkerThread(Portal):
     def __init__(
         self, name: Optional[str] = None, daemon: bool = False, run_once: bool = False
     ):
-        name = name or f"WorkerThread-{self._counter()}"
-
-        self.thread = threading.Thread(
-            name=name, daemon=daemon, target=self._entrypoint
-        )
-        self._queue: queue.Queue[Optional[Call[Any]]] = queue.Queue()
-        self._run_once: bool = run_once
-        self._started: bool = False
-        self._submitted_count: int = 0
-        self._lock = threading.Lock()
-
-        # Track this instance for fork handling
-        _active_instances.add(self)
-
-        if not daemon:
-            atexit.register(self.shutdown)
+        pass
 
     def reset_for_fork(self) -> None:
         """Reset state after fork() to prevent deadlocks in child process."""
-        self._started = False
-        self._queue = queue.Queue()
-        self._lock = threading.Lock()
-        self._submitted_count = 0
+        pass
 
     def start(self) -> None:
         """
         Start the worker thread.
         """
-        with self._lock:
-            if not self._started:
-                self._started = True
-                self.thread.start()
+        pass
 
     def submit(self, call: Call[T]) -> Call[T]:
-        if self._submitted_count > 0 and self._run_once:
-            raise RuntimeError(
-                "Worker configured to only run once. A call has already been submitted."
-            )
-
-        # Start on first submission if not started
-        if not self._started:
-            self.start()
-
-        # Track the portal running the call
-        call.set_runner(self)
-
-        # Put the call in the queue
-        self._queue.put_nowait(call)
-
-        self._submitted_count += 1
-        if self._run_once:
-            call.future.add_done_callback(lambda _: self.shutdown())
-
-        return call
+        pass
 
     def shutdown(self) -> None:
         """
         Shutdown the worker thread. Does not wait for the thread to stop.
         """
-        self._queue.put_nowait(None)
+        pass
 
     @property
     def name(self) -> str:
-        return self.thread.name
+        pass
 
     def _entrypoint(self) -> None:
         """
         Entrypoint for the thread.
         """
-        try:
-            self._run_until_shutdown()
-        except CancelledError:
-            logger.exception("%s was cancelled", self.name)
-        except BaseException:
-            # Log exceptions that crash the thread
-            logger.exception("%s encountered exception", self.name)
-            raise
+        pass
 
     def _run_until_shutdown(self):
-        while True:
-            call = self._queue.get()
-            if call is None:
-                logger.info("Exiting worker thread %r", self.name)
-                break  # shutdown requested
-
-            task = call.run()
-            assert task is None  # calls should never return a coroutine in this worker
-            del call
+        pass
 
     def __enter__(self):
-        self.start()
-        return self
+        pass
 
     def __exit__(self, *_):
-        self.shutdown()
+        pass
 
 
 class EventLoopThread(Portal):
@@ -170,88 +113,38 @@ class EventLoopThread(Portal):
         daemon: bool = False,
         run_once: bool = False,
     ):
-        self.thread = threading.Thread(
-            name=name, daemon=daemon, target=self._entrypoint
-        )
-        self._ready_future: concurrent.futures.Future[bool] = (
-            concurrent.futures.Future()
-        )
-        self._loop: Optional[asyncio.AbstractEventLoop] = None
-        self._shutdown_event: Event = Event()
-        self._run_once: bool = run_once
-        self._submitted_count: int = 0
-        self._on_shutdown: list[Call[Any]] = []
-        self._lock = threading.Lock()
-
-        # Track this instance for fork handling
-        _active_instances.add(self)
-
-        if not daemon:
-            atexit.register(self.shutdown)
+        pass
 
     def reset_for_fork(self) -> None:
         """Reset state after fork() to prevent deadlocks in child process."""
-        self._loop = None
-        self._ready_future = concurrent.futures.Future()
-        self._shutdown_event = Event()
-        self._lock = threading.Lock()
-        self._submitted_count = 0
-        self._on_shutdown = []
+        pass
 
     def start(self):
         """
         Start the worker thread; raises any exceptions encountered during startup.
         """
-        with self._lock:
-            if self._loop is None:
-                self.thread.start()
-                self._ready_future.result()
+        pass
 
     def submit(self, call: Call[T]) -> Call[T]:
-        if self._loop is None:
-            self.start()
-
-        with self._lock:
-            if self._submitted_count > 0 and self._run_once:
-                raise RuntimeError(
-                    "Worker configured to only run once. A call has already been"
-                    " submitted."
-                )
-
-            if self._shutdown_event.is_set():
-                raise RuntimeError("Worker is shutdown.")
-
-            # Track the portal running the call
-            call.set_runner(self)
-
-            if self._run_once:
-                call.future.add_done_callback(lambda _: self.shutdown())
-
-            # Submit the call to the event loop
-            assert self._loop is not None
-            asyncio.run_coroutine_threadsafe(self._run_call(call), self._loop)
-            self._submitted_count += 1
-
-        return call
+        pass
 
     def shutdown(self) -> None:
         """
         Shutdown the worker thread. Does not wait for the thread to stop.
         """
-        with self._lock:
-            self._shutdown_event.set()
+        pass
 
     @property
     def name(self) -> str:
-        return self.thread.name
+        pass
 
     @property
     def running(self) -> bool:
-        return not self._shutdown_event.is_set()
+        pass
 
     @property
     def loop(self) -> asyncio.AbstractEventLoop | None:
-        return self._loop
+        pass
 
     def _entrypoint(self):
         """
@@ -259,43 +152,22 @@ class EventLoopThread(Portal):
 
         Immediately create a new event loop and pass control to `run_until_shutdown`.
         """
-        try:
-            asyncio.run(self._run_until_shutdown())
-        except BaseException:
-            # Log exceptions that crash the thread
-            logger.exception("%s encountered exception", self.name)
-            raise
+        pass
 
     async def _run_until_shutdown(self):
-        try:
-            self._loop = asyncio.get_running_loop()
-            self._ready_future.set_result(True)
-        except Exception as exc:
-            self._ready_future.set_exception(exc)
-            return
-
-        await self._shutdown_event.wait()
-
-        for call in self._on_shutdown:
-            await self._run_call(call)
-
-        # Empty the list to allow calls to be garbage collected. Issue #10338.
-        self._on_shutdown = []
+        pass
 
     async def _run_call(self, call: Call[Any]) -> None:
-        task = call.run()
-        if task is not None:
-            await task
+        pass
 
     def add_shutdown_call(self, call: Call[Any]) -> None:
-        self._on_shutdown.append(call)
+        pass
 
     def __enter__(self):
-        self.start()
-        return self
+        pass
 
     def __exit__(self, *_):
-        self.shutdown()
+        pass
 
 
 # the GLOBAL LOOP is used for background services, like logs
@@ -310,29 +182,14 @@ def get_global_loop() -> EventLoopThread:
 
     Creates a new one if there is not one available.
     """
-    global _global_loop
-
-    # Create a new worker on first call or if the existing worker is dead
-    if (
-        _global_loop is None
-        or not _global_loop.thread.is_alive()
-        or not _global_loop.running
-    ):
-        _global_loop = EventLoopThread(daemon=True, name="GlobalEventLoopThread")
-        _global_loop.start()
-
-    return _global_loop
+    pass
 
 
 def in_global_loop() -> bool:
     """
     Check if called from the global loop.
     """
-    if _global_loop is None:
-        # Avoid creating a global loop if there isn't one
-        return False
-
-    return getattr(get_global_loop(), "_loop") == get_running_loop()
+    pass
 
 
 def get_run_sync_loop() -> EventLoopThread:
@@ -341,39 +198,18 @@ def get_run_sync_loop() -> EventLoopThread:
 
     Creates a new one if there is not one available.
     """
-    global _run_sync_loop
-
-    # Create a new worker on first call or if the existing worker is dead
-    if (
-        _run_sync_loop is None
-        or not _run_sync_loop.thread.is_alive()
-        or not _run_sync_loop.running
-    ):
-        _run_sync_loop = EventLoopThread(daemon=True, name="RunSyncEventLoopThread")
-        _run_sync_loop.start()
-
-    return _run_sync_loop
+    pass
 
 
 def in_run_sync_loop() -> bool:
     """
     Check if called from the global loop.
     """
-    if _run_sync_loop is None:
-        # Avoid creating a global loop if there isn't one
-        return False
-
-    return getattr(get_run_sync_loop(), "_loop") == get_running_loop()
+    pass
 
 
 def wait_for_global_loop_exit(timeout: Optional[float] = None) -> None:
     """
     Shutdown the global loop and wait for it to exit.
     """
-    loop_thread = get_global_loop()
-    loop_thread.shutdown()
-
-    if threading.get_ident() == loop_thread.thread.ident:
-        raise RuntimeError("Cannot wait for the loop thread from inside itself.")
-
-    loop_thread.thread.join(timeout)
+    pass

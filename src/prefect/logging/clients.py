@@ -66,25 +66,17 @@ SEEN_LOGS_TTL = 120
 
 
 def http_to_ws(url: str) -> str:
-    return url.replace("https://", "wss://").replace("http://", "ws://").rstrip("/")
+    pass
 
 
 def logs_out_socket_from_api_url(url: str) -> str:
-    return http_to_ws(url) + "/logs/out"
+    pass
 
 
 def _get_api_url_and_key(
     api_url: Optional[str], api_key: Optional[str]
 ) -> Tuple[str, str]:
-    api_url = api_url or PREFECT_API_URL.value()
-    api_key = api_key or PREFECT_API_KEY.value()
-
-    if not api_url or not api_key:
-        raise ValueError(
-            "api_url and api_key must be provided or set in the Prefect configuration"
-        )
-
-    return api_url, api_key
+    pass
 
 
 def get_logs_subscriber(
@@ -97,32 +89,7 @@ def get_logs_subscriber(
     Similar to get_events_subscriber, this automatically detects whether
     you're using Prefect Cloud or OSS and returns the appropriate subscriber.
     """
-    api_url = PREFECT_API_URL.value()
-
-    if isinstance(api_url, str) and api_url.startswith(PREFECT_CLOUD_API_URL.value()):
-        return PrefectCloudLogsSubscriber(
-            filter=filter, reconnection_attempts=reconnection_attempts
-        )
-    elif api_url:
-        return PrefectLogsSubscriber(
-            api_url=api_url,
-            filter=filter,
-            reconnection_attempts=reconnection_attempts,
-        )
-    elif PREFECT_SERVER_ALLOW_EPHEMERAL_MODE:
-        from prefect.server.api.server import SubprocessASGIServer
-
-        server = SubprocessASGIServer()
-        server.start()
-        return PrefectLogsSubscriber(
-            api_url=server.api_url,
-            filter=filter,
-            reconnection_attempts=reconnection_attempts,
-        )
-    else:
-        raise ValueError(
-            "No Prefect API URL provided. Please set PREFECT_API_URL to the address of a running Prefect server."
-        )
+    pass
 
 
 class PrefectLogsSubscriber:
@@ -163,100 +130,17 @@ class PrefectLogsSubscriber:
             reconnection_attempts: When the client is disconnected, how many times
                 the client should attempt to reconnect
         """
-        self._api_key = None
-        self._auth_token = PREFECT_API_AUTH_STRING.value()
-
-        if not api_url:
-            api_url = cast(str, PREFECT_API_URL.value())
-
-        self._api_url = api_url
-
-        from prefect.client.schemas.filters import LogFilter
-
-        self._filter = filter or LogFilter()  # type: ignore[call-arg]
-        self._seen_logs = TTLCache(maxsize=SEEN_LOGS_SIZE, ttl=SEEN_LOGS_TTL)
-
-        socket_url = logs_out_socket_from_api_url(api_url)
-
-        logger.debug("Connecting to %s", socket_url)
-
-        # Configure SSL context for the connection
-        ssl_context = create_ssl_context_for_websocket(socket_url)
-        connect_kwargs: dict[str, Any] = {"subprotocols": [Subprotocol("prefect")]}
-        if ssl_context:
-            connect_kwargs["ssl"] = ssl_context
-
-        self._connect = websocket_connect(socket_url, **connect_kwargs)
-        self._websocket = None
-        self._reconnection_attempts = reconnection_attempts
-        if self._reconnection_attempts < 0:
-            raise ValueError("reconnection_attempts must be a non-negative integer")
+        pass
 
     @property
     def client_name(self) -> str:
-        return self.__class__.__name__
+        pass
 
     async def __aenter__(self) -> Self:
-        await check_server_version(self._api_url, logger, raise_on_error=False)
-        # Don't handle any errors in the initial connection, because these are most
-        # likely a permission or configuration issue that should propagate
-        try:
-            await self._reconnect()
-        finally:
-            LOG_WEBSOCKET_CONNECTIONS.labels(self.client_name, "out", "initial").inc()
-        return self
+        pass
 
     async def _reconnect(self) -> None:
-        logger.debug("Reconnecting...")
-        if self._websocket:
-            self._websocket = None
-            await self._connect.__aexit__(None, None, None)
-
-        self._websocket = await self._connect.__aenter__()
-
-        # make sure we have actually connected
-        logger.debug("  pinging...")
-        pong = await self._websocket.ping()
-        await pong
-
-        # Send authentication message - logs WebSocket requires auth handshake
-        auth_token = self._api_key or self._auth_token
-        auth_message = {"type": "auth", "token": auth_token}
-        logger.debug("  authenticating...")
-        await self._websocket.send(orjson.dumps(auth_message).decode())
-
-        # Wait for auth response
-        try:
-            message = orjson.loads(await self._websocket.recv())
-            logger.debug("  auth result %s", message)
-            assert message["type"] == "auth_success", message.get("reason", "")
-        except AssertionError as e:
-            raise Exception(
-                "Unable to authenticate to the log stream. Please ensure the "
-                "provided api_key or auth_token you are using is valid for this environment. "
-                f"Reason: {e.args[0]}"
-            )
-        except ConnectionClosedError as e:
-            reason = getattr(e.rcvd, "reason", None)
-            msg = "Unable to authenticate to the log stream. Please ensure the "
-            msg += "provided api_key or auth_token you are using is valid for this environment. "
-            msg += f"Reason: {reason}" if reason else ""
-            raise Exception(msg) from e
-
-        from prefect.client.schemas.filters import LogFilterTimestamp
-
-        current_time = now("UTC")
-        self._filter.timestamp = LogFilterTimestamp(
-            after_=current_time - timedelta(minutes=1),  # type: ignore[arg-type]
-            before_=current_time + timedelta(days=365),  # type: ignore[arg-type]
-        )
-
-        logger.debug("  filtering logs since %s...", self._filter.timestamp.after_)
-        filter_message = {
-            "type": "filter",
-            "filter": self._filter.model_dump(mode="json"),
-        }
-        await self._websocket.send(orjson.dumps(filter_message).decode())
+        pass
 
     async def __aexit__(
         self,
@@ -264,62 +148,13 @@ class PrefectLogsSubscriber:
         exc_val: Optional[BaseException],
         exc_tb: Optional[TracebackType],
     ) -> None:
-        self._websocket = None
-        await self._connect.__aexit__(exc_type, exc_val, exc_tb)
+        pass
 
     def __aiter__(self) -> Self:
-        return self
+        pass
 
     async def __anext__(self) -> Log:
-        assert self._reconnection_attempts >= 0
-        for i in range(self._reconnection_attempts + 1):  # pragma: no branch
-            try:
-                # If we're here and the websocket is None, then we've had a failure in a
-                # previous reconnection attempt.
-                #
-                # Otherwise, after the first time through this loop, we're recovering
-                # from a ConnectionClosed, so reconnect now.
-                if not self._websocket or i > 0:
-                    try:
-                        await self._reconnect()
-                    finally:
-                        LOG_WEBSOCKET_CONNECTIONS.labels(
-                            self.client_name, "out", "reconnect"
-                        ).inc()
-                    assert self._websocket
-
-                while True:
-                    message = orjson.loads(await self._websocket.recv())
-                    log: Log = Log.model_validate(message["log"])
-
-                    if log.id in self._seen_logs:
-                        continue
-                    self._seen_logs[log.id] = True
-
-                    try:
-                        return log
-                    finally:
-                        LOGS_OBSERVED.labels(self.client_name).inc()
-
-            except ConnectionClosedOK:
-                logger.debug('Connection closed with "OK" status')
-                raise StopAsyncIteration
-            except ConnectionClosed:
-                logger.debug(
-                    "Connection closed with %s/%s attempts",
-                    i + 1,
-                    self._reconnection_attempts,
-                )
-                if i == self._reconnection_attempts:
-                    # this was our final chance, raise the most recent error
-                    raise
-
-                if i > 2:
-                    # let the first two attempts happen quickly in case this is just
-                    # a standard load balancer timeout, but after that, just take a
-                    # beat to let things come back around.
-                    await asyncio.sleep(1)
-        raise StopAsyncIteration
+        pass
 
 
 class PrefectCloudLogsSubscriber(PrefectLogsSubscriber):
@@ -340,12 +175,4 @@ class PrefectCloudLogsSubscriber(PrefectLogsSubscriber):
             reconnection_attempts: When the client is disconnected, how many times
                 the client should attempt to reconnect
         """
-        api_url, api_key = _get_api_url_and_key(api_url, api_key)
-
-        super().__init__(
-            api_url=api_url,
-            filter=filter,
-            reconnection_attempts=reconnection_attempts,
-        )
-
-        self._api_key = api_key
+        pass

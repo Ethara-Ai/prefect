@@ -144,32 +144,22 @@ class BaseJobConfiguration(BaseModel):
 
     @property
     def is_using_a_runner(self) -> bool:
-        return self.command is not None and "prefect flow-run execute" in self.command
+        pass
 
     @field_validator("command")
     @classmethod
     def _coerce_command(cls, v: str | None) -> str | None:
-        return return_v_or_none(v)
+        pass
 
     @field_validator("env", mode="before")
     @classmethod
     def _coerce_env(cls, v: dict[str, Any]) -> dict[str, str | None]:
-        return {k: str(v) if v is not None else None for k, v in v.items()}
+        pass
 
     @staticmethod
     def _get_base_config_defaults(variables: dict[str, Any]) -> dict[str, Any]:
         """Get default values from base config for all variables that have them."""
-        defaults: dict[str, Any] = {}
-        for variable_name, attrs in variables.items():
-            # We remote `None` values because we don't want to use them in templating.
-            # The currently logic depends on keys not existing to populate the correct value
-            # in some cases.
-            # Pydantic will provide default values if the keys are missing when creating
-            # a configuration class.
-            if "default" in attrs and attrs.get("default") is not None:
-                defaults[variable_name] = attrs["default"]
-
-        return defaults
+        pass
 
     @classmethod
     @inject_client
@@ -185,61 +175,7 @@ class BaseJobConfiguration(BaseModel):
         Important: this method expects that the base_job_template was already
         validated server-side.
         """
-        base_config: dict[str, Any] = copy.deepcopy(
-            base_job_template["job_configuration"]
-        )
-        variables_schema = base_job_template["variables"]
-        variables = cls._get_base_config_defaults(
-            variables_schema.get("properties", {})
-        )
-
-        # merge variable defaults for `env` into base config before they're replaced by
-        # deployment overrides
-        if variables.get("env"):
-            if isinstance(base_config.get("env"), dict):
-                # Merge: preserve env vars from job_configuration
-                base_config["env"] = base_config["env"] | variables.get("env")
-            else:
-                # Replace template with defaults
-                base_config["env"] = variables.get("env")
-
-        # Transform dot-delimited keys (e.g., "env.FOO") to nested structure
-        # Process dot-delimited keys first, then merge non-dot keys on top
-        # so that nested format takes precedence over dot-delimited format
-        transformed_values: dict[str, Any] = {}
-        for key, value in values.items():
-            if "." in key:
-                set_in_dict(transformed_values, key, value)
-
-        for key, value in values.items():
-            if "." not in key:
-                if (
-                    key in transformed_values
-                    and isinstance(transformed_values[key], dict)
-                    and isinstance(value, dict)
-                ):
-                    # Deep merge: nested format values take precedence
-                    transformed_values[key] = deep_merge(transformed_values[key], value)
-                else:
-                    # Non-dot key overwrites any dot-delimited value
-                    transformed_values[key] = value
-
-        variables.update(transformed_values)
-
-        # deep merge `env`
-        if isinstance(base_config.get("env"), dict) and (
-            deployment_env := variables.get("env")
-        ):
-            base_config["env"] = base_config.get("env") | deployment_env
-
-        populated_configuration = apply_values(template=base_config, values=variables)
-        populated_configuration = await resolve_block_document_references(
-            template=populated_configuration, client=client
-        )
-        populated_configuration = await resolve_variables(
-            template=populated_configuration, client=client
-        )
-        return cls(**populated_configuration)
+        pass
 
     @classmethod
     def json_template(cls) -> dict[str, Any]:
@@ -255,16 +191,7 @@ class BaseJobConfiguration(BaseModel):
         }
         ```
         """
-        configuration: dict[str, Any] = {}
-        properties = cls.model_json_schema()["properties"]
-        for k, v in properties.items():
-            if v.get("template"):
-                template = v["template"]
-            else:
-                template = "{{ " + k + " }}"
-            configuration[k] = template
-
-        return configuration
+        pass
 
     def prepare_for_flow_run(
         self,
@@ -290,69 +217,21 @@ class BaseJobConfiguration(BaseModel):
             worker_name: The name of the worker that is submitting the flow run.
             worker_id: The backend ID of the worker that is submitting the flow run.
         """
-
-        self._related_objects = {
-            "deployment": deployment,
-            "flow": flow,
-            "flow-run": flow_run,
-        }
-
-        env = {
-            **self._base_environment(),
-            **self._base_flow_run_environment(flow_run),
-            **self._base_attribution_environment(
-                flow_run=flow_run,
-                deployment=deployment,
-                flow=flow,
-                worker_id=worker_id,
-                worker_name=worker_name,
-            ),
-            **(self.env if isinstance(self.env, dict) else {}),  # pyright: ignore[reportUnnecessaryIsInstance]
-        }
-        self.env = {key: value for key, value in env.items() if value is not None}
-        self.labels = {
-            **self._base_flow_run_labels(flow_run),
-            **self._base_work_pool_labels(work_pool),
-            **self._base_worker_name_label(worker_name),
-            **self._base_flow_labels(flow),
-            **self._base_deployment_labels(deployment),
-            **self.labels,
-        }
-        if self.name:
-            template_values = {
-                "ctx": {
-                    "flow": flow.model_dump(mode="json") if flow is not None else {},
-                    "flow_run": flow_run.model_dump(mode="json") if flow_run else {},
-                },
-            }
-            rendered_name = apply_values(
-                template=self.name,
-                values=template_values,
-                remove_notset=True,
-            )
-            if rendered_name is not NotSet:
-                self.name = rendered_name
-
-        self.name = self.name or flow_run.name
-        self.command = self.command or self._base_flow_run_command()
+        pass
 
     @staticmethod
     def _base_flow_run_command() -> str:
         """
         Generate a command for a flow run job.
         """
-        return "prefect flow-run execute"
+        pass
 
     @staticmethod
     def _base_flow_run_labels(flow_run: "FlowRun") -> dict[str, str]:
         """
         Generate a dictionary of labels for a flow run job.
         """
-        return {
-            "prefect.io/flow-run-id": str(flow_run.id),
-            "prefect.io/flow-run-name": flow_run.name,
-            "prefect.io/version": prefect.__version__,
-        }
+        pass
 
     @classmethod
     def _base_environment(cls) -> dict[str, str]:
@@ -361,17 +240,14 @@ class BaseJobConfiguration(BaseModel):
 
         These values should be overridable with the `env` field.
         """
-        return get_current_settings().to_environment_variables(exclude_unset=True)
+        pass
 
     @staticmethod
     def _base_flow_run_environment(flow_run: "FlowRun | None") -> dict[str, str]:
         """
         Generate a dictionary of environment variables for a flow run job.
         """
-        if flow_run is None:
-            return {}
-
-        return {"PREFECT__FLOW_RUN_ID": str(flow_run.id)}
+        pass
 
     @staticmethod
     def _base_attribution_environment(
@@ -387,84 +263,30 @@ class BaseJobConfiguration(BaseModel):
         These variables allow the flow run process to include attribution headers
         in API requests, enabling usage tracking and rate limit debugging.
         """
-        env: dict[str, str] = {}
-        if worker_id is not None:
-            env["PREFECT__WORKER_ID"] = str(worker_id)
-        if worker_name is not None:
-            env["PREFECT__WORKER_NAME"] = worker_name
-        # Use getattr for safety with mock/minimal FlowRun objects
-        if flow_id := (
-            getattr(flow_run, "flow_id", None) if flow_run is not None else None
-        ):
-            env["PREFECT__FLOW_ID"] = str(flow_id)
-        if flow is not None and getattr(flow, "name", None):
-            env["PREFECT__FLOW_NAME"] = flow.name
-        if deployment_id := (
-            getattr(flow_run, "deployment_id", None) if flow_run is not None else None
-        ):
-            env["PREFECT__DEPLOYMENT_ID"] = str(deployment_id)
-        if deployment is not None and getattr(deployment, "name", None):
-            env["PREFECT__DEPLOYMENT_NAME"] = deployment.name
-        return env
+        pass
 
     @staticmethod
     def _base_deployment_labels(
         deployment: "DeploymentResponse | None",
     ) -> dict[str, str]:
-        if deployment is None:
-            return {}
-
-        labels = {
-            "prefect.io/deployment-id": str(deployment.id),
-            "prefect.io/deployment-name": deployment.name,
-        }
-        if deployment.updated is not None:
-            labels["prefect.io/deployment-updated"] = deployment.updated.astimezone(
-                ZoneInfo("UTC")
-            ).isoformat()
-        return labels
+        pass
 
     @staticmethod
     def _base_flow_labels(flow: "APIFlow | None") -> dict[str, str]:
-        if flow is None:
-            return {}
-
-        return {
-            "prefect.io/flow-id": str(flow.id),
-            "prefect.io/flow-name": flow.name,
-        }
+        pass
 
     @staticmethod
     def _base_work_pool_labels(work_pool: "WorkPool | None") -> dict[str, str]:
         """Adds the work pool labels to the job manifest."""
-        if work_pool is None:
-            return {}
-
-        return {
-            "prefect.io/work-pool-name": work_pool.name,
-            "prefect.io/work-pool-id": str(work_pool.id),
-        }
+        pass
 
     @staticmethod
     def _base_worker_name_label(worker_name: str | None) -> dict[str, str]:
         """Adds the worker name label to the job manifest."""
-        if worker_name is None:
-            return {}
-
-        return {"prefect.io/worker-name": worker_name}
+        pass
 
     def _related_resources(self) -> list[RelatedResource]:
-        tags: set[str] = set()
-        related: list[RelatedResource] = []
-
-        for kind, obj in self._related_objects.items():
-            if obj is None:
-                continue
-            if hasattr(obj, "tags"):
-                tags.update(obj.tags)
-            related.append(object_as_related_resource(kind=kind, role=kind, object=obj))
-
-        return related + tags_as_related_resources(tags)
+        pass
 
 
 class BaseVariables(BaseModel):
@@ -501,23 +323,7 @@ class BaseVariables(BaseModel):
         union_format: Literal["any_of", "primitive_type_array"] = "any_of",
     ) -> dict[str, Any]:
         """TODO: stop overriding this method - use GenerateSchema in ConfigDict instead?"""
-        schema = super().model_json_schema(
-            by_alias, ref_template, schema_generator, mode
-        )
-
-        # ensure backwards compatibility by copying $defs into definitions
-        if "$defs" in schema:
-            schema["definitions"] = schema.pop("$defs")
-
-        # we aren't expecting these additional fields in the schema
-        if "additionalProperties" in schema:
-            schema.pop("additionalProperties")
-
-        for _, definition in schema.get("definitions", {}).items():
-            if "additionalProperties" in definition:
-                definition.pop("additionalProperties")
-
-        return schema
+        pass
 
 
 class BaseWorkerResult(BaseModel, abc.ABC):
@@ -525,7 +331,7 @@ class BaseWorkerResult(BaseModel, abc.ABC):
     status_code: int
 
     def __bool__(self) -> bool:
-        return self.status_code == 0
+        pass
 
 
 C = TypeVar("C", bound=BaseJobConfiguration)
@@ -578,96 +384,35 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
             base_job_template: If creating the work pool, provide the base job
                 template to use. Logs a warning if the pool already exists.
         """
-        if name and ("/" in name or "%" in name):
-            raise ValueError("Worker name cannot contain '/' or '%'")
-        self.name: str = name or f"{self.__class__.__name__} {uuid4()}"
-        self._started_event: Optional[Event] = None
-        self.backend_id: Optional[UUID] = None
-        self._logger = get_worker_logger(self)
-
-        if get_current_settings().worker.debug_mode:
-            self._logger.setLevel(logging.DEBUG)
-
-        self.is_setup = False
-        self._create_pool_if_not_found = create_pool_if_not_found
-        self._base_job_template = base_job_template
-        self._work_pool_name = work_pool_name
-        self._work_queues: set[str] = set(work_queues) if work_queues else set()
-
-        self._prefetch_seconds: float = (
-            prefetch_seconds or PREFECT_WORKER_PREFETCH_SECONDS.value()
-        )
-        self.heartbeat_interval_seconds: int = (
-            heartbeat_interval_seconds or PREFECT_WORKER_HEARTBEAT_SECONDS.value()
-        )
-
-        self._work_pool: Optional[WorkPool] = None
-        self._exit_stack: AsyncExitStack = AsyncExitStack()
-        self._runs_task_group: Optional[anyio.abc.TaskGroup] = None
-        self._client: Optional[PrefectClient] = None
-        self._last_polled_time: datetime.datetime = prefect.types._datetime.now("UTC")
-        self._limit = limit
-        self._limiter: Optional[anyio.CapacityLimiter] = None
-        self._submitting_flow_run_ids: set[UUID] = set()
-        self._scheduled_task_scopes: set[anyio.CancelScope] = set()
-        self._worker_metadata_sent = False
-
-        # Cancellation handling
-        self._cancelling_observer: Optional[FlowRunCancellingObserver] = None
+        pass
 
     @property
     def client(self) -> PrefectClient:
-        if self._client is None:
-            raise RuntimeError(
-                "Worker has not been correctly initialized. Please use the worker class as an async context manager."
-            )
-        return self._client
+        pass
 
     @property
     def work_pool(self) -> WorkPool:
-        if self._work_pool is None:
-            raise RuntimeError(
-                "Worker has not been correctly initialized. Please use the worker class as an async context manager."
-            )
-        return self._work_pool
+        pass
 
     @property
     def limiter(self) -> anyio.CapacityLimiter:
-        if self._limiter is None:
-            raise RuntimeError(
-                "Worker has not been correctly initialized. Please use the worker class as an async context manager."
-            )
-        return self._limiter
+        pass
 
     @classmethod
     def get_documentation_url(cls) -> str:
-        return cls._documentation_url
+        pass
 
     @classmethod
     def get_logo_url(cls) -> str:
-        return cls._logo_url
+        pass
 
     @classmethod
     def get_description(cls) -> str:
-        return cls._description
+        pass
 
     @classmethod
     def get_default_base_job_template(cls) -> dict[str, Any]:
-        if cls.job_configuration_variables is None:
-            schema = cls.job_configuration.model_json_schema()
-            # remove "template" key from all dicts in schema['properties'] because it is not a
-            # relevant field
-            for key, value in schema["properties"].items():
-                if isinstance(value, dict):
-                    schema["properties"][key].pop("template", None)
-            variables_schema = schema
-        else:
-            variables_schema = cls.job_configuration_variables.model_json_schema()
-        variables_schema.pop("title", None)
-        return {
-            "job_configuration": cls.job_configuration.json_template(),
-            "variables": variables_schema,
-        }
+        pass
 
     @staticmethod
     def get_worker_class_from_type(
@@ -677,40 +422,20 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         Returns the worker class for a given worker type. If the worker type
         is not recognized, returns None.
         """
-        load_prefect_collections()
-        worker_registry = get_registry_for_type(BaseWorker)
-        if worker_registry is not None:
-            return worker_registry.get(type)
+        pass
 
     @staticmethod
     def get_all_available_worker_types() -> list[str]:
         """
         Returns all worker types available in the local registry.
         """
-        load_prefect_collections()
-        worker_registry = get_registry_for_type(BaseWorker)
-        if worker_registry is not None:
-            return list(worker_registry.keys())
-        return []
+        pass
 
     def get_name_slug(self) -> str:
-        return slugify(self.name)
+        pass
 
     def get_flow_run_logger(self, flow_run: "FlowRun") -> PrefectLogAdapter:
-        extra = {
-            "worker_name": self.name,
-            "work_pool_name": (
-                self._work_pool_name if self._work_pool else "<unknown>"
-            ),
-            "work_pool_id": str(getattr(self._work_pool, "id", "unknown")),
-        }
-        if self.backend_id:
-            extra["worker_id"] = str(self.backend_id)
-
-        return flow_run_logger(flow_run=flow_run).getChild(
-            "worker",
-            extra=extra,
-        )
+        pass
 
     async def start(
         self,
@@ -735,74 +460,7 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
             with_healthcheck: If set, the worker will start a healthcheck server.
             printer: A `print`-like function where logs will be reported.
         """
-        healthcheck_server = None
-        healthcheck_thread = None
-        try:
-            async with self as worker:
-                # schedule the scheduled flow run polling loop
-                async with anyio.create_task_group() as loops_task_group:
-                    loops_task_group.start_soon(
-                        partial(
-                            critical_service_loop,
-                            workload=self.get_and_submit_flow_runs,
-                            interval=PREFECT_WORKER_QUERY_SECONDS.value(),
-                            run_once=run_once,
-                            jitter_range=0.3,
-                            backoff=4,  # Up to ~1 minute interval during backoff
-                        )
-                    )
-                    # schedule the sync loop
-                    loops_task_group.start_soon(
-                        partial(
-                            critical_service_loop,
-                            workload=self.sync_with_backend,
-                            interval=self.heartbeat_interval_seconds,
-                            run_once=run_once,
-                            jitter_range=0.3,
-                            backoff=4,
-                        )
-                    )
-
-                    self._started_event = await self._emit_worker_started_event()
-
-                    start_client_metrics_server()
-
-                    if with_healthcheck:
-                        from prefect.workers.server import build_healthcheck_server
-
-                        # we'll start the ASGI server in a separate thread so that
-                        # uvicorn does not block the main thread
-                        healthcheck_server = build_healthcheck_server(
-                            worker=worker,
-                            query_interval_seconds=PREFECT_WORKER_QUERY_SECONDS.value(),
-                        )
-                        healthcheck_thread = threading.Thread(
-                            name="healthcheck-server-thread",
-                            target=healthcheck_server.run,
-                            daemon=True,
-                        )
-                        healthcheck_thread.start()
-                    printer(f"Worker {worker.name!r} started!")
-
-                # If running once, wait for active runs to finish before teardown
-                if run_once and self._limiter:
-                    # Use the limiter's borrowed token count as the source of truth
-                    while self.limiter.borrowed_tokens > 0:
-                        self._logger.debug(
-                            "Waiting for %s active run(s) to finish before shutdown...",
-                            self.limiter.borrowed_tokens,
-                        )
-                        await anyio.sleep(0.1)
-        finally:
-            stop_client_metrics_server()
-
-            if healthcheck_server and healthcheck_thread:
-                self._logger.debug("Stopping healthcheck server...")
-                healthcheck_server.should_exit = True
-                healthcheck_thread.join()
-                self._logger.debug("Healthcheck server stopped.")
-
-        printer(f"Worker {worker.name!r} stopped!")
+        pass
 
     @abc.abstractmethod
     async def run(
@@ -858,24 +516,7 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         Returns:
             A flow run future
         """
-        warnings.warn(
-            "Ad-hoc flow submission via workers is experimental. The interface "
-            "and behavior of this feature are subject to change.",
-            category=FutureWarning,
-        )
-        if self._runs_task_group is None:
-            raise RuntimeError("Worker not properly initialized")
-
-        flow_run = await self._runs_task_group.start(
-            partial(
-                self._submit_adhoc_run,
-                flow=flow,
-                parameters=parameters,
-                job_variables=job_variables,
-                flow_run=flow_run,
-            ),
-        )
-        return PrefectFlowRunFuture(flow_run_id=flow_run.id)
+        pass
 
     async def _submit_adhoc_run(
         self,
@@ -895,237 +536,19 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
             task_status: Task status for signaling when the flow run is ready
             flow_run: Optional existing flow run to retry (reuses ID instead of creating new)
         """
-        from prefect._experimental.bundles import (
-            aupload_bundle_to_storage,
-            convert_step_to_command,
-            create_bundle_for_flow_run,
-        )
-
-        if (
-            self.work_pool.storage_configuration.bundle_upload_step is None
-            or self.work_pool.storage_configuration.bundle_execution_step is None
-        ):
-            raise RuntimeError(
-                f"Storage is not configured for work pool {self.work_pool.name!r}. "
-                "Please configure storage for the work pool by running `prefect "
-                "work-pool storage configure`."
-            )
-
-        from prefect.results import aresolve_result_storage, get_result_store
-
-        current_result_store = get_result_store()
-        # Check result storage and use the work pool default if needed
-        if flow.result_storage is None and (
-            current_result_store.result_storage is None
-            or isinstance(current_result_store.result_storage, LocalFileSystem)
-        ):
-            if (
-                self.work_pool.storage_configuration.default_result_storage_block_id
-                is None
-            ):
-                self._logger.warning(
-                    f"Flow {flow.name!r} has no result storage configured. Please configure "
-                    "result storage for the flow if you want to retrieve the result for the flow run."
-                )
-            else:
-                # Use the work pool's default result storage block for the flow run to ensure the caller can retrieve the result
-                flow = flow.with_options(
-                    result_storage=await aresolve_result_storage(
-                        self.work_pool.storage_configuration.default_result_storage_block_id
-                    ),
-                    persist_result=True,
-                )
-
-        bundle_key = str(uuid.uuid4())
-        upload_command = convert_step_to_command(
-            self.work_pool.storage_configuration.bundle_upload_step,
-            bundle_key,
-            quiet=True,
-        )
-        execute_command = convert_step_to_command(
-            self.work_pool.storage_configuration.bundle_execution_step, bundle_key
-        )
-
-        job_variables = (job_variables or {}) | {"command": " ".join(execute_command)}
-        parameters = parameters or {}
-
-        if flow_run is None:
-            # Create new flow run (standard behavior)
-            # Create a parent task run if this is a child flow run to ensure it shows up as a child flow in the UI
-            parent_task_run = None
-            if flow_run_ctx := FlowRunContext.get():
-                parent_task = Task[Any, Any](
-                    name=flow.name,
-                    fn=flow.fn,
-                    version=flow.version,
-                )
-                parent_task_run = await parent_task.create_run(
-                    flow_run_context=flow_run_ctx,
-                    parameters=parameters,
-                )
-
-            flow_run = await self.client.create_flow_run(
-                flow,
-                parameters=flow.serialize_parameters(parameters),
-                state=Pending(),
-                job_variables=job_variables,
-                work_pool_name=self.work_pool.name,
-                tags=TagsContext.get().current_tags,
-                parent_task_run_id=getattr(parent_task_run, "id", None),
-            )
-        else:
-            # Reuse existing flow run - set state to Pending for retry
-            await self.client.set_flow_run_state(
-                flow_run_id=flow_run.id,
-                state=Pending(message="Retrying on remote infrastructure"),
-                force=True,
-            )
-            # Re-fetch to get updated state
-            flow_run = await self.client.read_flow_run(flow_run.id)
-
-        if task_status is not None:
-            # Emit the flow run object to .submit to allow it to return a future as soon as possible
-            task_status.started(flow_run)
-        # Avoid an API call to get the flow
-        api_flow = APIFlow(id=flow_run.flow_id, name=flow.name, labels={})
-        logger = self.get_flow_run_logger(flow_run)
-
-        configuration = await self.job_configuration.from_template_and_values(
-            base_job_template=self.work_pool.base_job_template,
-            values=job_variables,
-            client=self._client,
-        )
-        configuration.prepare_for_flow_run(
-            flow_run=flow_run,
-            flow=api_flow,
-            work_pool=self.work_pool,
-            worker_name=self.name,
-            worker_id=self.backend_id,
-        )
-
-        bundle_result = create_bundle_for_flow_run(flow=flow, flow_run=flow_run)
-        bundle = bundle_result["bundle"]
-        zip_path = bundle_result["zip_path"]
-
-        try:
-            await aupload_bundle_to_storage(
-                bundle,
-                bundle_key,
-                upload_command,
-                zip_path=zip_path,
-                upload_step=self.work_pool.storage_configuration.bundle_upload_step,
-            )
-        finally:
-            # Clean up zip file after upload (success or failure)
-            if zip_path:
-                try:
-                    zip_path.unlink(missing_ok=True)
-                    # Also clean up the temp directory created by ZipBuilder
-                    if zip_path.parent.exists() and zip_path.parent.name.startswith(
-                        "prefect-zip-"
-                    ):
-                        import shutil
-
-                        shutil.rmtree(zip_path.parent, ignore_errors=True)
-                except Exception as cleanup_error:
-                    logger.debug("Failed to clean up zip file: %s", cleanup_error)
-
-        logger.debug("Successfully uploaded execution bundle")
-
-        try:
-            # Call the implementation-specific run method with the constructed configuration. This is where the
-            # rubber meets the road.
-            try:
-                await self._initiate_run(flow_run, configuration)
-            except NotImplementedError:
-                result = await self.run(flow_run, configuration)
-
-                if result.status_code != 0:
-                    info = get_infrastructure_exit_info(result.status_code)
-                    await self._propose_crashed_state(
-                        flow_run,
-                        (
-                            "Flow run infrastructure exited with non-zero status code"
-                            f" {result.status_code}. {info.explanation}"
-                        ),
-                    )
-                    if info.resolution:
-                        logger.info(info.resolution)
-        except Exception as exc:
-            # This flow run was being submitted and did not start successfully
-            logger.exception(
-                f"Failed to submit flow run '{flow_run.name}' to infrastructure."
-            )
-            message = f"Failed to submit flow run to infrastructure: {type(exc).__name__}: {exc}"
-            await self._propose_crashed_state(flow_run, message, client=self.client)
+        pass
 
     @classmethod
     def __dispatch_key__(cls) -> str | None:
-        if cls.__name__ == "BaseWorker":
-            return None  # The base class is abstract
-        return cls.type
+        pass
 
     async def setup(self) -> None:
         """Prepares the worker to run."""
-        self._logger.debug("Setting up worker...")
-        self._runs_task_group = anyio.create_task_group()
-        self._limiter = (
-            anyio.CapacityLimiter(self._limit) if self._limit is not None else None
-        )
-
-        if not PREFECT_TEST_MODE and not PREFECT_API_URL.value():
-            raise ValueError("`PREFECT_API_URL` must be set to start a Worker.")
-
-        self._client = get_client()
-
-        await self._exit_stack.enter_async_context(self._client)
-        await self._exit_stack.enter_async_context(self._runs_task_group)
-
-        await self.sync_with_backend()
-
-        # Initialize cancellation handling if enabled
-        if get_current_settings().worker.enable_cancellation and self._work_pool:
-            try:
-                self._cancelling_observer = await self._exit_stack.enter_async_context(
-                    FlowRunCancellingObserver(
-                        on_cancelling=lambda flow_run_id: (
-                            self._runs_task_group.start_soon(
-                                self._cancel_run, flow_run_id
-                            )
-                        ),
-                        polling_interval=get_current_settings().worker.cancellation_poll_seconds,
-                        event_filter=EventFilter(
-                            event=EventNameFilter(name=["prefect.flow-run.Cancelling"]),
-                            any_resource=EventAnyResourceFilter(
-                                id=[f"prefect.work-pool.{self._work_pool.id}"]
-                            ),
-                        ),
-                    )
-                )
-            except Exception as exc:
-                self._logger.warning(
-                    "Failed to setup cancellation handling: %s", exc, exc_info=True
-                )
-
-        self.is_setup = True
+        pass
 
     async def teardown(self, *exc_info: Any) -> None:
         """Cleans up resources after the worker is stopped."""
-        self._logger.debug("Tearing down worker...")
-        self.is_setup: bool = False
-        for scope in self._scheduled_task_scopes:
-            scope.cancel()
-
-        # Emit stopped event before closing client
-        if self._started_event:
-            try:
-                await self._emit_worker_stopped_event(self._started_event)
-            except Exception:
-                self._logger.exception("Failed to emit worker stopped event")
-
-        await self._exit_stack.__aexit__(*exc_info)
-        self._runs_task_group = None
-        self._client = None
+        pass
 
     def is_worker_still_polling(self, query_interval_seconds: float) -> bool:
         """
@@ -1140,168 +563,36 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         The instance property `self._last_polled_time`
         is currently set/updated in `get_and_submit_flow_runs()`
         """
-        threshold_seconds = query_interval_seconds * 30
-
-        seconds_since_last_poll = (
-            prefect.types._datetime.now("UTC") - self._last_polled_time
-        ).seconds
-
-        is_still_polling = seconds_since_last_poll <= threshold_seconds
-
-        if not is_still_polling:
-            self._logger.error(
-                f"Worker has not polled in the last {seconds_since_last_poll} seconds "
-                "and should be restarted"
-            )
-
-        return is_still_polling
+        pass
 
     async def get_and_submit_flow_runs(self) -> list["FlowRun"]:
-        runs_response = await self._get_scheduled_flow_runs()
-
-        self._last_polled_time = prefect.types._datetime.now("UTC")
-
-        return await self._submit_scheduled_flow_runs(flow_run_response=runs_response)
+        pass
 
     async def _update_local_work_pool_info(self) -> None:
-        if TYPE_CHECKING:
-            assert self._client is not None
-        try:
-            work_pool = await self._client.read_work_pool(
-                work_pool_name=self._work_pool_name
-            )
-
-        except ObjectNotFound:
-            if self._create_pool_if_not_found:
-                wp = WorkPoolCreate(
-                    name=self._work_pool_name,
-                    type=self.type,
-                )
-                if self._base_job_template is not None:
-                    wp.base_job_template = self._base_job_template
-
-                work_pool = await self._client.create_work_pool(work_pool=wp)
-                self._logger.info(f"Work pool {self._work_pool_name!r} created.")
-            else:
-                self._logger.warning(f"Work pool {self._work_pool_name!r} not found!")
-                if self._base_job_template is not None:
-                    self._logger.warning(
-                        "Ignoring supplied base job template because the work pool"
-                        " already exists"
-                    )
-                return
-
-        # if the remote config type changes (or if it's being loaded for the
-        # first time), check if it matches the local type and warn if not
-        if getattr(self._work_pool, "type", 0) != work_pool.type:
-            if work_pool.type != self.__class__.type:
-                self._logger.warning(
-                    "Worker type mismatch! This worker process expects type "
-                    f"{self.type!r} but received {work_pool.type!r}"
-                    " from the server. Unexpected behavior may occur."
-                )
-
-        # once the work pool is loaded, verify that it has a `base_job_template` and
-        # set it if not
-        if not work_pool.base_job_template:
-            job_template = self.__class__.get_default_base_job_template()
-            await self._set_work_pool_template(work_pool, job_template)
-            work_pool.base_job_template = job_template
-
-        self._work_pool = work_pool
+        pass
 
     async def _worker_metadata(self) -> Optional[WorkerMetadata]:
         """
         Returns metadata about installed Prefect collections for the worker.
         """
-        installed_integrations = load_prefect_collections().keys()
-
-        integration_versions = [
-            Integration(name=dist.metadata["Name"], version=dist.version)  # pyright: ignore[reportOptionalSubscript]
-            for dist in distributions()
-            # PyPI packages often use dashes, but Python package names use underscores
-            # because they must be valid identifiers.
-            if dist.metadata  # pyright: ignore[reportOptionalMemberAccess]
-            and (name := dist.metadata.get("Name"))
-            and (name.replace("-", "_") in installed_integrations)
-        ]
-
-        if integration_versions:
-            return WorkerMetadata(integrations=integration_versions)
-        return None
+        pass
 
     async def _send_worker_heartbeat(self) -> Optional[UUID]:
         """
         Sends a heartbeat to the API.
         """
-        if not self._client:
-            self._logger.warning("Client has not been initialized; skipping heartbeat.")
-            return None
-        if not self._work_pool:
-            self._logger.debug("Worker has no work pool; skipping heartbeat.")
-            return None
-
-        should_get_worker_id = self._should_get_worker_id()
-
-        params: dict[str, Any] = {
-            "work_pool_name": self._work_pool_name,
-            "worker_name": self.name,
-            "heartbeat_interval_seconds": self.heartbeat_interval_seconds,
-            "get_worker_id": should_get_worker_id,
-        }
-        if (
-            self._client.server_type == ServerType.CLOUD
-            and not self._worker_metadata_sent
-        ):
-            worker_metadata = await self._worker_metadata()
-            if worker_metadata:
-                params["worker_metadata"] = worker_metadata
-                self._worker_metadata_sent = True
-
-        worker_id = None
-        try:
-            worker_id = await self._client.send_worker_heartbeat(**params)
-        except httpx.HTTPStatusError as e:
-            if e.response.status_code == 422 and should_get_worker_id:
-                self._logger.warning(
-                    "Failed to retrieve worker ID from the Prefect API server."
-                )
-                params["get_worker_id"] = False
-                worker_id = await self._client.send_worker_heartbeat(**params)
-            else:
-                raise e
-
-        if should_get_worker_id and worker_id is None:
-            self._logger.warning(
-                "Failed to retrieve worker ID from the Prefect API server."
-            )
-
-        return worker_id
+        pass
 
     async def sync_with_backend(self) -> None:
         """
         Updates the worker's local information about it's current work pool and
         queues. Sends a worker heartbeat to the API.
         """
-        await self._update_local_work_pool_info()
-
-        remote_id = await self._send_worker_heartbeat()
-        if remote_id:
-            self.backend_id = remote_id
-            self._logger = get_worker_logger(self)
-
-        self._logger.debug(
-            "Worker synchronized with the Prefect API server. "
-            + (f"Remote ID: {self.backend_id}" if self.backend_id else "")
-        )
+        pass
 
     def _should_get_worker_id(self):
         """Determines if the worker should request an ID from the API server."""
-        return (
-            self._client
-            and self._client.server_type == ServerType.CLOUD
-            and self.backend_id is None
-        )
+        pass
 
     async def _get_scheduled_flow_runs(
         self,
@@ -1309,28 +600,7 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         """
         Retrieve scheduled flow runs from the work pool's queues.
         """
-        scheduled_before = prefect.types._datetime.now("UTC") + datetime.timedelta(
-            seconds=int(self._prefetch_seconds)
-        )
-        self._logger.debug(
-            f"Querying for flow runs scheduled before {scheduled_before}"
-        )
-        try:
-            scheduled_flow_runs = (
-                await self.client.get_scheduled_flow_runs_for_work_pool(
-                    work_pool_name=self._work_pool_name,
-                    scheduled_before=scheduled_before,
-                    work_queue_names=list(self._work_queues),
-                )
-            )
-            self._logger.debug(
-                f"Discovered {len(scheduled_flow_runs)} scheduled_flow_runs"
-            )
-            return scheduled_flow_runs
-        except ObjectNotFound:
-            # the pool doesn't exist; it will be created on the next
-            # heartbeat (or an appropriate warning will be logged)
-            return []
+        pass
 
     async def _submit_scheduled_flow_runs(
         self, flow_run_response: list["WorkerFlowRunResponse"]
@@ -1339,189 +609,20 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         Takes a list of WorkerFlowRunResponses and submits the referenced flow runs
         for execution by the worker.
         """
-        submittable_flow_runs = [entry.flow_run for entry in flow_run_response]
-
-        for flow_run in submittable_flow_runs:
-            if flow_run.id in self._submitting_flow_run_ids:
-                self._logger.debug(
-                    f"Skipping {flow_run.id} because it's already being submitted"
-                )
-                continue
-            try:
-                if self._limiter:
-                    self._limiter.acquire_on_behalf_of_nowait(flow_run.id)
-            except anyio.WouldBlock:
-                self._logger.debug(
-                    f"Flow run limit reached; {self.limiter.borrowed_tokens} flow runs"
-                    " in progress."
-                )
-                break
-            else:
-                run_logger = self.get_flow_run_logger(flow_run)
-                run_logger.info(
-                    f"Worker '{self.name}' submitting flow run '{flow_run.id}'"
-                )
-                if self.backend_id:
-                    try:
-                        worker_url = url_for(
-                            "worker",
-                            obj_id=self.backend_id,
-                            work_pool_name=self._work_pool_name,
-                        )
-
-                        run_logger.info(
-                            f"Running on worker id: {self.backend_id}. See worker logs here: {worker_url}"
-                        )
-                    except ValueError as ve:
-                        run_logger.warning(f"Failed to generate worker URL: {ve}")
-
-                self._submitting_flow_run_ids.add(flow_run.id)
-                if self._cancelling_observer is not None:
-                    self._cancelling_observer.add_in_flight_flow_run_id(flow_run.id)
-                if TYPE_CHECKING:
-                    assert self._runs_task_group is not None
-                self._runs_task_group.start_soon(
-                    self._submit_run,
-                    flow_run,
-                )
-
-        return list(
-            filter(
-                lambda run: run.id in self._submitting_flow_run_ids,
-                submittable_flow_runs,
-            )
-        )
+        pass
 
     async def _submit_run(self, flow_run: "FlowRun") -> None:
         """
         Submits a given flow run for execution by the worker.
         """
-        run_logger = self.get_flow_run_logger(flow_run)
-
-        if flow_run.deployment_id:
-            try:
-                await self.client.read_deployment(flow_run.deployment_id)
-            except ObjectNotFound:
-                self._logger.exception(
-                    f"Deployment {flow_run.deployment_id} no longer exists. "
-                    f"Flow run {flow_run.id} will not be submitted for"
-                    " execution"
-                )
-                self._submitting_flow_run_ids.remove(flow_run.id)
-                if self._cancelling_observer is not None:
-                    self._cancelling_observer.remove_in_flight_flow_run_id(flow_run.id)
-                await self._mark_flow_run_as_cancelled(
-                    flow_run,
-                    state_updates=dict(
-                        message=f"Deployment {flow_run.deployment_id} no longer exists, cancelled run."
-                    ),
-                )
-                return
-
-        ready_to_submit = await self._propose_pending_state(flow_run)
-        self._logger.debug(f"Ready to submit {flow_run.id}: {ready_to_submit}")
-        if ready_to_submit:
-            if TYPE_CHECKING:
-                assert self._runs_task_group is not None
-            readiness_result = await self._runs_task_group.start(
-                self._submit_run_and_capture_errors, flow_run
-            )
-
-            if readiness_result and not isinstance(readiness_result, Exception):
-                try:
-                    await self.client.update_flow_run(
-                        flow_run_id=flow_run.id,
-                        infrastructure_pid=str(readiness_result),
-                    )
-                except Exception:
-                    run_logger.exception(
-                        "An error occurred while setting the `infrastructure_pid` on "
-                        f"flow run {flow_run.id!r}. The flow run will "
-                        "not be cancellable."
-                    )
-
-                run_logger.info(
-                    f"Flow run '{flow_run.name}' submitted to infrastructure"
-                )
-
-            else:
-                # If the run is not ready to submit, release the concurrency slot
-                self._release_limit_slot(flow_run.id)
-        else:
-            self._release_limit_slot(flow_run.id)
-        self._submitting_flow_run_ids.remove(flow_run.id)
-        if self._cancelling_observer is not None:
-            self._cancelling_observer.remove_in_flight_flow_run_id(flow_run.id)
+        pass
 
     async def _submit_run_and_capture_errors(
         self,
         flow_run: "FlowRun",
         task_status: anyio.abc.TaskStatus[int | Exception] | None = None,
     ) -> BaseWorkerResult | Exception:
-        run_logger = self.get_flow_run_logger(flow_run)
-
-        try:
-            configuration = await self._get_configuration(flow_run)
-            submitted_event = self._emit_flow_run_submitted_event(configuration)
-            await self._give_worker_labels_to_flow_run(flow_run.id)
-
-            await self._propose_submitting_state(flow_run)
-
-            result = await self.run(
-                flow_run=flow_run,
-                task_status=task_status,
-                configuration=configuration,
-            )
-        except Exception as exc:
-            if task_status and not getattr(task_status, "_future").done():
-                # This flow run was being submitted and did not start successfully
-                run_logger.exception(
-                    f"Failed to submit flow run '{flow_run.name}' to infrastructure."
-                )
-                # Mark the task as started to prevent agent crash
-                task_status.started(exc)
-                message = f"Failed to submit flow run to infrastructure: {type(exc).__name__}: {exc}"
-                await self._propose_crashed_state(flow_run, message)
-            else:
-                run_logger.exception(
-                    f"Lost connection to flow run '{flow_run.name}' infrastructure."
-                    " The flow run's final state will be determined by the execution"
-                    " environment."
-                )
-            return exc
-        finally:
-            self._release_limit_slot(flow_run.id)
-
-        if task_status and not getattr(task_status, "_future").done():
-            run_logger.error(
-                f"Infrastructure returned without reporting flow run '{flow_run.id}' "
-                "as started or raising an error. This behavior is not expected and "
-                "generally indicates improper implementation of infrastructure. The "
-                "flow run will not be marked as failed, but an issue may have occurred."
-            )
-            # Mark the task as started to prevent agent crash
-            task_status.started(
-                RuntimeError(
-                    "Infrastructure returned without reporting flow run as started or raising an error."
-                )
-            )
-
-        if result.status_code != 0:
-            info = get_infrastructure_exit_info(result.status_code)
-            await self._propose_crashed_state(
-                flow_run,
-                (
-                    "Flow run infrastructure exited with non-zero status code"
-                    f" {result.status_code}. {info.explanation}"
-                ),
-            )
-            if info.resolution:
-                run_logger.info(info.resolution)
-
-        if submitted_event:
-            self._emit_flow_run_executed_event(result, configuration, submitted_event)
-
-        return result
+        pass
 
     def _release_limit_slot(self, flow_run_id: UUID) -> None:
         """
@@ -1530,194 +631,40 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         This method gracefully handles cases where the slot has already been released
         to prevent worker crashes from double-release scenarios.
         """
-        if self._limiter:
-            try:
-                self._limiter.release_on_behalf_of(flow_run_id)
-                self._logger.debug("Limit slot released for flow run '%s'", flow_run_id)
-            except RuntimeError:
-                # Slot was already released - this can happen in certain error paths
-                # where multiple cleanup attempts occur. Log it but don't crash.
-                self._logger.debug(
-                    "Limit slot for flow run '%s' was already released", flow_run_id
-                )
+        pass
 
     def get_status(self) -> dict[str, Any]:
         """
         Retrieves the status of the current worker including its name, current worker
         pool, the work pool queues it is polling, and its local settings.
         """
-        return {
-            "name": self.name,
-            "work_pool": (
-                self._work_pool.model_dump(mode="json")
-                if self._work_pool is not None
-                else None
-            ),
-            "settings": {
-                "prefetch_seconds": self._prefetch_seconds,
-            },
-        }
+        pass
 
     async def _get_configuration(
         self,
         flow_run: "FlowRun",
         deployment: Optional["DeploymentResponse"] = None,
     ) -> C:
-        if not deployment and flow_run.deployment_id:
-            deployment = await self.client.read_deployment(flow_run.deployment_id)
-
-        flow = await self.client.read_flow(flow_run.flow_id)
-
-        deployment_vars = getattr(deployment, "job_variables", {}) or {}
-        flow_run_vars = flow_run.job_variables or {}
-        job_variables = {**deployment_vars}
-
-        # merge environment variables carefully, otherwise full override
-        if isinstance(job_variables.get("env"), dict):
-            job_variables["env"].update(flow_run_vars.pop("env", {}))
-        job_variables.update(flow_run_vars)
-
-        configuration = await self.job_configuration.from_template_and_values(
-            base_job_template=self.work_pool.base_job_template,
-            values=job_variables,
-            client=self.client,
-        )
-        try:
-            configuration.prepare_for_flow_run(
-                flow_run=flow_run,
-                deployment=deployment,
-                flow=flow,
-                work_pool=self.work_pool,
-                worker_name=self.name,
-                worker_id=self.backend_id,
-            )
-        except TypeError:
-            warnings.warn(
-                "This worker is missing the `work_pool`, `worker_name`, or `worker_id` arguments "
-                "in its JobConfiguration.prepare_for_flow_run method. Please update "
-                "the worker's JobConfiguration class to accept these arguments to "
-                "avoid this warning.",
-                category=PrefectDeprecationWarning,
-            )
-            # Handle older subclasses that don't accept work_pool, worker_name, and worker_id
-            configuration.prepare_for_flow_run(
-                flow_run=flow_run, deployment=deployment, flow=flow
-            )
-        return configuration
+        pass
 
     async def _propose_pending_state(self, flow_run: "FlowRun") -> bool:
-        run_logger = self.get_flow_run_logger(flow_run)
-        state = flow_run.state
-        try:
-            state = await propose_state(self.client, Pending(), flow_run_id=flow_run.id)
-        except Abort as exc:
-            run_logger.info(
-                (
-                    f"Aborted submission of flow run '{flow_run.id}'. "
-                    f"Server sent an abort signal: {exc}"
-                ),
-            )
-
-            return False
-        except Exception:
-            run_logger.exception(
-                f"Failed to update state of flow run '{flow_run.id}'",
-            )
-            return False
-
-        if not state.is_pending():
-            run_logger.info(
-                (
-                    f"Aborted submission of flow run '{flow_run.id}': "
-                    f"Server returned a non-pending state {state.type.value!r}"
-                ),
-            )
-            return False
-
-        return True
+        pass
 
     async def _propose_failed_state(self, flow_run: "FlowRun", exc: Exception) -> None:
-        run_logger = self.get_flow_run_logger(flow_run)
-        try:
-            await propose_state(
-                self.client,
-                await exception_to_failed_state(message="Submission failed.", exc=exc),
-                flow_run_id=flow_run.id,
-            )
-        except Abort:
-            # We've already failed, no need to note the abort but we don't want it to
-            # raise in the agent process
-            pass
-        except Exception:
-            run_logger.error(
-                f"Failed to update state of flow run '{flow_run.id}'",
-                exc_info=True,
-            )
+        pass
 
     async def _propose_submitting_state(self, flow_run: "FlowRun") -> None:
-        run_logger = self.get_flow_run_logger(flow_run)
-        try:
-            await propose_state(
-                self.client,
-                Submitting(),
-                flow_run_id=flow_run.id,
-            )
-        except Abort:
-            pass
-        except Exception:
-            run_logger.debug(
-                f"Failed to update flow run '{flow_run.id}' to Submitting state",
-                exc_info=True,
-            )
+        pass
 
     async def _propose_crashed_state(
         self, flow_run: "FlowRun", message: str, client: PrefectClient | None = None
     ) -> None:
-        run_logger = self.get_flow_run_logger(flow_run)
-        try:
-            state = await propose_state(
-                client or self.client,
-                Crashed(message=message),
-                flow_run_id=flow_run.id,
-            )
-        except Abort:
-            # Flow run already marked as failed
-            pass
-        except ObjectNotFound:
-            # Flow run was deleted - log it but don't crash the worker
-            run_logger.debug(
-                f"Flow run '{flow_run.id}' was deleted before state could be updated"
-            )
-        except Exception:
-            run_logger.exception(f"Failed to update state of flow run '{flow_run.id}'")
-        else:
-            if state.is_crashed():
-                run_logger.info(
-                    f"Reported flow run '{flow_run.id}' as crashed: {message}"
-                )
+        pass
 
     async def _mark_flow_run_as_cancelled(
         self, flow_run: "FlowRun", state_updates: dict[str, Any] | None = None
     ) -> None:
-        state_updates = state_updates or {}
-        state_updates.setdefault("name", "Cancelled")
-
-        if flow_run.state:
-            state_updates.setdefault("type", StateType.CANCELLED)
-            state = flow_run.state.model_copy(update=state_updates)
-        else:
-            # Unexpectedly when flow run does not have a state, create a new one
-            # does not need to explicitly set the type
-            state = Cancelled(**state_updates)
-
-        try:
-            await self.client.set_flow_run_state(flow_run.id, state, force=True)
-        except ObjectNotFound:
-            # Flow run was deleted - log it but don't crash the worker
-            run_logger = self.get_flow_run_logger(flow_run)
-            run_logger.debug(
-                f"Flow run '{flow_run.id}' was deleted before it could be marked as cancelled"
-            )
+        pass
 
     async def _cancel_run(self, flow_run_id: UUID) -> None:
         """
@@ -1725,73 +672,7 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
 
         Only cancels flow runs that were pending (not yet started).
         """
-        try:
-            flow_run = await self.client.read_flow_run(flow_run_id)
-        except ObjectNotFound:
-            self._logger.debug(
-                f"Flow run {flow_run_id} not found, skipping cancellation"
-            )
-            return
-
-        run_logger = self.get_flow_run_logger(flow_run)
-
-        # Only cancel if the flow run was pending (never started)
-        if flow_run.start_time is not None:
-            return
-
-        # No infrastructure to kill if no pid
-        if not flow_run.infrastructure_pid:
-            await self._mark_flow_run_as_cancelled(
-                flow_run,
-                state_updates={
-                    "message": "Flow run cancelled by worker (no infrastructure found)."
-                },
-            )
-            return
-
-        # Get configuration and kill infrastructure
-        try:
-            configuration = await self._get_configuration(flow_run)
-        except ObjectNotFound:
-            run_logger.warning(
-                "Cannot kill infrastructure: deployment not found. "
-                "Infrastructure may still be running."
-            )
-            await self._mark_flow_run_as_cancelled(
-                flow_run,
-                state_updates={
-                    "message": "Flow run cancelled (deployment not found, infrastructure may still be running)."
-                },
-            )
-            return
-
-        try:
-            await self.kill_infrastructure(
-                infrastructure_pid=flow_run.infrastructure_pid,
-                configuration=configuration,
-                grace_seconds=30,
-            )
-        except NotImplementedError:
-            run_logger.warning(
-                "Worker does not support killing infrastructure. "
-                "Infrastructure may still be running."
-            )
-            return
-        except InfrastructureNotFound:
-            run_logger.debug("Attempted to kill infrastructure that was not found")
-            pass
-        except InfrastructureNotAvailable as exc:
-            run_logger.warning(f"Cannot kill infrastructure: {exc}")
-            return
-        except Exception:
-            run_logger.exception("Error killing infrastructure")
-            return
-
-        await self._mark_flow_run_as_cancelled(
-            flow_run,
-            state_updates={"message": "Flow run cancelled by worker while pending."},
-        )
-        run_logger.info(f"Cancelled pending flow run '{flow_run.id}'")
+        pass
 
     async def kill_infrastructure(
         self,
@@ -1823,13 +704,7 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         self, work_pool: "WorkPool", job_template: dict[str, Any]
     ):
         """Updates the `base_job_template` for the worker's work pool server side."""
-
-        await self.client.update_work_pool(
-            work_pool_name=work_pool.name,
-            work_pool=WorkPoolUpdate(
-                base_job_template=job_template,
-            ),
-        )
+        pass
 
     async def _schedule_task(
         self, __in_seconds: int, fn: Callable[..., Any], *args: Any, **kwargs: Any
@@ -1841,110 +716,37 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
 
         The function may be async or sync. Async functions will be awaited.
         """
-        if not self._runs_task_group:
-            raise RuntimeError(
-                "Worker has not been correctly initialized. Please use the worker class as an async context manager."
-            )
-
-        async def wrapper(task_status: anyio.abc.TaskStatus[Any]):
-            # If we are shutting down, do not sleep; otherwise sleep until the scheduled
-            # time or shutdown
-            if self.is_setup:
-                with anyio.CancelScope() as scope:
-                    self._scheduled_task_scopes.add(scope)
-                    task_status.started()
-                    await anyio.sleep(__in_seconds)
-
-                self._scheduled_task_scopes.remove(scope)
-            else:
-                task_status.started()
-
-            result = fn(*args, **kwargs)
-            if asyncio.iscoroutine(result):
-                await result
-
-        await self._runs_task_group.start(wrapper)
+        pass
 
     async def _give_worker_labels_to_flow_run(self, flow_run_id: UUID):
         """
         Give this worker's identifying labels to the specified flow run.
         """
-        if self._client:
-            labels: KeyValueLabels = {
-                "prefect.worker.name": self.name,
-                "prefect.worker.type": self.type,
-            }
-
-            if self._work_pool:
-                labels.update(
-                    {
-                        "prefect.work-pool.name": self._work_pool.name,
-                        "prefect.work-pool.id": str(self._work_pool.id),
-                    }
-                )
-
-            await self._client.update_flow_run_labels(flow_run_id, labels)
+        pass
 
     async def __aenter__(self) -> Self:
-        self._logger.debug("Entering worker context...")
-        await self.setup()
-
-        return self
+        pass
 
     async def __aexit__(self, *exc_info: Any) -> None:
-        try:
-            self._logger.debug("Exiting worker context...")
-            await self.teardown(*exc_info)
-        except (ExceptionGroup, BaseExceptionGroup) as exc:
-            # For less verbose tracebacks
-            exceptions = exc.exceptions
-            if len(exceptions) == 1:
-                raise exceptions[0] from None
-            else:
-                raise
+        pass
 
     def __repr__(self) -> str:
-        return f"Worker(pool={self._work_pool_name!r}, name={self.name!r})"
+        pass
 
     def _event_resource(self):
-        return {
-            "prefect.resource.id": f"prefect.worker.{self.type}.{self.get_name_slug()}",
-            "prefect.resource.name": self.name,
-            "prefect.version": prefect.__version__,
-            "prefect.worker-type": self.type,
-        }
+        pass
 
     def _event_related_resources(
         self,
         configuration: BaseJobConfiguration | None = None,
         include_self: bool = False,
     ) -> list[RelatedResource]:
-        related: list[RelatedResource] = []
-        if configuration:
-            related += getattr(configuration, "_related_resources")()
-
-        if self._work_pool:
-            related.append(
-                object_as_related_resource(
-                    kind="work-pool", role="work-pool", object=self._work_pool
-                )
-            )
-
-        if include_self:
-            worker_resource = self._event_resource()
-            worker_resource["prefect.resource.role"] = "worker"
-            related.append(RelatedResource.model_validate(worker_resource))
-
-        return related
+        pass
 
     def _emit_flow_run_submitted_event(
         self, configuration: BaseJobConfiguration
     ) -> Event | None:
-        return emit_event(
-            event="prefect.worker.submitted-flow-run",
-            resource=self._event_resource(),
-            related=self._event_related_resources(configuration=configuration),
-        )
+        pass
 
     def _emit_flow_run_executed_event(
         self,
@@ -1952,31 +754,10 @@ class BaseWorker(abc.ABC, Generic[C, V, R]):
         configuration: BaseJobConfiguration,
         submitted_event: Event | None = None,
     ):
-        related = self._event_related_resources(configuration=configuration)
-
-        for resource in related:
-            if resource.role == "flow-run":
-                resource["prefect.infrastructure.identifier"] = str(result.identifier)
-                resource["prefect.infrastructure.status-code"] = str(result.status_code)
-
-        emit_event(
-            event="prefect.worker.executed-flow-run",
-            resource=self._event_resource(),
-            related=related,
-            follows=submitted_event,
-        )
+        pass
 
     async def _emit_worker_started_event(self) -> Event | None:
-        return emit_event(
-            "prefect.worker.started",
-            resource=self._event_resource(),
-            related=self._event_related_resources(),
-        )
+        pass
 
     async def _emit_worker_stopped_event(self, started_event: Event):
-        emit_event(
-            "prefect.worker.stopped",
-            resource=self._event_resource(),
-            related=self._event_related_resources(),
-            follows=started_event,
-        )
+        pass

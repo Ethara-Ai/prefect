@@ -19,24 +19,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.add_column(
-            sa.Column(
-                "last_polled",
-                prefect.server.utilities.database.Timestamp(timezone=True),
-                nullable=True,
-            )
-        )
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_column("last_polled")
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

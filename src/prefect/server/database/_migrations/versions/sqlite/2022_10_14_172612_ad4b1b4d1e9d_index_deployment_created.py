@@ -16,10 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.create_index("ix_deployment__created", ["created"], unique=False)
+    pass
 
 
 def downgrade():
-    with op.batch_alter_table("deployment", schema=None) as batch_op:
-        batch_op.drop_index("ix_deployment__created")
+    pass

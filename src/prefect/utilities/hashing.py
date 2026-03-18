@@ -23,12 +23,7 @@ def stable_hash(*args: Union[str, bytes], hash_algo: Callable[..., Any] = _md5) 
     Returns:
         A hex hash.
     """
-    h = hash_algo()
-    for a in args:
-        if isinstance(a, str):
-            a = a.encode()
-        h.update(a)
-    return h.hexdigest()
+    pass
 
 
 def file_hash(path: str, hash_algo: Callable[..., Any] = _md5) -> str:
@@ -41,8 +36,7 @@ def file_hash(path: str, hash_algo: Callable[..., Any] = _md5) -> str:
     Returns:
         str: a hash of the file contents
     """
-    contents = Path(path).read_bytes()
-    return stable_hash(contents, hash_algo=hash_algo)
+    pass
 
 
 def hash_objects(
@@ -66,26 +60,4 @@ def hash_objects(
     Raises:
         HashError: If objects cannot be hashed and raise_on_failure is True
     """
-    json_error = None
-    pickle_error = None
-
-    try:
-        serializer = JSONSerializer(dumps_kwargs={"sort_keys": True})
-        return stable_hash(serializer.dumps((args, kwargs)), hash_algo=hash_algo)
-    except Exception as e:
-        json_error = str(e)
-
-    try:
-        return stable_hash(cloudpickle.dumps((args, kwargs)), hash_algo=hash_algo)  # type: ignore[reportUnknownMemberType]
-    except Exception as e:
-        pickle_error = str(e)
-
-    if raise_on_failure:
-        msg = (
-            "Unable to create hash - objects could not be serialized.\n"
-            f"  JSON error: {json_error}\n"
-            f"  Pickle error: {pickle_error}"
-        )
-        raise HashError(msg)
-
-    return None
+    pass

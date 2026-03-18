@@ -14,7 +14,7 @@ class AssertionRetryAttempt:
         self.exception: Exception | None = None
 
     def __enter__(self) -> Self:
-        return self
+        pass
 
     def __exit__(
         self,
@@ -22,9 +22,7 @@ class AssertionRetryAttempt:
         exc_val: BaseException | None,
         exc_tb: Any,
     ) -> bool:
-        if exc_val is not None:
-            self.exception = exc_val  # type: ignore
-        return exc_type is AssertionError
+        pass
 
 
 async def retry_asserts(
@@ -56,14 +54,4 @@ async def retry_asserts(
                     assert deployment.status == DeploymentStatus.READY
         ```
     """
-    for attempt_number in range(1, max_attempts + 1):
-        attempt = AssertionRetryAttempt(attempt_number)
-        yield attempt
-
-        if attempt.exception is None:
-            return  # Success, exit early
-
-        if attempt_number == max_attempts:
-            raise attempt.exception
-
-        await asyncio.sleep(delay)
+    pass

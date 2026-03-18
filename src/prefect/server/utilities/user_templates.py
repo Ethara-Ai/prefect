@@ -19,21 +19,12 @@ MAX_NESTED_LOOP_DEPTH = 2
 
 
 def _check_template_range(*args: int) -> range:
-    rng = range(*args)
-
-    if len(rng) > MAX_TEMPLATE_RANGE:
-        raise OverflowError(
-            "Range too big. The sandbox blocks ranges larger than"
-            f" {MAX_TEMPLATE_RANGE=}."
-        )
-    return rng
+    pass
 
 
 class UserTemplateEnvironment(ImmutableSandboxedEnvironment):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        # Override the range function to limit its size
-        self.globals["range"] = _check_template_range  # type: ignore
+        pass
 
 
 _template_environment = UserTemplateEnvironment(
@@ -79,82 +70,32 @@ class TemplateRenderError(Exception):
 
 def register_user_template_filters(filters: dict[str, Any]) -> None:
     """Register additional filters that will be available to user templates"""
-    _template_environment.filters.update(filters)
+    pass
 
 
 def validate_user_template(template: str) -> None:
-    root_node = _template_environment.parse(template)
-    _validate_loop_constraints(root_node)
+    pass
 
 
 def _validate_loop_constraints(root_node: nodes.Template):
-    for_nodes = [node for node in root_node.find_all(nodes.For)]
-
-    if not for_nodes:
-        return
-
-    if len(for_nodes) > MAX_LOOP_COUNT:
-        raise TemplateSecurityError(
-            f"Contains {len(for_nodes)} for loops. Templates can contain no "
-            f"more than {MAX_LOOP_COUNT} for loops."
-        )
-
-    max_nested_depth = max(_nested_loop_depth(for_node) for for_node in for_nodes)
-    if max_nested_depth > MAX_NESTED_LOOP_DEPTH:
-        raise TemplateSecurityError(
-            f"Contains nested for loops at a depth of {max_nested_depth}. "
-            "Templates can nest for loops no more than "
-            f"{MAX_NESTED_LOOP_DEPTH} loops deep."
-        )
+    pass
 
 
 def _nested_loop_depth(node: nodes.Node, depth: int = 0) -> int:
-    children = [child for child in node.iter_child_nodes()]
-
-    if isinstance(node, nodes.For):
-        depth += 1
-
-    if not children:
-        return depth
-
-    return max(_nested_loop_depth(child, depth) for child in children)
+    pass
 
 
 def matching_types_in_templates(templates: list[str], types: set[str]) -> list[str]:
-    found: set[str] = set()
-
-    for template in templates:
-        root_node = _template_environment.parse(template)
-        for node in root_node.find_all(nodes.Name):
-            if node.ctx == "load" and node.name in types:
-                found.add(node.name)
-
-    return list(found)
+    pass
 
 
 def maybe_template(possible: str) -> bool:
-    return "{{" in possible or "{%" in possible
+    pass
 
 
 async def render_user_template(template: str, context: dict[str, Any]) -> str:
-    if not maybe_template(template):
-        return template
-
-    try:
-        loaded = _template_environment.from_string(template)
-        return await loaded.render_async(context)
-    except Exception as e:
-        logger.warning("Unhandled exception rendering template", exc_info=True)
-        raise TemplateRenderError(e, template) from e
+    pass
 
 
 def render_user_template_sync(template: str, context: dict[str, Any]) -> str:
-    if not maybe_template(template):
-        return template
-
-    try:
-        loaded = _sync_template_environment.from_string(template)
-        return loaded.render(context)
-    except Exception as e:
-        logger.warning("Unhandled exception rendering template", exc_info=True)
-        raise TemplateRenderError(e, template) from e
+    pass

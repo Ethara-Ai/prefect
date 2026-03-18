@@ -18,13 +18,7 @@ def method_paths_from_routes(routes: Sequence[BaseRoute]) -> set[str]:
 
     For example, "GET /logs/"
     """
-    method_paths: set[str] = set()
-    for route in routes:
-        if isinstance(route, (APIRoute, StarletteRoute)):
-            for method in route.methods or ():
-                method_paths.add(f"{method} {route.path}")
-
-    return method_paths
+    pass
 
 
 class PrefectAPIRoute(APIRoute):
@@ -40,20 +34,7 @@ class PrefectAPIRoute(APIRoute):
     """
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
-        default_handler = super().get_route_handler()
-
-        async def handle_response_scoped_depends(request: Request) -> Response:
-            # Create a new stack scoped to exit before the response is returned
-            response = None
-            async with AsyncExitStack() as stack:
-                request.state.response_scoped_stack = stack
-                response = await default_handler(request)
-
-            if TYPE_CHECKING:
-                assert response is not None
-            return response
-
-        return handle_response_scoped_depends
+        pass
 
 
 class PrefectRouter(APIRouter):
@@ -62,8 +43,7 @@ class PrefectRouter(APIRouter):
     """
 
     def __init__(self, **kwargs: Any) -> None:
-        kwargs.setdefault("route_class", PrefectAPIRoute)
-        super().__init__(**kwargs)
+        pass
 
     def add_api_route(
         self, path: str, endpoint: Callable[..., Any], **kwargs: Any
@@ -77,11 +57,4 @@ class PrefectRouter(APIRouter):
         For routes that return No-Content status codes, explicitly set
         a `response_class` to ensure nothing is returned in the response body.
         """
-        if kwargs.get("status_code") == status.HTTP_204_NO_CONTENT:
-            # any routes that return No-Content status codes must
-            # explicitly set a response_class that will handle status codes
-            # and not return anything in the body
-            kwargs["response_class"] = Response
-        if kwargs.get("response_model") is None:
-            kwargs["response_model"] = get_type_hints(endpoint).get("return")
-        return super().add_api_route(path, endpoint, **kwargs)
+        pass

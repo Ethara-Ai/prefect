@@ -104,17 +104,7 @@ def import_string_class_method(new_location: str) -> Callable[..., Any]:
     Raises:
         PrefectImportError: If the method is not found in the class.
     """
-    from pydantic._internal._validators import import_string
-
-    class_name, method_name = new_location.rsplit(".", 1)
-
-    cls = import_string(class_name)
-    method = getattr(cls, method_name, None)
-
-    if method is not None and callable(method):
-        return method
-
-    raise PrefectImportError(f"Unable to import {new_location!r}")
+    pass
 
 
 def getattr_migration(module_name: str) -> Callable[[str], Any]:
@@ -124,43 +114,4 @@ def getattr_migration(module_name: str) -> Callable[[str], Any]:
     Args:
         module_name (str): The name of the module to handle imports for.
     """
-
-    def wrapper(name: str) -> object:
-        """
-        Raise a PrefectImportError if the object is not found, moved, or removed.
-        """
-
-        if name == "__path__":
-            raise AttributeError(f"{module_name!r} object has no attribute {name!r}")
-        import warnings
-
-        from pydantic._internal._validators import import_string
-
-        import_path = f"{module_name}:{name}"
-
-        # Check if the attribute name corresponds to a moved or removed class or module
-        if import_path in MOVED_IN_V3.keys():
-            new_location = MOVED_IN_V3[import_path]
-            warnings.warn(
-                f"{import_path!r} has been moved to {new_location!r}. Importing from {new_location!r} instead. This warning will raise an error in a future release.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            try:
-                return import_string(new_location)
-            except PydanticCustomError:
-                return import_string_class_method(new_location)
-
-        if import_path in REMOVED_IN_V3.keys():
-            error_message = REMOVED_IN_V3[import_path]
-            raise PrefectImportError(
-                f"`{import_path}` has been removed. {error_message}"
-            )
-
-        globals: dict[str, Any] = sys.modules[module_name].__dict__
-        if name in globals:
-            return globals[name]
-
-        raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
-
-    return wrapper
+    pass

@@ -19,16 +19,4 @@ __all__ = ["initialize_project", "deploy", "arun_deployment", "run_deployment"]
 
 
 def __getattr__(attr_name: str) -> object:
-    dynamic_attr = _public_api.get(attr_name)
-    if dynamic_attr is None:
-        return getattr_migration(__name__)(attr_name)
-
-    package, module_name = dynamic_attr
-
-    from importlib import import_module
-
-    if module_name == "__module__":
-        return import_module(f".{attr_name}", package=package)
-    else:
-        module = import_module(module_name, package=package)
-        return getattr(module, attr_name)
+    pass

@@ -96,97 +96,10 @@ class DeploymentClient(BaseClient):
         Returns:
             the ID of the deployment in the backend
         """
-
-        from prefect.client.schemas.actions import DeploymentCreate
-
-        deployment_create = DeploymentCreate(
-            flow_id=flow_id,
-            name=name,
-            version=version,
-            version_info=version_info,
-            parameters=dict(parameters or {}),
-            tags=list(tags or []),
-            work_queue_name=work_queue_name,
-            description=description,
-            storage_document_id=storage_document_id,
-            path=path,
-            entrypoint=entrypoint,
-            infrastructure_document_id=infrastructure_document_id,
-            job_variables=dict(job_variables or {}),
-            parameter_openapi_schema=parameter_openapi_schema or {},
-            paused=paused,
-            schedules=schedules or [],
-            concurrency_limit=concurrency_limit,
-            concurrency_options=concurrency_options,
-            pull_steps=pull_steps,
-            enforce_parameter_schema=enforce_parameter_schema,
-            branch=branch,
-            base=base,
-            root=root,
-        )
-
-        if work_pool_name is not None:
-            deployment_create.work_pool_name = work_pool_name
-
-        # Exclude newer fields that are not set to avoid compatibility issues
-        exclude = {
-            field
-            for field in [
-                "work_pool_name",
-                "work_queue_name",
-            ]
-            if field not in deployment_create.model_fields_set
-        }
-
-        exclude_if_none = [
-            "paused",
-            "pull_steps",
-            "enforce_parameter_schema",
-            "version_info",
-            "branch",
-            "base",
-            "root",
-        ]
-
-        for field in exclude_if_none:
-            if getattr(deployment_create, field) is None:
-                exclude.add(field)
-
-        payload = deployment_create.model_dump(mode="json", exclude=exclude)
-        if deployment_create.version_info:
-            payload["version_info"] = deployment_create.version_info.model_dump(
-                mode="json"
-            )
-        if deployment_create.concurrency_options:
-            payload["concurrency_options"] = (
-                deployment_create.concurrency_options.model_dump(
-                    mode="json", exclude_unset=True
-                )
-            )
-
-        try:
-            response = self.request("POST", "/deployments/", json=payload)
-        except HTTPStatusError as e:
-            if e.response.status_code == 403 and "maximum number" in str(e):
-                raise ObjectLimitReached(http_exc=e) from e
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-
-        deployment_id = response.json().get("id")
-        if not deployment_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        return UUID(deployment_id)
+        pass
 
     def _set_deployment_paused_state(self, deployment_id: UUID, paused: bool) -> None:
-        self.request(
-            "PATCH",
-            "/deployments/{id}",
-            path_params={"id": deployment_id},
-            json={"paused": paused},
-        )
+        pass
 
     @deprecated_callable(
         start_date="Jun 2025",
@@ -202,7 +115,7 @@ class DeploymentClient(BaseClient):
             deployment_id: the deployment ID to update
             paused: whether the deployment should be paused
         """
-        self._set_deployment_paused_state(deployment_id, paused)
+        pass
 
     def pause_deployment(self, deployment_id: Union[UUID, str]) -> None:
         """
@@ -215,19 +128,7 @@ class DeploymentClient(BaseClient):
             ObjectNotFound: If request returns 404
             RequestError: If request fails
         """
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            self._set_deployment_paused_state(deployment_id, paused=True)
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def resume_deployment(self, deployment_id: Union[UUID, str]) -> None:
         """
@@ -240,63 +141,20 @@ class DeploymentClient(BaseClient):
             ObjectNotFound: If request returns 404
             RequestError: If request fails
         """
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            self._set_deployment_paused_state(deployment_id, paused=False)
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def update_deployment(
         self,
         deployment_id: UUID,
         deployment: "DeploymentUpdate",
     ) -> None:
-        exclude_if_none = [
-            "version_info",
-        ]
-
-        exclude = {"name", "flow_name", "triggers"}
-        for field in exclude_if_none:
-            if getattr(deployment, field) is None:
-                exclude.add(field)
-
-        payload = deployment.model_dump(
-            mode="json",
-            exclude_unset=True,
-            exclude=exclude,
-        )
-        if deployment.version_info:
-            payload["version_info"] = deployment.version_info.model_dump(mode="json")
-
-        self.request(
-            "PATCH",
-            "/deployments/{id}",
-            path_params={"id": deployment_id},
-            json=payload,
-        )
+        pass
 
     def _create_deployment_from_schema(self, schema: "DeploymentCreate") -> UUID:
         """
         Create a deployment from a prepared `DeploymentCreate` schema.
         """
-        # TODO: We are likely to remove this method once we have considered the
-        #       packaging interface for deployments further.
-        response = self.request(
-            "POST", "/deployments/", json=schema.model_dump(mode="json")
-        )
-        deployment_id = response.json().get("id")
-        if not deployment_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        return UUID(deployment_id)
+        pass
 
     def read_deployment(
         self,
@@ -311,27 +169,7 @@ class DeploymentClient(BaseClient):
         Returns:
             a Deployment model representation of the deployment
         """
-
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            response = self.request(
-                "GET",
-                "/deployments/{id}",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return DeploymentResponse.model_validate(response.json())
+        pass
 
     def read_deployment_by_name(
         self,
@@ -350,29 +188,7 @@ class DeploymentClient(BaseClient):
         Returns:
             a Deployment model representation of the deployment
         """
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        try:
-            flow_name, deployment_name = name.split("/")
-            response = self.request(
-                "GET",
-                "/deployments/name/{flow_name}/{deployment_name}",
-                path_params={
-                    "flow_name": flow_name,
-                    "deployment_name": deployment_name,
-                },
-            )
-        except (HTTPStatusError, ValueError) as e:
-            if isinstance(e, HTTPStatusError) and e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            elif isinstance(e, ValueError):
-                raise ValueError(
-                    f"Invalid deployment name format: {name}. Expected format: <FLOW_NAME>/<DEPLOYMENT_NAME>"
-                ) from e
-            else:
-                raise
-
-        return DeploymentResponse.model_validate(response.json())
+        pass
 
     def read_deployments(
         self,
@@ -406,34 +222,7 @@ class DeploymentClient(BaseClient):
             a list of Deployment model representations
                 of the deployments
         """
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "limit": limit,
-            "offset": offset,
-            "sort": sort,
-        }
-
-        response = self.request("POST", "/deployments/filter", json=body)
-        return DeploymentResponse.model_validate_list(response.json())
+        pass
 
     def delete_deployment(
         self,
@@ -448,17 +237,7 @@ class DeploymentClient(BaseClient):
             ObjectNotFound: If request returns 404
             RequestError: If requests fails
         """
-        try:
-            self.request(
-                "DELETE",
-                "/deployments/{id}",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def create_deployment_schedules(
         self,
@@ -491,35 +270,7 @@ class DeploymentClient(BaseClient):
         Returns:
             the list of schedules created in the backend
         """
-        from prefect.client.schemas.actions import DeploymentScheduleCreate
-        from prefect.client.schemas.objects import DeploymentSchedule
-
-        deployment_schedule_create: list[DeploymentScheduleCreate]
-        if schedules and isinstance(schedules[0], tuple):
-            tuple_schedules: list[tuple[SCHEDULE_TYPES, bool]] = schedules  # type: ignore[assignment]
-            deployment_schedule_create = [
-                DeploymentScheduleCreate(
-                    schedule=sched[0],
-                    active=sched[1],
-                    max_scheduled_runs=max_scheduled_runs,
-                    parameters=parameters or {},
-                    slug=slug,
-                )
-                for sched in tuple_schedules
-            ]
-        else:
-            deployment_schedule_create = schedules  # type: ignore[assignment]
-
-        json = [
-            schedule.model_dump(mode="json") for schedule in deployment_schedule_create
-        ]
-        response = self.request(
-            "POST",
-            "/deployments/{id}/schedules",
-            path_params={"id": deployment_id},
-            json=json,
-        )
-        return DeploymentSchedule.model_validate_list(response.json())
+        pass
 
     def read_deployment_schedules(
         self,
@@ -534,20 +285,7 @@ class DeploymentClient(BaseClient):
         Returns:
             a list of DeploymentSchedule model representations of the deployment schedules
         """
-        from prefect.client.schemas.objects import DeploymentSchedule
-
-        try:
-            response = self.request(
-                "GET",
-                "/deployments/{id}/schedules",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return DeploymentSchedule.model_validate_list(response.json())
+        pass
 
     def update_deployment_schedule(
         self,
@@ -571,35 +309,7 @@ class DeploymentClient(BaseClient):
             parameters: Parameter overrides for the schedule.
             slug: A unique identifier for the schedule.
         """
-        from prefect.client.schemas.actions import DeploymentScheduleUpdate
-
-        kwargs: dict[str, Any] = {}
-        if active is not None:
-            kwargs["active"] = active
-        if schedule is not None:
-            kwargs["schedule"] = schedule
-        if max_scheduled_runs is not None:
-            kwargs["max_scheduled_runs"] = max_scheduled_runs
-        if parameters is not None:
-            kwargs["parameters"] = parameters
-        if slug is not None:
-            kwargs["slug"] = slug
-
-        deployment_schedule_update = DeploymentScheduleUpdate(**kwargs)
-        json = deployment_schedule_update.model_dump(mode="json", exclude_unset=True)
-
-        try:
-            self.request(
-                "PATCH",
-                "/deployments/{id}/schedules/{schedule_id}",
-                path_params={"id": deployment_id, "schedule_id": schedule_id},
-                json=json,
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def delete_deployment_schedule(
         self,
@@ -616,17 +326,7 @@ class DeploymentClient(BaseClient):
         Raises:
             RequestError: if the schedules were not deleted for any reason
         """
-        try:
-            self.request(
-                "DELETE",
-                "/deployments/{id}/schedules/{schedule_id}",
-                path_params={"id": deployment_id, "schedule_id": schedule_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     def get_scheduled_flow_runs_for_deployments(
         self,
@@ -634,21 +334,7 @@ class DeploymentClient(BaseClient):
         scheduled_before: "datetime.datetime | None" = None,
         limit: int | None = None,
     ) -> list["FlowRunResponse"]:
-        from prefect.client.schemas.responses import FlowRunResponse
-
-        body: dict[str, Any] = dict(deployment_ids=[str(id) for id in deployment_ids])
-        if scheduled_before:
-            body["scheduled_before"] = str(scheduled_before)
-        if limit:
-            body["limit"] = limit
-
-        response = self.request(
-            "POST",
-            "/deployments/get_scheduled_flow_runs",
-            json=body,
-        )
-
-        return FlowRunResponse.model_validate_list(response.json())
+        pass
 
     def create_flow_run_from_deployment(
         self,
@@ -695,39 +381,7 @@ class DeploymentClient(BaseClient):
         Returns:
             The flow run model
         """
-        from prefect.client.schemas.actions import DeploymentFlowRunCreate
-        from prefect.client.schemas.objects import FlowRun
-        from prefect.states import Scheduled, to_state_create
-
-        parameters = parameters or {}
-        context = context or {}
-        state = state or Scheduled()
-        tags = tags or []
-        labels = labels or {}
-
-        flow_run_create = DeploymentFlowRunCreate(
-            parameters=parameters,
-            context=context,
-            state=to_state_create(state),
-            tags=list(tags),
-            name=name,
-            idempotency_key=idempotency_key,
-            parent_task_run_id=parent_task_run_id,
-            job_variables=job_variables,
-            labels=labels,
-        )
-
-        # done separately to avoid including this field in payloads sent to older API versions
-        if work_queue_name:
-            flow_run_create.work_queue_name = work_queue_name
-
-        response = self.request(
-            "POST",
-            "/deployments/{id}/create_flow_run",
-            path_params={"id": deployment_id},
-            json=flow_run_create.model_dump(mode="json", exclude_unset=True),
-        )
-        return FlowRun.model_validate(response.json())
+        pass
 
     def create_deployment_branch(
         self,
@@ -736,20 +390,7 @@ class DeploymentClient(BaseClient):
         options: "DeploymentBranchingOptions | None" = None,
         overrides: "DeploymentUpdate | None" = None,
     ) -> UUID:
-        from prefect.client.schemas.actions import DeploymentBranch
-        from prefect.client.schemas.objects import DeploymentBranchingOptions
-
-        response = self.request(
-            "POST",
-            "/deployments/{id}/branch",
-            path_params={"id": deployment_id},
-            json=DeploymentBranch(
-                branch=branch,
-                options=options or DeploymentBranchingOptions(),
-                overrides=overrides,
-            ).model_dump(mode="json", exclude_unset=True),
-        )
-        return UUID(response.json().get("id"))
+        pass
 
 
 class DeploymentAsyncClient(BaseAsyncClient):
@@ -803,101 +444,12 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             the ID of the deployment in the backend
         """
-
-        from prefect.client.schemas.actions import DeploymentCreate
-
-        deployment_create = DeploymentCreate(
-            flow_id=flow_id,
-            name=name,
-            version=version,
-            version_info=version_info,
-            parameters=dict(parameters or {}),
-            tags=list(tags or []),
-            work_queue_name=work_queue_name,
-            description=description,
-            storage_document_id=storage_document_id,
-            path=path,
-            entrypoint=entrypoint,
-            infrastructure_document_id=infrastructure_document_id,
-            job_variables=dict(job_variables or {}),
-            parameter_openapi_schema=parameter_openapi_schema or {},
-            paused=paused,
-            schedules=schedules or [],
-            concurrency_limit=concurrency_limit,
-            concurrency_options=concurrency_options,
-            pull_steps=pull_steps,
-            enforce_parameter_schema=enforce_parameter_schema,
-            branch=branch,
-            base=base,
-            root=root,
-        )
-
-        if work_pool_name is not None:
-            deployment_create.work_pool_name = work_pool_name
-
-        # Exclude newer fields that are not set to avoid compatibility issues
-        exclude = {
-            field
-            for field in [
-                "work_pool_name",
-                "work_queue_name",
-            ]
-            if field not in deployment_create.model_fields_set
-        }
-
-        exclude_if_none = [
-            "paused",
-            "pull_steps",
-            "enforce_parameter_schema",
-            "version_info",
-            "branch",
-            "base",
-            "root",
-        ]
-
-        for field in exclude_if_none:
-            if getattr(deployment_create, field) is None:
-                exclude.add(field)
-
-        payload = deployment_create.model_dump(mode="json", exclude=exclude)
-        if deployment_create.version_info:
-            payload["version_info"] = deployment_create.version_info.model_dump(
-                mode="json"
-            )
-        if deployment_create.concurrency_options:
-            payload["concurrency_options"] = (
-                deployment_create.concurrency_options.model_dump(
-                    mode="json", exclude_unset=True
-                )
-            )
-
-        try:
-            response = await self.request("POST", "/deployments/", json=payload)
-        except HTTPStatusError as e:
-            if e.response.status_code == 403 and "maximum number of deployments" in str(
-                e
-            ):
-                raise ObjectLimitReached(http_exc=e) from e
-            if e.response.status_code == 409:
-                raise ObjectAlreadyExists(http_exc=e) from e
-            else:
-                raise
-
-        deployment_id = response.json().get("id")
-        if not deployment_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        return UUID(deployment_id)
+        pass
 
     async def _set_deployment_paused_state(
         self, deployment_id: UUID, paused: bool
     ) -> None:
-        await self.request(
-            "PATCH",
-            "/deployments/{id}",
-            path_params={"id": deployment_id},
-            json={"paused": paused},
-        )
+        pass
 
     @deprecated_callable(
         start_date="Jun 2025",
@@ -915,7 +467,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
             deployment_id: the deployment ID to update
             paused: whether the deployment should be paused
         """
-        await self._set_deployment_paused_state(deployment_id, paused)
+        pass
 
     async def pause_deployment(self, deployment_id: Union[UUID, str]) -> None:
         """
@@ -928,19 +480,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
             ObjectNotFound: If request returns 404
             RequestError: If request fails
         """
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            await self._set_deployment_paused_state(deployment_id, paused=True)
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def resume_deployment(self, deployment_id: Union[UUID, str]) -> None:
         """
@@ -953,64 +493,20 @@ class DeploymentAsyncClient(BaseAsyncClient):
             ObjectNotFound: If request returns 404
             RequestError: If request fails
         """
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            await self._set_deployment_paused_state(deployment_id, paused=False)
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def update_deployment(
         self,
         deployment_id: UUID,
         deployment: "DeploymentUpdate",
     ) -> None:
-        exclude_if_none = [
-            "version_info",
-        ]
-
-        exclude = {"name", "flow_name", "triggers"}
-        for field in exclude_if_none:
-            if getattr(deployment, field) is None:
-                exclude.add(field)
-
-        payload = deployment.model_dump(
-            mode="json",
-            exclude_unset=True,
-            exclude=exclude,
-        )
-        if deployment.version_info:
-            payload["version_info"] = deployment.version_info.model_dump(mode="json")
-
-        await self.request(
-            "PATCH",
-            "/deployments/{id}",
-            path_params={"id": deployment_id},
-            json=payload,
-        )
+        pass
 
     async def _create_deployment_from_schema(self, schema: "DeploymentCreate") -> UUID:
         """
         Create a deployment from a prepared `DeploymentCreate` schema.
         """
-
-        # TODO: We are likely to remove this method once we have considered the
-        #       packaging interface for deployments further.
-        response = await self.request(
-            "POST", "/deployments/", json=schema.model_dump(mode="json")
-        )
-        deployment_id = response.json().get("id")
-        if not deployment_id:
-            raise RequestError(f"Malformed response: {response}")
-
-        return UUID(deployment_id)
+        pass
 
     async def read_deployment(
         self,
@@ -1025,27 +521,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             a Deployment model representation of the deployment
         """
-
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        if not isinstance(deployment_id, UUID):
-            try:
-                deployment_id = UUID(deployment_id)
-            except ValueError:
-                raise ValueError(f"Invalid deployment ID: {deployment_id}")
-
-        try:
-            response = await self.request(
-                "GET",
-                "/deployments/{id}",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return DeploymentResponse.model_validate(response.json())
+        pass
 
     async def read_deployment_by_name(
         self,
@@ -1064,29 +540,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             a Deployment model representation of the deployment
         """
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        try:
-            flow_name, deployment_name = name.split("/")
-            response = await self.request(
-                "GET",
-                "/deployments/name/{flow_name}/{deployment_name}",
-                path_params={
-                    "flow_name": flow_name,
-                    "deployment_name": deployment_name,
-                },
-            )
-        except (HTTPStatusError, ValueError) as e:
-            if isinstance(e, HTTPStatusError) and e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            elif isinstance(e, ValueError):
-                raise ValueError(
-                    f"Invalid deployment name format: {name}. Expected format: <FLOW_NAME>/<DEPLOYMENT_NAME>"
-                ) from e
-            else:
-                raise
-
-        return DeploymentResponse.model_validate(response.json())
+        pass
 
     async def read_deployments(
         self,
@@ -1120,34 +574,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
             a list of Deployment model representations
                 of the deployments
         """
-        from prefect.client.schemas.responses import DeploymentResponse
-
-        body: dict[str, Any] = {
-            "flows": flow_filter.model_dump(mode="json") if flow_filter else None,
-            "flow_runs": (
-                flow_run_filter.model_dump(mode="json", exclude_unset=True)
-                if flow_run_filter
-                else None
-            ),
-            "task_runs": (
-                task_run_filter.model_dump(mode="json") if task_run_filter else None
-            ),
-            "deployments": (
-                deployment_filter.model_dump(mode="json") if deployment_filter else None
-            ),
-            "work_pools": (
-                work_pool_filter.model_dump(mode="json") if work_pool_filter else None
-            ),
-            "work_pool_queues": (
-                work_queue_filter.model_dump(mode="json") if work_queue_filter else None
-            ),
-            "limit": limit,
-            "offset": offset,
-            "sort": sort,
-        }
-
-        response = await self.request("POST", "/deployments/filter", json=body)
-        return DeploymentResponse.model_validate_list(response.json())
+        pass
 
     async def delete_deployment(
         self,
@@ -1162,17 +589,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
             ObjectNotFound: If request returns 404
             RequestError: If requests fails
         """
-        try:
-            await self.request(
-                "DELETE",
-                "/deployments/{id}",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def create_deployment_schedules(
         self,
@@ -1205,35 +622,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             the list of schedules created in the backend
         """
-        from prefect.client.schemas.actions import DeploymentScheduleCreate
-        from prefect.client.schemas.objects import DeploymentSchedule
-
-        deployment_schedule_create: list[DeploymentScheduleCreate]
-        if schedules and isinstance(schedules[0], tuple):
-            tuple_schedules: list[tuple[SCHEDULE_TYPES, bool]] = schedules  # type: ignore[assignment]
-            deployment_schedule_create = [
-                DeploymentScheduleCreate(
-                    schedule=sched[0],
-                    active=sched[1],
-                    max_scheduled_runs=max_scheduled_runs,
-                    parameters=parameters or {},
-                    slug=slug,
-                )
-                for sched in tuple_schedules
-            ]
-        else:
-            deployment_schedule_create = schedules  # type: ignore[assignment]
-
-        json = [
-            schedule.model_dump(mode="json") for schedule in deployment_schedule_create
-        ]
-        response = await self.request(
-            "POST",
-            "/deployments/{id}/schedules",
-            path_params={"id": deployment_id},
-            json=json,
-        )
-        return DeploymentSchedule.model_validate_list(response.json())
+        pass
 
     async def read_deployment_schedules(
         self,
@@ -1248,20 +637,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             a list of DeploymentSchedule model representations of the deployment schedules
         """
-        from prefect.client.schemas.objects import DeploymentSchedule
-
-        try:
-            response = await self.request(
-                "GET",
-                "/deployments/{id}/schedules",
-                path_params={"id": deployment_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
-        return DeploymentSchedule.model_validate_list(response.json())
+        pass
 
     async def update_deployment_schedule(
         self,
@@ -1285,35 +661,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
             parameters: Parameter overrides for the schedule.
             slug: A unique identifier for the schedule.
         """
-        from prefect.client.schemas.actions import DeploymentScheduleUpdate
-
-        kwargs: dict[str, Any] = {}
-        if active is not None:
-            kwargs["active"] = active
-        if schedule is not None:
-            kwargs["schedule"] = schedule
-        if max_scheduled_runs is not None:
-            kwargs["max_scheduled_runs"] = max_scheduled_runs
-        if parameters is not None:
-            kwargs["parameters"] = parameters
-        if slug is not None:
-            kwargs["slug"] = slug
-
-        deployment_schedule_update = DeploymentScheduleUpdate(**kwargs)
-        json = deployment_schedule_update.model_dump(mode="json", exclude_unset=True)
-
-        try:
-            await self.request(
-                "PATCH",
-                "/deployments/{id}/schedules/{schedule_id}",
-                path_params={"id": deployment_id, "schedule_id": schedule_id},
-                json=json,
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def delete_deployment_schedule(
         self,
@@ -1330,17 +678,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Raises:
             RequestError: if the schedules were not deleted for any reason
         """
-        try:
-            await self.request(
-                "DELETE",
-                "/deployments/{id}/schedules/{schedule_id}",
-                path_params={"id": deployment_id, "schedule_id": schedule_id},
-            )
-        except HTTPStatusError as e:
-            if e.response.status_code == 404:
-                raise ObjectNotFound(http_exc=e) from e
-            else:
-                raise
+        pass
 
     async def get_scheduled_flow_runs_for_deployments(
         self,
@@ -1348,21 +686,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         scheduled_before: "datetime.datetime | None" = None,
         limit: int | None = None,
     ) -> list["FlowRun"]:
-        from prefect.client.schemas.objects import FlowRun
-
-        body: dict[str, Any] = dict(deployment_ids=[str(id) for id in deployment_ids])
-        if scheduled_before:
-            body["scheduled_before"] = str(scheduled_before)
-        if limit:
-            body["limit"] = limit
-
-        response = await self.request(
-            "POST",
-            "/deployments/get_scheduled_flow_runs",
-            json=body,
-        )
-
-        return FlowRun.model_validate_list(response.json())
+        pass
 
     async def create_flow_run_from_deployment(
         self,
@@ -1409,39 +733,7 @@ class DeploymentAsyncClient(BaseAsyncClient):
         Returns:
             The flow run model
         """
-        from prefect.client.schemas.actions import DeploymentFlowRunCreate
-        from prefect.client.schemas.objects import FlowRun
-        from prefect.states import Scheduled, to_state_create
-
-        parameters = parameters or {}
-        context = context or {}
-        state = state or Scheduled()
-        tags = tags or []
-        labels = labels or {}
-
-        flow_run_create = DeploymentFlowRunCreate(
-            parameters=parameters,
-            context=context,
-            state=to_state_create(state),
-            tags=list(tags),
-            name=name,
-            idempotency_key=idempotency_key,
-            parent_task_run_id=parent_task_run_id,
-            job_variables=job_variables,
-            labels=labels,
-        )
-
-        # done separately to avoid including this field in payloads sent to older API versions
-        if work_queue_name:
-            flow_run_create.work_queue_name = work_queue_name
-
-        response = await self.request(
-            "POST",
-            "/deployments/{id}/create_flow_run",
-            path_params={"id": deployment_id},
-            json=flow_run_create.model_dump(mode="json", exclude_unset=True),
-        )
-        return FlowRun.model_validate(response.json())
+        pass
 
     async def create_deployment_branch(
         self,
@@ -1450,17 +742,4 @@ class DeploymentAsyncClient(BaseAsyncClient):
         options: "DeploymentBranchingOptions | None" = None,
         overrides: "DeploymentUpdate | None" = None,
     ) -> UUID:
-        from prefect.client.schemas.actions import DeploymentBranch
-        from prefect.client.schemas.objects import DeploymentBranchingOptions
-
-        response = await self.request(
-            "POST",
-            "/deployments/{id}/branch",
-            path_params={"id": deployment_id},
-            json=DeploymentBranch(
-                branch=branch,
-                options=options or DeploymentBranchingOptions(),
-                overrides=overrides,
-            ).model_dump(mode="json", exclude_unset=True),
-        )
-        return UUID(response.json().get("id"))
+        pass

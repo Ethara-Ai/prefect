@@ -28,26 +28,7 @@ async def mark_flow_run_late(
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> None:
     """Mark a single flow run as late (docket task)."""
-    async with db.session_context(begin_transaction=True) as session:
-        result = await session.execute(
-            sa.select(db.FlowRun.id, db.FlowRun.next_scheduled_start_time).where(
-                db.FlowRun.id == flow_run_id
-            )
-        )
-        flow_run = result.one_or_none()
-
-        if not flow_run:
-            return
-
-        try:
-            await models.flow_runs.set_flow_run_state(
-                session=session,
-                flow_run_id=flow_run.id,
-                state=states.Late(scheduled_time=flow_run.next_scheduled_start_time),
-                flow_policy=MarkLateRunsPolicy,  # type: ignore
-            )
-        except ObjectNotFoundError:
-            return
+    pass
 
 
 @perpetual_service(
@@ -64,22 +45,4 @@ async def monitor_late_runs(
     ),
 ) -> None:
     """Monitor for late flow runs and schedule marking tasks."""
-    settings = get_current_settings().server.services.late_runs
-    batch_size = 400
-    scheduled_to_start_before = now("UTC") - settings.after_seconds
-
-    async with db.session_context() as session:
-        query = (
-            sa.select(db.FlowRun.id, db.FlowRun.next_scheduled_start_time)
-            .where(
-                (db.FlowRun.next_scheduled_start_time <= scheduled_to_start_before),
-                db.FlowRun.state_type == states.StateType.SCHEDULED,
-                db.FlowRun.state_name == "Scheduled",
-            )
-            .limit(batch_size)
-        )
-        result = await session.execute(query)
-        runs = result.all()
-
-        for run in runs:
-            await docket.add(mark_flow_run_late)(run.id)
+    pass

@@ -47,26 +47,4 @@ def concurrency(
         resource_heavy()
     ```
     """
-    if not names:
-        yield
-        return
-
-    names = names if isinstance(names, list) else [names]
-
-    force = {"_sync": True}
-    result = acquire_concurrency_slots(
-        names, timeout_seconds=timeout_seconds, task_run_id=task_run_id, **force
-    )
-    assert not asyncio.iscoroutine(result)
-    limits = result
-    acquisition_time = now("UTC")
-    emitted_events = emit_concurrency_acquisition_events(limits, task_run_id)
-
-    try:
-        yield
-    finally:
-        occupancy_period = now("UTC") - acquisition_time
-        release_concurrency_slots(
-            names, task_run_id, occupancy_period.total_seconds(), **force
-        )
-        emit_concurrency_release_events(limits, emitted_events, task_run_id)
+    pass

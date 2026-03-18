@@ -16,26 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    op.execute(
-        """
-        CREATE INDEX IF NOT EXISTS
-        ix_artifact__key_created_desc
-        ON artifact_collection (key, created DESC)
-        """
-    )
-    op.execute("PRAGMA foreign_keys=ON")
+    pass
 
 
 def downgrade():
-    op.execute("PRAGMA foreign_keys=OFF")
-
-    op.execute(
-        """
-        DROP INDEX IF EXISTS
-        ix_artifact__key_created_desc
-        """
-    )
-
-    op.execute("PRAGMA foreign_keys=ON")
+    pass

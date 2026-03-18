@@ -38,28 +38,4 @@ async def validate_obj(
     ),
     db: PrefectDBInterface = Depends(provide_database_interface),
 ) -> SchemaValuesValidationResponse:
-    schema = preprocess_schema(json_schema)
-
-    try:
-        is_valid_schema(schema, preprocess=False)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        )
-
-    async with db.session_context() as session:
-        ctx = await HydrationContext.build(
-            session=session, render_jinja=False, render_workspace_variables=True
-        )
-
-    hydrated_values = hydrate(values, ctx)
-    try:
-        errors = validate(hydrated_values, schema, preprocess=False)
-    except CircularSchemaRefError:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Invalid schema: Unable to validate schema with circular references.",
-        )
-    error_obj = build_error_obj(errors)
-
-    return error_obj
+    pass

@@ -12,39 +12,15 @@ from prefect._internal.pydantic.schemas import GenerateEmptySchemaForUserClasses
 
 
 def is_v2_model(v: t.Any) -> bool:
-    if isinstance(v, V2BaseModel):
-        return True
-    try:
-        if inspect.isclass(v) and issubclass(v, V2BaseModel):
-            return True
-    except TypeError:
-        pass
-
-    return False
+    pass
 
 
 def is_v2_type(v: t.Any) -> bool:
-    if is_v2_model(v):
-        return True
-
-    try:
-        return v.__module__.startswith("pydantic.types")
-    except AttributeError:
-        return False
+    pass
 
 
 def has_v2_type_as_param(signature: inspect.Signature) -> bool:
-    parameters = signature.parameters.values()
-    for p in parameters:
-        # check if this parameter is a v2 model
-        if is_v2_type(p.annotation):
-            return True
-
-        # check if this parameter is a collection of types
-        for v in typing.get_args(p.annotation):
-            if is_v2_type(v):
-                return True
-    return False
+    pass
 
 
 def process_v2_params(
@@ -60,39 +36,7 @@ def process_v2_params(
     This implementation is exactly the same as the v1 implementation except
     that it uses pydantic v2 constructs.
     """
-    # Pydantic model creation will fail if names collide with the BaseModel type
-    if hasattr(pydantic.BaseModel, param.name):
-        name = param.name + "__"
-        aliases[name] = param.name
-    else:
-        name = param.name
-
-    type_ = t.Any if param.annotation is inspect.Parameter.empty else param.annotation
-
-    existing_field = param.default if isinstance(param.default, FieldInfo) else None
-    default_value = existing_field.default if existing_field else param.default
-    if existing_field and existing_field.description:
-        description = existing_field.description
-    else:
-        description = docstrings.get(param.name)
-
-    extra: dict[str, typing.Any] = {}
-    if existing_field and isinstance(existing_field.json_schema_extra, dict):
-        # this will allow us to merge with the existing `json_schema_extra`
-        extra.update(existing_field.json_schema_extra)
-
-    # still ensure 'position' is always set
-    extra.setdefault("position", position)
-
-    field = pydantic.Field(
-        default=... if default_value is param.empty else default_value,
-        title=param.name,
-        description=description,
-        alias=aliases.get(name),
-        json_schema_extra=extra,
-    )
-
-    return name, type_, field
+    pass
 
 
 def create_v2_schema(
@@ -104,24 +48,4 @@ def create_v2_schema(
     """
     Create a pydantic v2 model and craft a v1 compatible schema from it.
     """
-    model_fields = model_fields or {}
-    model = create_model(
-        name_, __config__=model_cfg, __base__=model_base, **model_fields
-    )
-    try:
-        adapter = TypeAdapter(model)
-    except PydanticUndefinedAnnotation as exc:
-        # in v1 this raises a TypeError, which is handled by parameter_schema
-        raise TypeError(exc.message)
-
-    # root model references under #definitions
-    schema = adapter.json_schema(
-        by_alias=True,
-        ref_template="#/definitions/{model}",
-        schema_generator=GenerateEmptySchemaForUserClasses,
-    )
-    # ensure backwards compatibility by copying $defs into definitions
-    if "$defs" in schema:
-        schema["definitions"] = schema["$defs"]
-
-    return schema
+    pass

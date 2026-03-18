@@ -16,19 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.create_foreign_key(
-        op.f("fk_flow_run_input__flow_run_id__flow_run"),
-        "flow_run_input",
-        "flow_run",
-        ["flow_run_id"],
-        ["id"],
-        ondelete="cascade",
-    )
+    pass
 
 
 def downgrade():
-    op.drop_constraint(
-        op.f("fk_flow_run_input__flow_run_id__flow_run"),
-        "flow_run_input",
-        type_="foreignkey",
-    )
+    pass

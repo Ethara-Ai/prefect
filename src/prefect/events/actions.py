@@ -18,7 +18,7 @@ class Action(PrefectBaseModel, abc.ABC):
 
     def describe_for_cli(self) -> str:
         """A human-readable description of the action"""
-        return self.type.replace("-", " ").capitalize()
+        pass
 
 
 class DoNothing(Action):
@@ -47,14 +47,7 @@ class DeploymentAction(Action):
 
     @model_validator(mode="after")
     def selected_deployment_requires_id(self):
-        wants_selected_deployment = self.source == "selected"
-        has_deployment_id = bool(self.deployment_id)
-        if wants_selected_deployment != has_deployment_id:
-            raise ValueError(
-                "deployment_id is "
-                + ("not allowed" if has_deployment_id else "required")
-            )
-        return self
+        pass
 
 
 class RunDeployment(DeploymentAction):
@@ -214,14 +207,7 @@ class WorkQueueAction(Action):
 
     @model_validator(mode="after")
     def selected_work_queue_requires_id(self) -> Self:
-        wants_selected_work_queue = self.source == "selected"
-        has_work_queue_id = bool(self.work_queue_id)
-        if wants_selected_work_queue != has_work_queue_id:
-            raise ValueError(
-                "work_queue_id is "
-                + ("not allowed" if has_work_queue_id else "required")
-            )
-        return self
+        pass
 
 
 class PauseWorkQueue(WorkQueueAction):
@@ -256,14 +242,7 @@ class AutomationAction(Action):
 
     @model_validator(mode="after")
     def selected_automation_requires_id(self) -> Self:
-        wants_selected_automation = self.source == "selected"
-        has_automation_id = bool(self.automation_id)
-        if wants_selected_automation != has_automation_id:
-            raise ValueError(
-                "automation_id is "
-                + ("not allowed" if has_automation_id else "required")
-            )
-        return self
+        pass
 
 
 class PauseAutomation(AutomationAction):

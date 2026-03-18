@@ -16,16 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute(
-        """
-        CREATE INDEX ix_block_type_name_case_insensitive on block_type (name COLLATE NOCASE);
-        """
-    )
+    pass
 
 
 def downgrade():
-    op.execute(
-        """
-        DROP INDEX ix_block_type_name_case_insensitive;
-        """
-    )
+    pass
